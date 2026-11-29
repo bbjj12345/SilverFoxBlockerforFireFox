@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="popup.css?v=20261129d">
+  <title>SilverFoxBlocker</title>
+</head>
+<body>
+  <div class="app">
+    <!-- ★ 2026-11-29（Firefox 适配）：用户撤销「访问所有网站」后，内容脚本不再注入，
+         这里给一条恢复入口；Chrome/Edge 权限装完即授予，本块自动隐藏。 -->
+    <div class="perm-gate" id="permGate" hidden>
+      <div class="perm-gate-t">网站访问权限未授予，检测与拦截不会生效。</div>
+      <button type="button" class="perm-gate-btn" id="permGrant">重新授权</button>
+    </div>
+    <header class="head sf-rise" style="--d:0">
+      <div class="brand">
+        <img class="logo" src="../icons/icon128.png" alt="SilverFoxBlocker">
+        <div>
+          <div class="name">SilverFoxBlocker</div>
+          <div class="sub">拦截钓鱼和流量落地页</div>
+        </div>
+      </div>
+      <span class="pill" id="globalPill">防护中</span>
+    </header>
+
+    <div class="card sf-rise site-card" id="siteCard" style="--d:1">
+      <div class="site-row">
+        <div class="site-id">
+          <div class="site-host" id="siteHost">—</div>
+          <div class="site-label">当前网站风险评分</div>
+        </div>
+        <div class="site-badge">
+          <div class="site-score" id="siteScore">—</div>
+          <div class="site-level lvl-unknown" id="siteLevel">未知</div>
+        </div>
+      </div>
+      <div class="site-reasons" id="siteReasons"></div>
+    </div>
+    <div class="card sf-rise" id="statCard" style="--d:2">
+      <div class="stats">
+        <div class="stat"><div class="num" id="ppWarn">0</div><div class="cap">拦截风险网站</div></div>
+        <div class="stat"><div class="num" id="ppBlock">0</div><div class="cap">拦截下载</div></div>
+      </div>
+      <div class="recent">
+        <div class="sec-title">最近拦截的风险域名</div>
+        <ul class="recent-list" id="ppRecent"></ul>
+        <div class="recent-empty" id="ppRecentEmpty">暂无拦截记录</div>
+      </div>
+      <div class="recent-foot">
+        <a class="recent-more" id="ppRules">←查看完整规则</a>
+        <a class="recent-more" id="ppMore">查看完整防护统计→</a>
+      </div>
+    </div>
+    <button class="settings-btn sf-rise" id="openSettings" style="--d:3">打开控制面板</button>
+    <button class="report-btn sf-rise" id="openReport" style="--d:4">一键上报网站</button>
+    <!-- ★ 2026-11-23：个性化 · 明暗模式（与设置页同一套控制器与存储键） -->
+    <div class="mode-switch" role="group" aria-label="界面明暗模式">
+      <button type="button" class="mode-btn" data-mode="dark" aria-pressed="true">黑暗</button>
+      <button type="button" class="mode-btn" data-mode="light" aria-pressed="false">明亮</button>
+      <button type="button" class="mode-btn" data-mode="system" aria-pressed="false">跟随系统</button>
+      <button type="button" class="mode-btn" data-mode="system-invert" aria-pressed="false">反转系统</button>
+    </div>
+  </div>
+  <script src="theme-mode.js?v=20261123"></script>
+  <script src="popup.js?v=20261129d"></script>
+</body>
+</html>
