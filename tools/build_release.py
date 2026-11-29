@@ -50,7 +50,27 @@ def firefox_manifest(base):
         raise SystemExit('manifest 缺少 browser_specific_settings.gecko.id —— AMO 会拒收')
     if not gecko.get('strict_min_version'):
         raise SystemExit('manifest 缺少 gecko.strict_min_version')
+    # ★ 2026-11-29 新增：Android 通道门槛自检。
+    #   起因：AMO 静态检查报「Manifest key not supported by the specified minimum Firefox
+    #   for Android version」—— gecko.strict_min_version 同时约束桌面与 Android，而
+    #   data_collection_permissions 在 Firefox for Android 上要 142 才识别。桌面端保留 140，
+    #   Android 用 gecko_android.strict_min_version=142 单独抬高，否则这条警告会回来。
+    ga = (m.get('browser_specific_settings') or {}).get('gecko_android') or {}
+    if ver_key(gecko['strict_min_version']) < ver_key('142.0'):
+        if ver_key(ga.get('strict_min_version') or '0') < ver_key('142.0'):
+            raise SystemExit('manifest 缺少 gecko_android.strict_min_version>=142.0'
+                             ' —— 桌面 140 会让 AMO 报 Android 版本不支持该键')
     return m
+
+
+def ver_key(s):
+    """'142.0' -> (142, 0)；用于比较最低版本，不处理 '*'。"""
+    parts = []
+    for p in str(s).split('.'):
+        parts.append(int(re.sub(r'\D', '', p) or 0))
+    while len(parts) < 3:
+        parts.append(0)
+    return tuple(parts[:3])
 
 
 JS_SCAN = ['background.js', 'content/content.js', 'ui/options.js',
@@ -181,11 +201,16 @@ def main():
             raise SystemExit('Firefox 包缺少 browser_specific_settings')
         if 'manifest.json' not in names:
             raise SystemExit('manifest.json 不在包根目录')
+        ga_min = ((got['browser_specific_settings'].get('gecko_android') or {})
+                  .get('strict_min_version'))
+        if not ga_min:
+            raise SystemExit('Firefox 包缺少 gecko_android.strict_min_version（AMO 会报 Android 版本警告）')
 
     print('firefox → %s' % os.path.relpath(out, ROOT))
-    print('          %d 个文件 / %.2f MB / background=%s / version=%s / min=%s'
+    print('          %d 个文件 / %.2f MB / background=%s / version=%s / min=%s（Android %s）'
           % (len(items), os.path.getsize(out) / 1048576.0, ','.join(keys),
-             got['version'], got['browser_specific_settings']['gecko']['strict_min_version']))
+             got['version'], got['browser_specific_settings']['gecko']['strict_min_version'],
+             ga_min))
     print('          依赖自检：manifest / HTML / getURL 引用全部存在')
 
 

@@ -52,6 +52,12 @@ const dcp = MANIFEST.browser_specific_settings.gecko.data_collection_permissions
 t('默认不外发浏览数据（required 只有 none，浏览活动放 optional）',
   JSON.stringify(dcp.required) === '["none"]' &&
   (dcp.optional || []).indexOf('browsingActivity') !== -1, JSON.stringify(dcp));
+// ★ 2026-11-29：AMO 报「Manifest key not supported by the specified minimum Firefox
+//   for Android version」—— data_collection_permissions 在 Android 上要 142 才识别，
+//   桌面端仍留 140，所以必须用 gecko_android 单独把 Android 门槛抬到 142。
+const ga = (MANIFEST.browser_specific_settings || {}).gecko_android || {};
+t('gecko_android.strict_min_version >= 142.0（否则 AMO 报 Android 版本不支持该键）',
+  parseInt(ga.strict_min_version, 10) >= 142, JSON.stringify(ga));
 
 // ---- 断言 2：按 Firefox 的顺序真的跑一遍（无 importScripts）----
 console.log('\n【Firefox event page：无 importScripts 冷启动】');
