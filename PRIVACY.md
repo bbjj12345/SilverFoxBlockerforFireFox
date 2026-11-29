@@ -139,9 +139,9 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 - 上述请求不含个人信息；扩展**不会执行、解压或读取**下载到的文件内容。
 
 **普通外链跳转**（扩展只调用 `chrome.tabs.create` 或 `<a target="_blank" rel="noreferrer">`，不注入参数、不读取目标页内容）：
-- 蓝奏云版本更新镜像 `wwavz.lanzout.com/b01gigjayb`（点击时把提取码 `2hxh` 复制到剪贴板）
-- Gitee 版本更新镜像 `gitee.com/bbjj12345/SilverFoxBlocker/releases/latest`（国内直连）
-- Gitee 仓库镜像 `gitee.com/bbjj12345/SilverFoxBlocker`（「关于」页的隐私政策与项目仓库两行各附一条，内容与 GitHub 相同、仅域名不同）
+- 蓝奏云版本更新镜像 `wwavz.lanzout.com/b01giikddg`（点击时把提取码 `fzy7` 复制到剪贴板）
+- Gitee 版本更新镜像 `gitee.com/bbjj12345/SilverFoxBlockerforFireFox/releases/latest`（国内直连）
+- Gitee 仓库镜像 `gitee.com/bbjj12345/SilverFoxBlockerforFireFox`（「关于」页的隐私政策与项目仓库两行各附一条，内容与 GitHub 相同、仅域名不同）
 - SoftcnKiller 蓝奏云分享页 `free.lanzoux.com`
 - 123 云盘 / 迅雷光鸭云盘工具目录
 - GitHub 仓库、GitHub Issues、Gitee 仓库与 Gitee Issues
@@ -150,10 +150,10 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 
 **「检查更新」按钮（关于页版本行）**：只在点击时发一次请求，不打开任何标签页：
 
-- 优先直连 `https://github.com/bbjj12345/SilverFoxBlocker/releases/latest`（先 HEAD，失败再 GET），从 GitHub 301 后跳转到的 `/releases/tag/vX.Y.Z` 地址里读取版本号；
+- 优先直连 `https://github.com/bbjj12345/SilverFoxBlockerforFireFox/releases/latest`（先 HEAD，失败再 GET），从 GitHub 301 后跳转到的 `/releases/tag/vX.Y.Z` 地址里读取版本号；
 - 直连不通时改问 `api.github.com` 的 `releases/latest`（公开 JSON）；
 - 仍不通时直接改为向 `gitee.com` 查询（第三方反代自 2026-11-29 起停用，不再经任何代理转发）；
-- 以上都不通时，改为向 `gitee.com` 查询同一发布信息：先读 OpenAPI `api/v5/repos/bbjj12345/SilverFoxBlocker/releases/latest`，失败再读 `…/releases/latest` 的 302 落点地址。Gitee 是国内站点，该请求**不带任何键值、不带任何本地数据**，但 Gitee 侧可能记录请求 IP 与时间。
+- 以上都不通时，改为向 `gitee.com` 查询同一发布信息：先读 OpenAPI `api/v5/repos/bbjj12345/SilverFoxBlockerforFireFox/releases/latest`，失败再读 `…/releases/latest` 的 302 落点地址。Gitee 是国内站点，该请求**不带任何键值、不带任何本地数据**，但 Gitee 侧可能记录请求 IP 与时间。
 - 三条通道都只读取**公开的版本号**，不下载安装包、不发送任何本地数据；查询结果仅用于在你本机比对版本，不写入存储、不上报。三条都失败时只提示「查询失败」，不会谎称「无可用更新」。
 
 > 下拉菜单里的「一键上报网站」只是快捷打开「关于」页，本身不发送任何数据。
@@ -162,7 +162,7 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 
 这是本扩展**唯一会不等你点击、自己发起的周期性请求**，因此在「关于」页给了两枚开关（都可以随时关掉，关掉后只剩上面那些手动按钮的行为）：
 
-- **自动检查更新**（开关名「自动检查更新」，默认开，每 6 小时一次）：用 `GET https://api.github.com/repos/bbjj12345/SilverFoxBlocker/releases/latest` 读公开的 `tag_name`，与本机 `manifest.json` 的版本号比对。**只读取公开版本号**：不上传任何本地数据、不带任何键值、不下载安装包。GitHub 侧能看到你的 IP 与请求时间。发现新版本时，仅在工具栏图标上显示一个「新」字并更新图标提示文字，同时在 `chrome.storage.local.sfAutoUpdate` 记一条 `{时间, 最新版本号, 本机版本号, 是否更新}`，供「关于」页显示一行提示并弹出「发现新版本」窗（与手动「检查更新」共用同一个窗）；按「稍后」**不写任何存储**（2026-11-29 晚起改为仅本次页面加载内记忆，刷新即忘；此前写入的 `sfUpdatePopupDismissed` 旧值不再被读取，也不影响判定）。不会自动安装、不会打开任何页面。**浏览器启动时若距上次成功检查已超过周期的 90%，会先补跑一次**（`chrome.runtime.onStartup` / `onInstalled` 触发，目标、内容与周期内那次完全相同，失败则下个周期继续补）。**打开设置页时**，页面会向后台问一句「到点了没」（内部消息，不联网）：没到点直接跳过，到点才走上面这次请求 —— 因此多开几个设置页不会增加请求次数。页面同时会显示约 0.5~2.2 秒的「正在检查更新……」提示条与一层只拦截鼠标的透明挡板，纯本地渲染，不上送任何内容。
+- **自动检查更新**（开关名「自动检查更新」，默认开，每 6 小时一次）：用 `GET https://api.github.com/repos/bbjj12345/SilverFoxBlockerforFireFox/releases/latest` 读公开的 `tag_name`，与本机 `manifest.json` 的版本号比对。**只读取公开版本号**：不上传任何本地数据、不带任何键值、不下载安装包。GitHub 侧能看到你的 IP 与请求时间。发现新版本时，仅在工具栏图标上显示一个「新」字并更新图标提示文字，同时在 `chrome.storage.local.sfAutoUpdate` 记一条 `{时间, 最新版本号, 本机版本号, 是否更新}`，供「关于」页显示一行提示并弹出「发现新版本」窗（与手动「检查更新」共用同一个窗）；按「稍后」**不写任何存储**（2026-11-29 晚起改为仅本次页面加载内记忆，刷新即忘；此前写入的 `sfUpdatePopupDismissed` 旧值不再被读取，也不影响判定）。不会自动安装、不会打开任何页面。**浏览器启动时若距上次成功检查已超过周期的 90%，会先补跑一次**（`chrome.runtime.onStartup` / `onInstalled` 触发，目标、内容与周期内那次完全相同，失败则下个周期继续补）。**打开设置页时**，页面会向后台问一句「到点了没」（内部消息，不联网）：没到点直接跳过，到点才走上面这次请求 —— 因此多开几个设置页不会增加请求次数。页面同时会显示约 0.5~2.2 秒的「正在检查更新……」提示条与一层只拦截鼠标的透明挡板，纯本地渲染，不上送任何内容。
 - **检查到更新时发送系统通知**（开关名「检查到更新时发送系统通知」，**默认关闭**，2026-11-29 新增）：这是一个纯本地的提醒开关，**不发起任何请求、不增加任何上送字段**。打开后，只要查到比当前更新的版本（后台自动检查那一轮，或你手动点「检查更新」），就由 `chrome.notifications` 在本机弹一条 Windows 系统通知（标题为最新版本号、正文为当前版本号，带一个「查看更新」按钮）；点通知或按钮只会打开本机的「关于」页并高亮「版本更新」一行，不联网、不跳转第三方。**同一版本只提醒一次**：已提醒过的版本号记在 `chrome.storage.local.sfNotifiedVersion` 里，之后每 6 小时的检查不会重复打扰你；装上该版本后这条记录自然失效。关掉开关后一条通知都不会弹，也不读写 `sfNotifiedVersion`。
 - **自动更新云端名单**（开关名「自动更新」，默认开，每 24 小时一次）：用 `GET https://api.silverfoxblocker.dpdns.org/list?type=white|black` 拉取与手动同步**完全相同**的两份公开名单（请求头带内置的 `X-API-Key`，与手动同步同一把密钥，随扩展包分发、不含任何用户信息），写入 `chrome.storage.local` 的 `sfCloudWhite` / `sfCloudBlack` / `sfCloudCorrect` / `sfCloudException` 与同步元数据 `sfCloudListMeta`（多一个 `auto: true` 标记）。请求经 Cloudflare，因此 Cloudflare 调用日志里会有来源 IP，与手动同步时完全一样；名单本身是公开数据，不含任何关于你的信息。**失败就整轮跳过**（两份名单同时成功才写盘，不会出现半新半旧），下个周期再试。
 - 三枚开关的状态存在 `chrome.storage.sync` 的 `autoCheckUpdate` / `autoCloudUpdate` / `notifyOnUpdate` 三个布尔键里（前两枚默认 `true`、第三枚默认 `false`，老版本升级后没有对应键时按默认值处理）；关掉开关时后台闹钟只是空转一次就返回，不产生任何网络请求，也没有残留的定时任务被删除——重新打开即刻恢复。**工具栏「新」字徽标**在扩展重载 / 浏览器重启后会自动按 `sfAutoUpdate` 里缓存的版本号重新点亮（纯本地读取，不联网）。
@@ -187,7 +187,7 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 | `chrome.storage.sync` | `notifyOnUpdate`：「检查到更新时发送系统通知」开关（2026-11-29 起，默认 `false`） | 仅一个布尔值；纯本地提醒，不发起任何请求 |
 | `chrome.storage.local` | `sfNotifiedVersion`：已经弹过系统通知的版本号（2026-11-29 起） | 仅本机一个版本字符串；唯一用途是「同一版本不重复打扰」，不上传、不参与任何判定 |
 | IndexedDB（`sfLocalLists`） | 三份布隆过滤器位图：HaGeZi TIF（约 4.8 MB）、uBlock Badware（约 7 KB）、Dandelion Sprout（约 24 KB） | 仅本机；不含明文域名，离线无法还原名单 |
-| 剪贴板 | 点击蓝奏云更新按钮时写入提取码 `2hxh`；点击「发送反馈到 GitHub Issue」/「发送反馈到 Gitee Issue」时写入该条反馈的标题与正文 | 由浏览器接管，扩展不回读 |
+| 剪贴板 | 点击蓝奏云更新按钮时写入提取码 `fzy7`；点击「发送反馈到 GitHub Issue」/「发送反馈到 Gitee Issue」时写入该条反馈的标题与正文 | 由浏览器接管，扩展不回读 |
 | 内存 | 名单 Set / 位图、评分缓存、情报查询缓存（10 分钟） | 关闭浏览器或 SW 回收即消失 |
 
 **除第四节所述的用户主动提交外，我们收集什么：无。** 不收集浏览历史、书签、Cookie、表单输入、账号凭据，也不收集姓名、邮箱、电话等信息（联系方式一栏完全由你选填）。**唯一的例外是 IP**：点击反馈 / 名单上报时会随邮件与限流计数到达作者侧，云端名单同步与所有 Worker 请求也会在 Cloudflare 调用日志中留下来源 IP；详见第三、四、六节。

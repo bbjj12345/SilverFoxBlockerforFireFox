@@ -2821,15 +2821,16 @@ async function init() {
   (function bindLanzouUpdate() {
     const el = $('lanzouUpdate'), tip = $('lanzouPwdTip');
     if (!el) return;
-    // 2026-11-12：提示文案改成「蓝奏云提取码：2hxh（点击按钮自动复制到剪贴板）」，
+    // 2026-11-29：Firefox 线独立后换用新分享页（wwavz.lanzout.com/b01giikddg），提取码 2hxh → fzy7。
+    // 2026-11-12：提示文案改成「蓝奏云提取码：xxx（点击按钮自动复制到剪贴板）」，
     //   复制成功后换成「已复制」，2.2 秒后回落到**同一句**基础文案。
     //   两个字符串在这里各存一份，避免与 options.html 里的初始文案写岔（改了要一起改）。
-    const BASE_TIP = '蓝奏云提取码：2hxh（点击按钮自动复制到剪贴板）';
-    const DONE_TIP = '蓝奏云提取码 2hxh 已复制，去蓝奏云页面粘贴即可';
+    const BASE_TIP = '蓝奏云提取码：fzy7（点击按钮自动复制到剪贴板）';
+    const DONE_TIP = '蓝奏云提取码 fzy7 已复制，去蓝奏云页面粘贴即可';
     el.addEventListener('click', function () {
       try {
         if (!navigator.clipboard || !navigator.clipboard.writeText) return;
-        navigator.clipboard.writeText('2hxh').then(function () {
+        navigator.clipboard.writeText('fzy7').then(function () {
           if (!tip) return;
           tip.textContent = DONE_TIP;
           setTimeout(function () { tip.textContent = BASE_TIP; }, 2200);
@@ -3024,9 +3025,10 @@ async function init() {
           //   不认 title / body，所以两边参数名分开写）。
           //   Gitee 的新建页要求登录：未登录会先跳到登录页，登录后再带参数跳回来；
           //   万一它没接住参数、表单是空的，下面已经把正文放进剪贴板，用户粘一下即可。
+          // ★ 2026-11-29：改指 Firefox 线仓库，反馈不再落到 Chromium 线
           var repoIssues = viaGitee
-            ? 'https://gitee.com/bbjj12345/SilverFoxBlocker/issues'
-            : 'https://github.com/bbjj12345/SilverFoxBlocker/issues';
+            ? 'https://gitee.com/bbjj12345/SilverFoxBlockerforFireFox/issues'
+            : 'https://github.com/bbjj12345/SilverFoxBlockerforFireFox/issues';
           var target = viaGitee
             ? (repoIssues + '/new?issue%5Btitle%5D=' + encodeURIComponent(title) + '&issue%5Bbody%5D=' + encodeURIComponent(body))
             : (repoIssues + '/new?title=' + encodeURIComponent(title) + '&body=' + encodeURIComponent(body));
@@ -3066,8 +3068,8 @@ async function init() {
               : '已打开 GitHub 新建 Issue 页（需登录 GitHub）；若标题/正文为空，内容已复制到剪贴板，直接粘贴即可。', 'ok');
           } else {
             show(viaGitee
-              ? '未能打开 Gitee，请手动访问 https://gitee.com/bbjj12345/SilverFoxBlocker/issues 提交。'
-              : '未能打开 GitHub，请手动访问 https://github.com/bbjj12345/SilverFoxBlocker/issues 提交。', 'warn');
+              ? '未能打开 Gitee，请手动访问 https://gitee.com/bbjj12345/SilverFoxBlockerforFireFox/issues 提交。'
+              : '未能打开 GitHub，请手动访问 https://github.com/bbjj12345/SilverFoxBlockerforFireFox/issues 提交。', 'warn');
           }
           if (activeBtn) activeBtn.disabled = false; if (spin) spin.hidden = true;
         }
@@ -3192,7 +3194,9 @@ document.addEventListener('click', function (e) {
  *   自己的首页（已实测），对「查看更新」没有任何意义。反代真正的用处是下面
  *   「云端名单同步」里抓 raw JSON，以及这里兜底读 api.github.com 的发布信息。
  * ========================================================================== */
-const SF_GH_REPO_PATH = 'bbjj12345/SilverFoxBlocker';
+// ★ 2026-11-29（Firefox 线独立仓库）：改指本线仓库
+// 旧：const SF_GH_REPO_PATH = 'bbjj12345/SilverFoxBlocker';
+const SF_GH_REPO_PATH = 'bbjj12345/SilverFoxBlockerforFireFox';
 const SF_GH_DIRECT_BASE = 'https://github.com/';
 // 「查看更新」落点：直接指向 Releases 最新版，省掉在仓库页里找 Release 的一步
 // （/releases/latest 会由 GitHub 301 到 /releases/tag/vX.Y.Z，镜像跟随同一跳转）
@@ -3267,15 +3271,17 @@ const SF_GH_RELEASE_API = 'https://api.github.com/repos/' + SF_GH_REPO_PATH + '/
 /* ===== Gitee 镜像（第三个发布地）=========================================
  * 为什么有它：GitHub 直连超时、公共反代也挂的时候，国内用户还有一条完全独立的路。
  * 实测（2026-11-10）：
- *   GET https://gitee.com/bbjj12345/SilverFoxBlocker/releases/latest
+ *   GET https://gitee.com/bbjj12345/SilverFoxBlockerforFireFox/releases/latest
  *       → 302 /releases/tag/v1.6.2（浏览器 UA 下正常渲染更新说明页）
- *   GET https://gitee.com/api/v5/repos/bbjj12345/SilverFoxBlocker/releases/latest
+ *   GET https://gitee.com/api/v5/repos/bbjj12345/SilverFoxBlockerforFireFox/releases/latest
  *       → 200 JSON，tag_name=/published_at 齐全，且带 Access-Control-Allow-Origin: *
  *   ⚠️ 注意：无 UA 的裸请求访问 /releases/latest 会被 302 到仓库归档 zip，
  *      所以「读页面重定向」这条只在有 host 权限的扩展环境里可靠（浏览器会带 UA）。
  *      API 那条不依赖 UA，是首选。
  * ====================================================================== */
-const SF_GITEE_REPO_PATH = 'bbjj12345/SilverFoxBlocker';
+// ★ 2026-11-29（Firefox 线独立仓库）：Gitee 侧同名仓库（正在配置）
+// 旧：const SF_GITEE_REPO_PATH = 'bbjj12345/SilverFoxBlocker';
+const SF_GITEE_REPO_PATH = 'bbjj12345/SilverFoxBlockerforFireFox';
 const SF_GITEE_BASE = 'https://gitee.com/';
 const SF_GITEE_UPDATE_PATH = '/releases/latest';
 const SF_GITEE_RELEASE_API = 'https://gitee.com/api/v5/repos/' + SF_GITEE_REPO_PATH + '/releases/latest';
@@ -3467,7 +3473,7 @@ async function openGithubSmart(path) {
  * 是「只回答一句话」——所以这里从不打开标签页，只取回 tag_name 做比对。
  *
  * 取版本号的四级通道（前一级失败才走下一级，全程不下载安装包）：
- *   1) 直连 https://github.com/bbjj12345/SilverFoxBlocker/releases/latest
+ *   1) 直连 https://github.com/bbjj12345/SilverFoxBlockerforFireFox/releases/latest
  *      GitHub 会 301 到 /releases/tag/vX.Y.Z，读 fetch 的最终 URL 即得 tag。
  *      扩展页有 <all_urls> host 权限，不受 CORS 限制；先 HEAD 再 GET，省流量。
  *   2) 直连 https://api.github.com/repos/…/releases/latest（JSON 更轻，

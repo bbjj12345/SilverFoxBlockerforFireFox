@@ -20,6 +20,7 @@ SilverFoxBlocker · Firefox 线（独立仓库）发布打包脚本
 import io
 import json
 import os
+import re
 import zipfile
 
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -52,6 +53,72 @@ def firefox_manifest(base):
     return m
 
 
+JS_SCAN = ['background.js', 'content/content.js', 'ui/options.js',
+           'ui/popup.js', 'ui/no-correct-site.js']
+
+
+def check_deps(manifest):
+    """★ 2026-11-29 新增：压包前核对 manifest / HTML / getURL 引用的本地文件是否齐备。
+
+    起因：包内文件数从 76 降到 30（少了 Cloud/ tools/ worker/ wrangler.toml 与目录条目），
+    需要把「运行时文件一个没少」变成可验证的检查，而不是口头保证。
+    """
+    missing = []
+
+    def chk(rel, why):
+        if not rel or rel.startswith(('http', '//', 'data:', 'mailto', '#')):
+            return
+        if not os.path.exists(os.path.join(SRC, rel)):
+            missing.append((rel, why))
+
+    for f in ((manifest.get('background') or {}).get('scripts') or []):
+        chk(f, 'background.scripts')
+    for cs in manifest.get('content_scripts', []):
+        for f in cs.get('js', []) + cs.get('css', []):
+            chk(f, 'content_scripts')
+    for k, v in (manifest.get('icons') or {}).items():
+        chk(v, 'icons.' + k)
+    action = manifest.get('action') or {}
+    di = action.get('default_icon')
+    if isinstance(di, dict):
+        for k, v in di.items():
+            chk(v, 'action.default_icon.' + k)
+    elif di:
+        chk(di, 'action.default_icon')
+    chk(action.get('default_popup'), 'action.default_popup')
+    for war in (manifest.get('web_accessible_resources') or []):
+        for f in war.get('resources', []):
+            if '*' not in f:
+                chk(f, 'web_accessible_resources')
+    loc = manifest.get('default_locale')
+    if loc:
+        chk('_locales/%s/messages.json' % loc, 'default_locale')
+
+    for root, _, fs in os.walk(os.path.join(SRC, 'ui')):
+        for f in fs:
+            if not f.endswith('.html'):
+                continue
+            html = io.open(os.path.join(root, f), encoding='utf-8').read()
+            for mth in re.finditer(r'(?:src|href)="([^"#:]+?)(?:\?[^"]*)?"', html):
+                u = mth.group(1)
+                if u.startswith(('http', '//', 'data:', 'mailto', '#')):
+                    continue
+                rel = os.path.relpath(os.path.normpath(os.path.join(root, u)), SRC)
+                chk(rel.replace('\\', '/'), 'html:%s' % f)
+
+    for js in JS_SCAN:
+        path = os.path.join(SRC, js)
+        if not os.path.exists(path):
+            continue
+        txt = io.open(path, encoding='utf-8').read()
+        for mth in re.finditer(r"getURL\('([^']+)'\)", txt):
+            u = mth.group(1).split('#')[0]
+            if u and not u.endswith('/'):
+                chk(u, 'getURL in ' + js)
+
+    return missing
+
+
 def collect():
     items = []
     for d in DIRS:
@@ -70,12 +137,30 @@ def collect():
 
 def main():
     m = firefox_manifest(load_manifest())
+
+    # ★ 2026-11-29：依赖自检，缺一个就拒绝打包
+    missing = check_deps(m)
+    if missing:
+        for rel, why in missing:
+            print('  ✗ 缺失 %-46s (%s)' % (rel, why))
+        raise SystemExit('依赖自检失败：以上文件被引用但不存在，拒绝打包')
+
     os.makedirs(OUT_DIR, exist_ok=True)
     out = os.path.join(OUT_DIR, 'SilverFoxBlocker_v%s.zip' % m['version'])
 
     items = collect()
+    written_dirs = set()
     with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for p, arc in items:
+            # 补写目录条目（旧包由 zip -r 生成、自带目录项，这里保持同样结构）
+            parts = arc.split('/')[:-1]
+            for i in range(len(parts)):
+                darc = '/'.join(parts[:i + 1]) + '/'
+                if darc not in written_dirs:
+                    zi = zipfile.ZipInfo(darc)
+                    zi.external_attr = (0o40755 << 16) | 0x10
+                    z.writestr(zi, b'')
+                    written_dirs.add(darc)
             if arc == 'manifest.json':
                 z.writestr(arc, json.dumps(m, ensure_ascii=False, indent=2) + '\n')
             else:
@@ -101,6 +186,7 @@ def main():
     print('          %d 个文件 / %.2f MB / background=%s / version=%s / min=%s'
           % (len(items), os.path.getsize(out) / 1048576.0, ','.join(keys),
              got['version'], got['browser_specific_settings']['gecko']['strict_min_version']))
+    print('          依赖自检：manifest / HTML / getURL 引用全部存在')
 
 
 if __name__ == '__main__':

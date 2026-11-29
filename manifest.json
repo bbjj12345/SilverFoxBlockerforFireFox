@@ -4,7 +4,7 @@
   "version": "1.16.10",
   "default_locale": "zh_CN",
   "description": "__MSG_extensionDescription__",
-  "homepage_url": "https://github.com/bbjj12345/SilverFoxBlocker",
+  "homepage_url": "https://github.com/bbjj12345/SilverFoxBlockerforFireFox",
   "permissions": [
     "storage",
     "unlimitedStorage",

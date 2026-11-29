@@ -5585,7 +5585,9 @@ const SF_AUTO_LAST_CLOUD_KEY = 'sfAutoLastRunCloud';
    两者会差几分钟。若严格要求 360 分钟，第二声闹钟（差 357 分钟）就会被判为「没到点」，
    于是每两轮才跑一次（6h 变成 12h）。按 90% 判定既不会提前太多，也不会漏掉整轮。 */
 const SF_AUTO_DUE_RATIO = 0.9;
-const SF_AUTO_RELEASE_API = 'https://api.github.com/repos/bbjj12345/SilverFoxBlocker/releases/latest';
+// ★ 2026-11-29（Firefox 线独立仓库）：自动检查更新改查本线仓库，否则会读到 Chromium 线的版本号
+// 旧：const SF_AUTO_RELEASE_API = 'https://api.github.com/repos/bbjj12345/SilverFoxBlocker/releases/latest';
+const SF_AUTO_RELEASE_API = 'https://api.github.com/repos/bbjj12345/SilverFoxBlockerforFireFox/releases/latest';
 // 与 ui/options.js 的 SF_CLOUD_API / SF_CLOUD_API_KEY 保持一致（同一个 Worker、同一把 Key）
 const SF_AUTO_CLOUD_API = 'https://api.silverfoxblocker.dpdns.org/list';
 const SF_AUTO_CLOUD_API_KEY = 'R6fNcSm^$Z5d6s';
