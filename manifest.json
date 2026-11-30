@@ -35,8 +35,7 @@
       "id": "silverfoxblocker@silverfoxblocker.dpdns.org",
       "strict_min_version": "140.0",
       "data_collection_permissions": {
-        "required": ["none"],
-        "optional": ["browsingActivity"]
+        "required": ["browsingActivity"]
       }
     },
     "gecko_android": {

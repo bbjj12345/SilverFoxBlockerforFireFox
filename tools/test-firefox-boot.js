@@ -49,9 +49,11 @@ t('gecko.id 是自有域名（不依赖 GitHub Pages）',
 t('data_collection_permissions 已声明（2025-11-03 起新扩展必填）',
   !!(MANIFEST.browser_specific_settings.gecko.data_collection_permissions || {}).required);
 const dcp = MANIFEST.browser_specific_settings.gecko.data_collection_permissions;
-t('默认不外发浏览数据（required 只有 none，浏览活动放 optional）',
-  JSON.stringify(dcp.required) === '["none"]' &&
-  (dcp.optional || []).indexOf('browsingActivity') !== -1, JSON.stringify(dcp));
+/* ★ 2026-11-30：改为如实声明。默认开启的 RDAP 会把当前页注册域名发给 rdap.org，
+   Mozilla 的 browsingActivity 明确含「網域 / URL」，报 none 属低报（AMO 可拒签）。 */
+t('如实声明浏览活动外发（required 含 browsingActivity、且不含 none）',
+  JSON.stringify(dcp.required) === '["browsingActivity"]' &&
+  (dcp.optional || []).indexOf('browsingActivity') === -1, JSON.stringify(dcp));
 // ★ 2026-11-29：AMO 报「Manifest key not supported by the specified minimum Firefox
 //   for Android version」—— data_collection_permissions 在 Android 上要 142 才识别，
 //   桌面端仍留 140，所以必须用 gecko_android 单独把 Android 门槛抬到 142。

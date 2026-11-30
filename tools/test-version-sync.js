@@ -100,6 +100,42 @@ t('background.js 通过 getManifest() 取版本', /getManifest\(\)\.version/.tes
 const opt = read('ui/options.js');
 t('ui/options.js 通过 getManifest() 取版本', /getManifest\(\)/.test(opt));
 
+// ---------- 9. 隐私口径一致性（2026-11-30，AMO 提交前） ----------
+// 起因：本文件与 README / 上架文案里出现过三类「自己打自己脸」的表述 ——
+//   ① manifest 报 required: ["none"]，但默认开启的 RDAP 一直在把注册域名发给 rdap.org；
+//   ② §3.3 / §九 写「云端名单不会自动同步」，而实际有 24 小时闹钟（默认开）；
+//   ③ 「作者承诺不会收集…和 IP」与同文「邮件会附带来源 IP」直接冲突。
+// 这里把它们变成断言，避免下次改文档时又飘回去。
+const listing = read('SilverFoxBlocker_for_FireFox上架文案.txt');
+const dcp2 = (manifest.browser_specific_settings || {}).gecko || {};
+const dcpPerm = (dcp2.data_collection_permissions || {});
+t('manifest.required = ["browsingActivity"]（不再低报为 none）',
+  JSON.stringify(dcpPerm.required) === '["browsingActivity"]', JSON.stringify(dcpPerm));
+t('manifest 未把 browsingActivity 重复列进 optional',
+  (dcpPerm.optional || []).indexOf('browsingActivity') === -1, JSON.stringify(dcpPerm.optional || []));
+
+t('PRIVACY 的 AMO 对照表写明 required = browsingActivity',
+  privacy.indexOf('required') !== -1 && privacy.indexOf('`["browsingActivity"]`') !== -1);
+t('上架文案（中英两份）都写明 required = browsingActivity',
+  (listing.match(/required = \["browsingActivity"\]/g) || []).length >= 2);
+t('README 写明 required = browsingActivity',
+  readme.indexOf('required = ["browsingActivity"]') !== -1);
+
+for (const [name, bad] of [
+  ['PRIVACY', '完全由你手动同步'],
+  ['PRIVACY', 'manual sync only'],
+  ['README', '云端名单**不会自动同步**'],
+  ['README', '云端名单不使用 alarms'],
+  ['PRIVACY', '云端名单不使用 alarms'],
+]) {
+  const src = name === 'PRIVACY' ? privacy : readme;
+  t(name + ' 不再声称“' + bad + '”（云端名单有 24h 自动同步）', src.indexOf(bad) === -1);
+}
+t('PRIVACY 不再有“作者承诺不会收集…和 IP”这句（与邮件附 IP 冲突）',
+  privacy.indexOf('作者承诺不会收集用户的历史记录和IP') === -1);
+t('PRIVACY 的 ICP 段落标明本线默认关闭',
+  privacy.indexOf('ICP 备案核验（⚠️ Firefox 线默认关闭') !== -1);
+
 console.log('\n当前 manifest 版本：v' + cur);
 console.log('结果：' + pass + ' 通过 / ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

@@ -2,7 +2,7 @@
 
 **SilverFoxBlocker**（以下简称「本扩展」）
 
-生效日期：2026-11-30　|　适用版本：v1.17.12（本版**没有新增任何数据处理，反而少了一条周期请求**：① **全界面中英双语** —— 只改显示文案（后台通知与工具栏徽章、页面内横幅 / 浮层 / 确认条 / toast、检测理由、设置页与弹窗），语言偏好存在原有的 `storage.sync.uiLang`，不上传；② **Firefox 线停用「检查更新 / 自动检查更新 / 检查到更新时发送系统通知 / 版本更新」** —— 本线安装包必须经 AMO 签名，更新只能由商店推送，扩展内自检没有意义。停用后：`autoCheckUpdate` 的 6 小时闹钟不再注册、打开设置页不再向后台问「到点了没」、也不再有 `github.com` / `api.github.com` / `gitee.com` 的公开版本号查询与 `sfNotifiedVersion` 写入。**其余请求目标、上送字段、权限（仍是 7 项 API ＋ `<all_urls>`）、本地存储键全部不变**，检测与拦截结果也不变。下面这段仍是 v1.16.12 的说明：下面这段是 2026-11-28 的完整说明：关于页新增两枚**默认开启**的自动开关——「自动检查更新」（每 6 小时读一次公开版本号）、「自动更新」（每天同步一次云端名单），它们是本扩展**唯一不等你点击**的周期请求，关掉即不再发起，详见 §4.4；（2026-11-29 晚补充：这两项在**浏览器启动时**会按「上次成功时间」补跑一次，**每次打开设置页**也会向后台问一句「到点了没」—— 都是同一道闸门的又一次触发机会，不增加请求次数、不新增权限、不新增第三方、不上送任何字段，只多两个本地时间戳 `sfAutoLastRunVer` / `sfAutoLastRunCloud`；「稍后」改为仅本次页面内记忆，**不再写任何存储**）；v1.14.10 只修了**内置官网表里的一条数据**（希沃白板条目字段错位，已与同品牌另一条合并）和**一句本地控制台日志**（不再对空字段打内容为空的告警）——权限、第三方、网络请求、上送字段、本地存储键**全部没有变化**，判定与拦截结果也不变；下面这段仍是 v1.14.9 起的完整说明。**权限仍是 7 项 API + 1 项主机权限，没有新增存储项，也没有新增任何上送字段；但相对上一份公开版本（v1.13.9），新增了一个第三方 Cloudflare Turnstile（人机验证），反馈接口的鉴权方式也整体换掉了**。这一版把此前文档里 `v1.13.10`–`v1.13.15` 六个**从未合法发布**的版本号所对应的改动全部并入，逐项说明如下。① **反馈接口改为共享密钥 + HMAC-SHA256 签名**：扩展端用内置密钥对「路径 + 毫秒时间戳 + 请求体」算一次签名，放在 `X-SF-Sig` / `X-SF-Ts` 两个请求头里，Worker 用只有服务端知道的 `SECRET_DATA` 复算并比对，时间戳须在 ±5 分钟内。这把密钥随扩展包分发、解包可见（与内置的云端名单 API Key 同一性质），不含任何用户信息，作用只是让没有密钥的脚本与网页无法调用该接口。② **人机验证（Cloudflare Turnstile，服务端开启时）**：点击发送后，扩展会嵌一张由作者 Worker 提供的验证页（`GET /challenge`，同域 `api.silverfoxblocker.dpdns.org`），该页再去加载 Cloudflare 的验证组件；**Cloudflare 因此会看到你的 IP 与常规请求头，但看不到你填的正文与联系方式**（正文要等验证通过后才由扩展单独发出）。通过后得到的凭据单次有效、5 分钟过期，不落盘、不进邮件正文、不写日志。验证过不了（组件加载失败、超时、服务端没配好）时**不再等于发不出去**：请求会带一个布尔标记 `turnstileFallback: true` 走降级通道，每 IP 每天 3 次（作者可配，最高 60），服务端只记一条「降级放行」用于统计。③ **失败提示与诊断**：发送失败时的提示改为固定版式，并按失败阶段分层显示；在**主请求失败、且同址 `HEAD` 探测也不通**时，会额外发**最多一次**公共 DNS-over-HTTPS 查询（`dns.alidns.com`，不通退 `cloudflare-dns.com`，各 2.5 秒），查询对象**只有反馈接口自己的域名**，不带 Cookie、不带标识、不落盘。失败提示里会显示**本机扩展 ID**，该值只渲染在设置页上，不随任何请求外发。④ **服务端 CORS 白名单支持 `*` 通配**（`chrome-extension://*`，默认放行任意扩展来源），被拒的 403 也回显 `Access-Control-Allow-Origin`（只回显 Origin 与 `Vary`，不返回任何名单数据）。这是服务端行为，不影响你的设备。⑤ **`GET /list` 增加 5 分钟缓存**：同一份名单在 5 分钟内被多次请求时，Worker 直接返回缓存副本，不再向 GitHub / Gitee 重复拉取；KV 里存的就是那份**公开名单文件本身**（与云端仓库内容相同），不含 IP、不含扩展 ID、不含任何与你有关的信息，最长留存 24 小时后自动过期，只用于「上游故障时还能把旧副本发给你」。⑥ **人机验证的等待窗口由 12 秒放宽到 30 秒**，第一次超时只显示「点击重试」，最多重试 1 次（合计 60 秒），两次都超时才降级为 3 次/天。**这只是等待时间变长**：请求目标、请求次数与上送内容都没有变化，重试仍然只加载 Cloudflare 的验证组件。⑦ **版本号只认 `manifest.json`**：本文件的「适用版本」与 README 的「当前版本」都跟随它，不再凭记忆或按文档推算。上一版（v1.13.9）：上一版（v1.13.9）：**权限没有增减**，仍为 7 项 API 权限 + 1 项主机权限，没有新增第三方、没有新增网络请求、没有新增数据外发。改动集中在**下载闸门的判定方式**：① 你在「继续下载」时记下的放行条目，从「完整 URL、整个会话、全局有效」改为「`host + path`、10 分钟后失效、只对当时那个标签页生效」，键值只存在**本会话内存**里，不落盘、不上传；② `blob:` / `data:` 形式的下载补上 MIME 与文件名兜底（`application/zip`、`application/x-msdownload` 等），只用于判断「这条下载是否属于高危文件类型」，不读取文件内容、不发起请求；③ 取消下载后复查条目状态，被第三方下载器接走时不再显示「已拦截」。**新增一个本地存储键 `sfDlUnattributed`**：把「走完全部判定却未被任何规则接住」的高危下载记下来（URL、载荷主机、来源、判定等级、发起者扩展 id），**上限 20 条、仅存本机、不上传、不参与任何判定**，只为事后定位「为什么没拦住」；随「清空统计」一并清除。上一版（v1.13.8）：**权限没有增减**，仍为 7 项 API 权限 + 1 项主机权限，也没有新增任何第三方、没有新增任何网络请求、没有新增任何数据外发、没有新增任何存储键。变化只在**本地下载状态的操作方式**：命中分析闸门或「每站首次确认」时，不再 `cancel` + `erase` 之后重新发起一次下载，而是用 `chrome.downloads.pause()` 暂停**同一条**下载、你点「继续下载」时用 `resume()` 续传。全程只操作浏览器下载列表里的状态位，不读取文件内容、不写入新文件、不产生新请求；待确认队列（`storage.session`，关闭浏览器即清空）里多记一个本条下载的数字 id，仍是原有键、不新增存储项。新增的两条页面内提示（「已被下载器接管」「安全检查通过，已继续」）与系统通知上的两个按钮均为本机生成、不外发。上一版（v1.13.7）：**权限没有增减**，仍为 7 项 API 权限 + 1 项主机权限，也没有新增任何第三方、没有新增任何网络请求、没有新增任何数据外发。变化只有一处**本地交互与写入时机**：设置页「社区维护的本地黑名单」里的五个「立即更新」按钮，现在会先把你在这个区块勾选的开关状态（社区名单总开关 + 五份名单的子开关 + HaGeZi 名单版本，共 6 个键）写入 `chrome.storage.sync`，再发起抓取——等价于点一次「保存设置」，但只写这 6 个键，不触碰白名单、自定义名单、评分权重、外观等任何其它设置，也不是新增的存储项（这 6 个键本来就在设置里）；不点这个按钮就不会有任何写入。数据仍然只存在浏览器本地，不上传、不外发。上一版（v1.13.6）的变化在**本地域名仿冒的评分规则**：把仿冒检测拆成「精确匹配」与「重排 / 插字 / 分片拼接变体」两条独立判定线（取最高分并短路，变体分支没有独立开关、随「域名仿冒」维度），新增「数字形近」判定（把域名里的数字当作字母的多种读法，只有与品牌词等长且非数字位逐字相同才命中），并修掉四个既有判定缺陷（形近折叠吃掉数字、剥词缀的严格比较、typo 结构护栏造成的漏检、窗口拼接对「品牌词 + 站点性质词」的误伤）；缓存淘汰由「整表清空」改为 LRU 单条淘汰；仿冒判定对「通用行业缩写 + 裸域」（如 erp.com）不再计分；并适配 ICP 备案查询接口的改版（「无备案」由 200 文案改为 HTTP 404）与应答延迟差异（有备案约 200ms、无备案要 8~10 秒），查询改为两个原有接口对冲并发、权威结论可能晚于首屏判定到达；仍然只查原来那两个公共接口，没有新增请求目标、没有新增任何存储。以上全部只读内容脚本**已经在读取**的域名与页面内容，不新增外部请求、不新增存储项。另修正三处**本地评分误报**（下载文件名里的 `.msi` 扩展名被当作品牌词、路径段 `android` 被当作品牌词、`office` 作为通用名词参与拼接判定），只调整判定规则，不涉及任何新的数据采集、请求或存储。「发送反馈到作者邮箱 / 名单上报」在**失败后**会额外向同一接口发一次 `HEAD` 探测（用于区分「网络不通」与「跨域被拒」），只在失败时发生、无请求体、不新增目标地址；失败提示里会显示**本机扩展 ID**，该值只渲染在设置页上，不会随任何请求外发。上一版（v1.12.6）新增的 8 个「诱导下载 / 灰产推广」维度与 v1.11.6 引入的三层「例外」放行层语义均不变，见 §3.3）
+生效日期：2026-11-30　|　适用版本：v1.17.12（本版**没有新增任何数据处理，反而少了一条周期请求**：① **全界面中英双语** —— 只改显示文案（后台通知与工具栏徽章、页面内横幅 / 浮层 / 确认条 / toast、检测理由、设置页与弹窗），语言偏好存在原有的 `storage.sync.uiLang`，不上传；② **Firefox 线停用「检查更新 / 自动检查更新 / 检查到更新时发送系统通知 / 版本更新」** —— 本线安装包必须经 AMO 签名，更新只能由商店推送，扩展内自检没有意义。停用后：`autoCheckUpdate` 的 6 小时闹钟不再注册、打开设置页不再向后台问「到点了没」、也不再有 `github.com` / `api.github.com` / `gitee.com` 的公开版本号查询与 `sfNotifiedVersion` 写入。**其余请求目标、上送字段、权限（仍是 7 项 API ＋ `<all_urls>`）、本地存储键全部不变**，检测与拦截结果也不变。**另有一处声明修正（同版本、不改变任何行为）**：`data_collection_permissions` 由 `required: ["none"]` 改为 `required: ["browsingActivity"]` —— 默认开启的 RDAP 域名年龄查询（§3.1①）一直会把当前页的**注册域名**发给 `rdap.org`，按 Mozilla 的定义（`browsingActivity` 明确包含「網域 / URL」）本就该如实声明；此前报 `none` 属于**低报**，与本文件 §3.1①、§8.4 自相矛盾，也与 AMO「声明缺失或不准确不予签名」的规则冲突。改后行为与请求次数完全不变，只是把一直在发生的事写进安装页。下面这段是 2026-11-28 的完整说明：关于页新增两枚**默认开启**的自动开关——「自动检查更新」（每 6 小时读一次公开版本号）、「自动更新」（每天同步一次云端名单），它们是本扩展**唯一不等你点击**的周期请求，关掉即不再发起，详见 §4.4；（2026-11-29 晚补充：这两项在**浏览器启动时**会按「上次成功时间」补跑一次，**每次打开设置页**也会向后台问一句「到点了没」—— 都是同一道闸门的又一次触发机会，不增加请求次数、不新增权限、不新增第三方、不上送任何字段，只多两个本地时间戳 `sfAutoLastRunVer` / `sfAutoLastRunCloud`；「稍后」改为仅本次页面内记忆，**不再写任何存储**）；v1.14.10 只修了**内置官网表里的一条数据**（希沃白板条目字段错位，已与同品牌另一条合并）和**一句本地控制台日志**（不再对空字段打内容为空的告警）——权限、第三方、网络请求、上送字段、本地存储键**全部没有变化**，判定与拦截结果也不变；下面这段仍是 v1.14.9 起的完整说明。**权限仍是 7 项 API + 1 项主机权限，没有新增存储项，也没有新增任何上送字段；但相对上一份公开版本（v1.13.9），新增了一个第三方 Cloudflare Turnstile（人机验证），反馈接口的鉴权方式也整体换掉了**。这一版把此前文档里 `v1.13.10`–`v1.13.15` 六个**从未合法发布**的版本号所对应的改动全部并入，逐项说明如下。① **反馈接口改为共享密钥 + HMAC-SHA256 签名**：扩展端用内置密钥对「路径 + 毫秒时间戳 + 请求体」算一次签名，放在 `X-SF-Sig` / `X-SF-Ts` 两个请求头里，Worker 用只有服务端知道的 `SECRET_DATA` 复算并比对，时间戳须在 ±5 分钟内。这把密钥随扩展包分发、解包可见（与内置的云端名单 API Key 同一性质），不含任何用户信息，作用只是让没有密钥的脚本与网页无法调用该接口。② **人机验证（Cloudflare Turnstile，服务端开启时）**：点击发送后，扩展会嵌一张由作者 Worker 提供的验证页（`GET /challenge`，同域 `api.silverfoxblocker.dpdns.org`），该页再去加载 Cloudflare 的验证组件；**Cloudflare 因此会看到你的 IP 与常规请求头，但看不到你填的正文与联系方式**（正文要等验证通过后才由扩展单独发出）。通过后得到的凭据单次有效、5 分钟过期，不落盘、不进邮件正文、不写日志。验证过不了（组件加载失败、超时、服务端没配好）时**不再等于发不出去**：请求会带一个布尔标记 `turnstileFallback: true` 走降级通道，每 IP 每天 3 次（作者可配，最高 60），服务端只记一条「降级放行」用于统计。③ **失败提示与诊断**：发送失败时的提示改为固定版式，并按失败阶段分层显示；在**主请求失败、且同址 `HEAD` 探测也不通**时，会额外发**最多一次**公共 DNS-over-HTTPS 查询（`dns.alidns.com`，不通退 `cloudflare-dns.com`，各 2.5 秒），查询对象**只有反馈接口自己的域名**，不带 Cookie、不带标识、不落盘。失败提示里会显示**本机扩展 ID**，该值只渲染在设置页上，不随任何请求外发。④ **服务端 CORS 白名单支持 `*` 通配**（`chrome-extension://*`，默认放行任意扩展来源），被拒的 403 也回显 `Access-Control-Allow-Origin`（只回显 Origin 与 `Vary`，不返回任何名单数据）。这是服务端行为，不影响你的设备。⑤ **`GET /list` 增加 5 分钟缓存**：同一份名单在 5 分钟内被多次请求时，Worker 直接返回缓存副本，不再向 GitHub / Gitee 重复拉取；KV 里存的就是那份**公开名单文件本身**（与云端仓库内容相同），不含 IP、不含扩展 ID、不含任何与你有关的信息，最长留存 24 小时后自动过期，只用于「上游故障时还能把旧副本发给你」。⑥ **人机验证的等待窗口由 12 秒放宽到 30 秒**，第一次超时只显示「点击重试」，最多重试 1 次（合计 60 秒），两次都超时才降级为 3 次/天。**这只是等待时间变长**：请求目标、请求次数与上送内容都没有变化，重试仍然只加载 Cloudflare 的验证组件。⑦ **版本号只认 `manifest.json`**：本文件的「适用版本」与 README 的「当前版本」都跟随它，不再凭记忆或按文档推算。上一版（v1.13.9）：上一版（v1.13.9）：**权限没有增减**，仍为 7 项 API 权限 + 1 项主机权限，没有新增第三方、没有新增网络请求、没有新增数据外发。改动集中在**下载闸门的判定方式**：① 你在「继续下载」时记下的放行条目，从「完整 URL、整个会话、全局有效」改为「`host + path`、10 分钟后失效、只对当时那个标签页生效」，键值只存在**本会话内存**里，不落盘、不上传；② `blob:` / `data:` 形式的下载补上 MIME 与文件名兜底（`application/zip`、`application/x-msdownload` 等），只用于判断「这条下载是否属于高危文件类型」，不读取文件内容、不发起请求；③ 取消下载后复查条目状态，被第三方下载器接走时不再显示「已拦截」。**新增一个本地存储键 `sfDlUnattributed`**：把「走完全部判定却未被任何规则接住」的高危下载记下来（URL、载荷主机、来源、判定等级、发起者扩展 id），**上限 20 条、仅存本机、不上传、不参与任何判定**，只为事后定位「为什么没拦住」；随「清空统计」一并清除。上一版（v1.13.8）：**权限没有增减**，仍为 7 项 API 权限 + 1 项主机权限，也没有新增任何第三方、没有新增任何网络请求、没有新增任何数据外发、没有新增任何存储键。变化只在**本地下载状态的操作方式**：命中分析闸门或「每站首次确认」时，不再 `cancel` + `erase` 之后重新发起一次下载，而是用 `chrome.downloads.pause()` 暂停**同一条**下载、你点「继续下载」时用 `resume()` 续传。全程只操作浏览器下载列表里的状态位，不读取文件内容、不写入新文件、不产生新请求；待确认队列（`storage.session`，关闭浏览器即清空）里多记一个本条下载的数字 id，仍是原有键、不新增存储项。新增的两条页面内提示（「已被下载器接管」「安全检查通过，已继续」）与系统通知上的两个按钮均为本机生成、不外发。上一版（v1.13.7）：**权限没有增减**，仍为 7 项 API 权限 + 1 项主机权限，也没有新增任何第三方、没有新增任何网络请求、没有新增任何数据外发。变化只有一处**本地交互与写入时机**：设置页「社区维护的本地黑名单」里的五个「立即更新」按钮，现在会先把你在这个区块勾选的开关状态（社区名单总开关 + 五份名单的子开关 + HaGeZi 名单版本，共 6 个键）写入 `chrome.storage.sync`，再发起抓取——等价于点一次「保存设置」，但只写这 6 个键，不触碰白名单、自定义名单、评分权重、外观等任何其它设置，也不是新增的存储项（这 6 个键本来就在设置里）；不点这个按钮就不会有任何写入。数据仍然只存在浏览器本地，不上传、不外发。上一版（v1.13.6）的变化在**本地域名仿冒的评分规则**：把仿冒检测拆成「精确匹配」与「重排 / 插字 / 分片拼接变体」两条独立判定线（取最高分并短路，变体分支没有独立开关、随「域名仿冒」维度），新增「数字形近」判定（把域名里的数字当作字母的多种读法，只有与品牌词等长且非数字位逐字相同才命中），并修掉四个既有判定缺陷（形近折叠吃掉数字、剥词缀的严格比较、typo 结构护栏造成的漏检、窗口拼接对「品牌词 + 站点性质词」的误伤）；缓存淘汰由「整表清空」改为 LRU 单条淘汰；仿冒判定对「通用行业缩写 + 裸域」（如 erp.com）不再计分；并适配 ICP 备案查询接口的改版（「无备案」由 200 文案改为 HTTP 404）与应答延迟差异（有备案约 200ms、无备案要 8~10 秒），查询改为两个原有接口对冲并发、权威结论可能晚于首屏判定到达；仍然只查原来那两个公共接口，没有新增请求目标、没有新增任何存储。以上全部只读内容脚本**已经在读取**的域名与页面内容，不新增外部请求、不新增存储项。另修正三处**本地评分误报**（下载文件名里的 `.msi` 扩展名被当作品牌词、路径段 `android` 被当作品牌词、`office` 作为通用名词参与拼接判定），只调整判定规则，不涉及任何新的数据采集、请求或存储。「发送反馈到作者邮箱 / 名单上报」在**失败后**会额外向同一接口发一次 `HEAD` 探测（用于区分「网络不通」与「跨域被拒」），只在失败时发生、无请求体、不新增目标地址；失败提示里会显示**本机扩展 ID**，该值只渲染在设置页上，不会随任何请求外发。上一版（v1.12.6）新增的 8 个「诱导下载 / 灰产推广」维度与 v1.11.6 引入的三层「例外」放行层语义均不变，见 §3.3）
 
 **2026-11-29 补充**：关于页新增第三枚开关「**检查到更新时发送系统通知**」（**默认关闭**，`storage.sync.notifyOnUpdate`）。它只控制本机的一条系统提醒（`chrome.notifications`，用的是原本就有的 `notifications` 权限），**不发起任何请求、不上送任何字段、不新增权限、不新增第三方**；同一版本只提醒一次（`storage.local.sfNotifiedVersion`），点通知只打开本机「关于」页。同日还修了一处**纯本地**的显示问题：扩展重载 / 浏览器重启后，工具栏的「新」字红点会按 `sfAutoUpdate` 里缓存的版本号自动还原（只读本地，不联网）。详见 §4.4 与 §5。
 
@@ -15,7 +15,7 @@
 ---
 ## 一、概述
 
-本扩展的**检测、评分、名单比对与拦截全部在你的设备上完成**；不建立账号、不收集浏览历史、不向分析平台上报数据。默认开启的 RDAP / ICP 辅助核验只发送**域名**；「解析器跟随」只在**已被判危**的页面上、用一个不激活的后台标签页重访该页自己的跳转端点（见 3.1④）。除此之外，只有你**主动开启**的威胁情报源 / 社区名单、**主动点击**的云端名单同步、工具下载、反馈与名单上报，才会产生对应的外部请求。
+本扩展的**检测、评分、名单比对与拦截全部在你的设备上完成**；不建立账号、不向分析平台上报数据，**不保存、不上传任何浏览历史**（评分时只读当前这一页的 URL 与 DOM）。默认开启的 RDAP 域名年龄查询只发送**注册域名**（例如 `example.com`，不含路径与参数）；ICP 备案核验在本线**默认关闭**，你手动开启后同样只发送域名。「解析器跟随」只在**已被判危**的页面上、用一个不激活的后台标签页重访该页自己的跳转端点（见 3.1④）。除此之外，只有你**主动开启**的威胁情报源 / 社区名单、**主动点击**的云端名单同步、工具下载、反馈与名单上报，才会产生对应的外部请求。
 
 **请特别注意用户主动提交的数据（「名单上报」自 v1.6.1 起提供，未改动其数据范围）**：点击「发送反馈到作者邮箱」或「发送白/黑名单到作者邮箱」时，你填写的文字会发送到作者自建的后端并通过邮件送达作者，邮件中会包含来源 IP；不点击不会自动发送。完整的请求目标与内容见下文。
 
@@ -42,13 +42,16 @@
 
 ## 三、自动发出的网络请求
 
-### 3.1 默认开启（可在设置页关闭）
+### 3.1 辅助核验（① RDAP 默认开启；② ICP 本线默认关闭；④ 仅已判危页面）
 
 **① 域名年龄查询（RDAP）**
 为判断站点是否新注册（银狐常用新域名投递），扩展只把**注册域名**（例如 `example.com`，不含路径、参数、页面内容）发给公共 RDAP 服务（`rdap.org` 及各注册局）。不携带任何个人信息。
 
-**② ICP 备案核验**
-当页面存在可疑信号、需要判断「是否国内备案站」时，扩展把**域名**发给公开的备案查询接口（`uapis.cn`、`cn.apihz.cn`）。该功能可在「设置 → 检测维度」中关闭，关闭后不会有任何请求。
+**② ICP 备案核验（⚠️ Firefox 线默认关闭，需你在「设置 → 检测维度」手动开启）**
+当页面存在可疑信号、需要判断「是否国内备案站」时，扩展把**域名**发给公开的备案查询接口 `uapis.cn`。
+
+> 〔本线差异，原文保留〕原说明为：扩展把**域名**发给公开的备案查询接口（`uapis.cn`、`cn.apihz.cn`）。该功能可在「设置 → 检测维度」中关闭，关闭后不会有任何请求。
+> 但本线有两处与 Chromium 不同，必须按本线口径读：① **`icpApiVerify` 默认 `false`**（2026-11-29 起）—— 把当前页域名发给第三方，按 AMO 的定义属于 `browsingActivity`，必须由你主动开启，因此它**不属于「默认开启」**；② `cn.apihz.cn` 自 2026-11-29 起**已停用**（`ICP_PROVIDERS` 中 `enabled: false`，公开 demo 凭据不适合随包分发），本线实际只走 `uapis.cn` 一个端点。RDAP 仍是默认开启，只发送注册域名 —— 这也是 manifest 声明 `required: ["browsingActivity"]` 的原因（见文首）。
 
 **③ 页面自身的资源解析**
 为识别脚本跳转、内嵌直链、`.txt` 隐藏地址、meta refresh 等伪装投递，扩展会在**你所访问页面的上下文内**，对该页面已引用的资源发起有限的读取（同源或该页面原本就会访问的地址）。这类请求：只用于本地判定；不发往本扩展的运营方；跨域时不携带 Cookie / 登录凭据；不收集、不上传任何信息。
@@ -79,9 +82,11 @@
 
 点击某份名单的「立即更新」时，扩展会**先**把本区块的开关状态（总开关 + 五份名单子开关 + HaGeZi 名单版本共 6 个键）写入 `chrome.storage.sync`，再发起下载——等价于点一次「保存设置」，但只写这 6 个键，不触碰白名单、自定义名单、权重与外观，也不会因此产生任何额外请求。
 
-### 3.3 云端黑 / 白名单同步（默认不发请求，需你手动点击）
+### 3.3 云端黑 / 白名单同步（手动点击，或由「自动更新云端名单」每日一次）
 
-这是由作者维护的名单（v1.6.1 起提供，v1.7.2 增加 Gitee 兜底通道），作者会不定时更新，**但浏览器扩展端不会自动定时同步**：只有在「关于」页点击「从云端更新名单」时，扩展才会并行发起两次 GET：
+这是由作者维护的名单（v1.6.1 起提供，v1.7.2 增加 Gitee 兜底通道），作者会不定时更新。触发方式有**两种**，发出的是**同一组请求**：① 在「关于」页点击「从云端更新名单」；② 「关于」页的「**自动更新**」开关（**默认开启**，每 24 小时一次，详见 §4.4）。两种方式都会并行发起两次 GET：
+
+> 〔口径更正，2026-11-30〕本节原文为「**但浏览器扩展端不会自动定时同步**：只有在『关于』页点击『从云端更新名单』时，扩展才会并行发起两次 GET」。这句话在 2026-11-28 增加「自动更新」开关（默认开启、`chrome.alarms` 每 24 小时调度）之后**已经不成立**，且与本文件 §4.4、§7、§8.1 自相矛盾，现予更正。
 
 ```
 https://api.silverfoxblocker.dpdns.org/list?type=white&_=<时间戳>
@@ -130,8 +135,7 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 - 经作者人工复核后，才可能择优并入云端名单；上报不等于立即生效。
 
 > 这些域名是你自己填写的，可能间接反映你常访问或关注的站点。若你不想让作者看到这份清单，**不要点击这两个按钮**——除此之外，本地名单永远不会上传。名单上报与邮件反馈都会在作者侧附带来源 IP。
-> 作者承诺不会收集用户的历史记录和IP，也不会以其他方式保留用户提交的涉及用户隐私的内容，但希望用户可以把他们在日常使用中遇到的误报、漏报定期反馈给作者。
-> 这有助于改进浏览器扩展的检测规则，作者维护的黑/白名单也得以建立。
+> 作者**不建立浏览记录、不做用户画像**，也不会把你提交的内容用于检测规则以外的用途；但**必须如实说明**：来源 IP 会随邮件与限流计数到达作者侧，无法避免，上面两句已写明。希望你能把日常使用中遇到的误报、漏报定期反馈给作者——这有助于改进检测规则，作者维护的黑/白名单也得以建立。（本段前半句原文为「作者承诺不会收集用户的历史记录和 IP」，与同段上文的「邮件会附带来源 IP」直接冲突，已于 v1.17.12 更正。）
 
 ### 4.3 工具下载与更新源
 
@@ -153,7 +157,11 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 - 爱发电赞助页
 - 这些站点有自己的隐私政策与 Cookie；点击后你在其中的行为与本扩展无关。
 
-**「检查更新」按钮（关于页版本行）**：只在点击时发一次请求，不打开任何标签页：
+**「检查更新」按钮（关于页版本行）—— ⚠️ 本线 v1.17.12 起已停用（控件与后台链路一并注释，源码保留）**
+
+> 停用原因：Firefox 稳定版只接受经 **AMO 签名**的安装包，更新只能由商店推送；扩展内自检既无法安装、也无法跳转下载，对用户没有价值。停用后**不再发出**下面任何一条请求，`autoCheckUpdate` 的 6 小时闹钟不再注册，打开设置页也不再向后台问「到点了没」。以下为停用前的原有说明，**原文保留**：
+
+只在点击时发一次请求，不打开任何标签页：
 
 - 优先直连 `https://github.com/bbjj12345/SilverFoxBlockerforFireFox/releases/latest`（先 HEAD，失败再 GET），从 GitHub 301 后跳转到的 `/releases/tag/vX.Y.Z` 地址里读取版本号；
 - 直连不通时改问 `api.github.com` 的 `releases/latest`（公开 JSON）；
@@ -163,15 +171,22 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 
 > 下拉菜单里的「一键上报网站」只是快捷打开「关于」页，本身不发送任何数据。
 
-### 4.4 自动检查更新 / 自动更新云端名单（2026-11-28 新增，默认开启；系统通知开关 2026-11-29 新增，默认关闭）
+### 4.4 自动更新云端名单（本线唯一保留的周期请求）；「自动检查更新」与「更新通知」已于 v1.17.12 停用
 
-这是本扩展**唯一会不等你点击、自己发起的周期性请求**，因此在「关于」页给了两枚开关（都可以随时关掉，关掉后只剩上面那些手动按钮的行为）：
+本扩展**唯一会不等你点击、自己发起的周期性请求**是「自动更新云端名单」，因此在「关于」页给了它一枚开关（可随时关掉，关掉后只剩上面那些手动按钮的行为）。
 
-- **自动检查更新**（开关名「自动检查更新」，默认开，每 6 小时一次）：用 `GET https://api.github.com/repos/bbjj12345/SilverFoxBlockerforFireFox/releases/latest` 读公开的 `tag_name`，与本机 `manifest.json` 的版本号比对。**只读取公开版本号**：不上传任何本地数据、不带任何键值、不下载安装包。GitHub 侧能看到你的 IP 与请求时间。发现新版本时，仅在工具栏图标上显示一个「新」字并更新图标提示文字，同时在 `chrome.storage.local.sfAutoUpdate` 记一条 `{时间, 最新版本号, 本机版本号, 是否更新}`，供「关于」页显示一行提示并弹出「发现新版本」窗（与手动「检查更新」共用同一个窗）；按「稍后」**不写任何存储**（2026-11-29 晚起改为仅本次页面加载内记忆，刷新即忘；此前写入的 `sfUpdatePopupDismissed` 旧值不再被读取，也不影响判定）。不会自动安装、不会打开任何页面。**浏览器启动时若距上次成功检查已超过周期的 90%，会先补跑一次**（`chrome.runtime.onStartup` / `onInstalled` 触发，目标、内容与周期内那次完全相同，失败则下个周期继续补）。**打开设置页时**，页面会向后台问一句「到点了没」（内部消息，不联网）：没到点直接跳过，到点才走上面这次请求 —— 因此多开几个设置页不会增加请求次数。页面同时会显示约 0.5~2.2 秒的「正在检查更新……」提示条与一层只拦截鼠标的透明挡板，纯本地渲染，不上送任何内容。
-- **检查到更新时发送系统通知**（开关名「检查到更新时发送系统通知」，**默认关闭**，2026-11-29 新增）：这是一个纯本地的提醒开关，**不发起任何请求、不增加任何上送字段**。打开后，只要查到比当前更新的版本（后台自动检查那一轮，或你手动点「检查更新」），就由 `chrome.notifications` 在本机弹一条 Windows 系统通知（标题为最新版本号、正文为当前版本号，带一个「查看更新」按钮）；点通知或按钮只会打开本机的「关于」页并高亮「版本更新」一行，不联网、不跳转第三方。**同一版本只提醒一次**：已提醒过的版本号记在 `chrome.storage.local.sfNotifiedVersion` 里，之后每 6 小时的检查不会重复打扰你；装上该版本后这条记录自然失效。关掉开关后一条通知都不会弹，也不读写 `sfNotifiedVersion`。
+> **⚠️ 2026-11-30（Firefox 线 v1.17.12）停用说明**：本线安装包必须经 AMO 签名，更新只能由商店推送，扩展内的「检查更新 / 自动检查更新 / 版本更新」与「检查到更新时发送系统通知」没有实际价值，控件与后台链路一并停用（代码以注释保留，未删除）：`ui/options.html` 的按钮与两枚 toggle 被块注释包住、`ui/options.js` 的 `bindOne('autoCheckUpdate'…)` / `bindOne('notifyOnUpdate'…)` / `sfBindUpdateModal()` / `sfWatchAutoUpdate()` 均被注释、后台 `sfAutoEnsureAlarm(SF_AUTO_VER_ALARM…)` 不再注册、`sfAutoCheckUpdate()` 首行直接 `return { skipped: 'disabled' }`。因此本线**不存在** `api.github.com` 的 6 小时轮询，**不再写入** `sfAutoLastRunVer` / `sfNotifiedVersion`，工具栏「新」字徽标也不再还原。下面两条为停用前的原有说明，**原文保留**（内容仅作历史参考，不代表本线当前行为）：
+
+> **~~原「自动检查更新」~~（已停用）**
+
+> - **自动检查更新**（开关名「自动检查更新」，默认开，每 6 小时一次）：用 `GET https://api.github.com/repos/bbjj12345/SilverFoxBlockerforFireFox/releases/latest` 读公开的 `tag_name`，与本机 `manifest.json` 的版本号比对。**只读取公开版本号**：不上传任何本地数据、不带任何键值、不下载安装包。GitHub 侧能看到你的 IP 与请求时间。发现新版本时，仅在工具栏图标上显示一个「新」字并更新图标提示文字，同时在 `chrome.storage.local.sfAutoUpdate` 记一条 `{时间, 最新版本号, 本机版本号, 是否更新}`，供「关于」页显示一行提示并弹出「发现新版本」窗（与手动「检查更新」共用同一个窗）；按「稍后」**不写任何存储**（2026-11-29 晚起改为仅本次页面加载内记忆，刷新即忘；此前写入的 `sfUpdatePopupDismissed` 旧值不再被读取，也不影响判定）。不会自动安装、不会打开任何页面。**浏览器启动时若距上次成功检查已超过周期的 90%，会先补跑一次**（`chrome.runtime.onStartup` / `onInstalled` 触发，目标、内容与周期内那次完全相同，失败则下个周期继续补）。**打开设置页时**，页面会向后台问一句「到点了没」（内部消息，不联网）：没到点直接跳过，到点才走上面这次请求 —— 因此多开几个设置页不会增加请求次数。页面同时会显示约 0.5~2.2 秒的「正在检查更新……」提示条与一层只拦截鼠标的透明挡板，纯本地渲染，不上送任何内容。
+>
+> **~~原「检查到更新时发送系统通知」~~（已停用，随更新检查一并关闭）**
+>
+> - **检查到更新时发送系统通知**（开关名「检查到更新时发送系统通知」，**默认关闭**，2026-11-29 新增）：这是一个纯本地的提醒开关，**不发起任何请求、不增加任何上送字段**。打开后，只要查到比当前更新的版本（后台自动检查那一轮，或你手动点「检查更新」），就由 `chrome.notifications` 在本机弹一条 Windows 系统通知（标题为最新版本号、正文为当前版本号，带一个「查看更新」按钮）；点通知或按钮只会打开本机的「关于」页并高亮「版本更新」一行，不联网、不跳转第三方。**同一版本只提醒一次**：已提醒过的版本号记在 `chrome.storage.local.sfNotifiedVersion` 里，之后每 6 小时的检查不会重复打扰你；装上该版本后这条记录自然失效。关掉开关后一条通知都不会弹，也不读写 `sfNotifiedVersion`。
 - **自动更新云端名单**（开关名「自动更新」，默认开，每 24 小时一次）：用 `GET https://api.silverfoxblocker.dpdns.org/list?type=white|black` 拉取与手动同步**完全相同**的两份公开名单（请求头带内置的 `X-API-Key`，与手动同步同一把密钥，随扩展包分发、不含任何用户信息），写入 `chrome.storage.local` 的 `sfCloudWhite` / `sfCloudBlack` / `sfCloudCorrect` / `sfCloudException` 与同步元数据 `sfCloudListMeta`（多一个 `auto: true` 标记）。请求经 Cloudflare，因此 Cloudflare 调用日志里会有来源 IP，与手动同步时完全一样；名单本身是公开数据，不含任何关于你的信息。**失败就整轮跳过**（两份名单同时成功才写盘，不会出现半新半旧），下个周期再试。
-- 三枚开关的状态存在 `chrome.storage.sync` 的 `autoCheckUpdate` / `autoCloudUpdate` / `notifyOnUpdate` 三个布尔键里（前两枚默认 `true`、第三枚默认 `false`，老版本升级后没有对应键时按默认值处理）；关掉开关时后台闹钟只是空转一次就返回，不产生任何网络请求，也没有残留的定时任务被删除——重新打开即刻恢复。**工具栏「新」字徽标**在扩展重载 / 浏览器重启后会自动按 `sfAutoUpdate` 里缓存的版本号重新点亮（纯本地读取，不联网）。
-- 这两个周期都从扩展安装 / 浏览器启动后开始计时（分别延迟 2 分钟与 5 分钟首次执行），周期本身写在 `chrome.alarms` 里，由浏览器调度；浏览器关闭时不运行。手动点「检查更新」「从云端更新名单」的行为、请求目标与频率都不受这两个开关影响。
+- 开关状态存在 `chrome.storage.sync` 的 `autoCloudUpdate` 布尔键里（默认 `true`，老版本升级后没有该键时按默认值处理）；关掉开关时后台闹钟只是空转一次就返回，不产生任何网络请求，也没有残留的定时任务被删除——重新打开即刻恢复。〔原文保留：此前还有 `autoCheckUpdate` / `notifyOnUpdate` 两个布尔键，自 v1.17.12 起两者都不再被读取或绑定控件，残留旧值不影响任何行为；**工具栏「新」字徽标**的自动还原也随更新检查一并停用〕
+- 这个周期从扩展安装 / 浏览器启动后开始计时（首次延迟 5 分钟执行），周期本身写在 `chrome.alarms` 里，由浏览器调度；浏览器关闭时不运行。手动点「从云端更新名单」的行为、请求目标与频率不受该开关影响。〔原文保留：此前两个周期分别延迟 2 分钟与 5 分钟；更新检查那一条自 v1.17.12 起不再注册〕
 
 ---
 
@@ -188,9 +203,9 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 | `chrome.storage.local` | 自定义信任域名白名单 / 自定义恶意域名黑名单（2026-11-12 起以本地为准） | `storage.sync` 单键上限 8KB（约 550 个域名），超出会**静默写入失败**，故名单改存本地；体积小于 8KB 时仍镜像一份到 sync 以保留跨设备同步，超过则只存本机 |
 | `chrome.storage.local` | `sfCloudWhite` / `sfCloudBlack`（云端名单快照）、`sfCloudListMeta`（同步时间、条数、被丢弃条目及原因）、自定义主题与背景 | 仅本机；由你手动同步产生，云端名单不含任何关于你的信息 |
 | `chrome.storage.local` | `sfUpdatePopupDismissed`：旧版「稍后」记录（2026-11-29 起写入，同日晚起**不再写入也不再读取**） | 仅本机、只是一个版本字符串；旧值可留可删，不参与任何判定，不含时间、URL 或任何浏览信息 |
-| `chrome.storage.local` | `sfAutoLastRunVer` / `sfAutoLastRunCloud`：上一轮自动检查 / 自动同步**成功**的毫秒时间戳（2026-11-29 晚起） | 仅本机两个数字；用于「浏览器启动时是否该补跑一次」的判断，不含任何浏览信息 |
-| `chrome.storage.sync` | `notifyOnUpdate`：「检查到更新时发送系统通知」开关（2026-11-29 起，默认 `false`） | 仅一个布尔值；纯本地提醒，不发起任何请求 |
-| `chrome.storage.local` | `sfNotifiedVersion`：已经弹过系统通知的版本号（2026-11-29 起） | 仅本机一个版本字符串；唯一用途是「同一版本不重复打扰」，不上传、不参与任何判定 |
+| `chrome.storage.local` | `sfAutoLastRunCloud`：上一轮自动同步云端名单**成功**的毫秒时间戳 | 仅本机一个数字；用于「浏览器启动时是否该补跑一次」的判断，不含任何浏览信息。〔`sfAutoLastRunVer`（更新检查用）自 v1.17.12 停用后不再写入，旧值无害〕 |
+| `chrome.storage.sync` | ~~`notifyOnUpdate`：「检查到更新时发送系统通知」开关~~（**已停用**，v1.17.12 起不再绑定控件、不再读取） | 仅一个布尔值；纯本地提醒，从不发起请求。旧值可留可删，不影响任何行为 |
+| `chrome.storage.local` | ~~`sfNotifiedVersion`：已经弹过系统通知的版本号~~（**已停用**，v1.17.12 起不再写入） | 仅本机一个版本字符串；原用途是「同一版本不重复打扰」，不上传、不参与任何判定 |
 | IndexedDB（`sfLocalLists`） | 三份布隆过滤器位图：HaGeZi TIF（约 4.8 MB）、uBlock Badware（约 7 KB）、Dandelion Sprout（约 24 KB） | 仅本机；不含明文域名，离线无法还原名单 |
 | 剪贴板 | 点击蓝奏云更新按钮时写入提取码 `fzy7`；点击「发送反馈到 GitHub Issue」/「发送反馈到 Gitee Issue」时写入该条反馈的标题与正文 | 由浏览器接管，扩展不回读 |
 | 内存 | 名单 Set / 位图、评分缓存、情报查询缓存（10 分钟） | 关闭浏览器或 SW 回收即消失 |
@@ -222,11 +237,11 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 | Google Safe Browsing | 安全浏览判定 | 关 |
 | 银狐防护云端名单（FoxAPI） | 云端官网/信任名单判据（不成横幅，只影响评分） | 关 |
 | jsDelivr（cdn / fastly / gcore / testingcf）、`raw.githubusercontent.com`（第三方公共反代 2026-11-29 起全部停用） | 社区名单分发 | 关 |
-| Cloudflare（Worker） | 云端名单转发、反馈/名单上报邮件、限流与日志 | 需点击（无自动定时） |
+| Cloudflare（Worker） | 云端名单转发、反馈/名单上报邮件、限流与日志 | 手动点击，**或每日自动同步一次**（「自动更新」开关，默认开启，可随时关闭；见 §4.4） |
 | Cloudflare Turnstile（`challenges.cloudflare.com`） | 反馈/名单上报前的人机验证：挑战页加载其验证组件，Worker 调 `siteverify` 核对凭据。**只在你点击发送后发生，且不携带你填写的任何内容**；Cloudflare 会看到你的 IP 与常规请求头 | 服务端开启时生效（作者可关，关掉即退回纯签名） |
 | GitHub（私有仓库 / Issues） | 云端名单内容源、公开反馈 | 需点击 |
 | `kkgithub.com` / `bgithub.xyz`（GitHub 网页镜像） | 直连 `github.com` 不通时，把刚打开的标签页改道到同一更新页**供你浏览**；扩展不解析、不注入其内容 | 需点击 |
-| `gitee.com`（版本更新镜像、公开仓库加密快照） | 「前往 Gitee 查看更新」跳转；「检查更新」在前几级都不通时读取公开版本号；「从云端更新名单」在云端接口与 GitHub raw 全部失败时取 `Cloud/*.json.enc` 密文（仅本机解密） | 需点击 |
+| `gitee.com`（公开仓库加密快照、仓库镜像） | 「从云端更新名单」在云端接口与 GitHub raw 全部失败时取 `Cloud/*.json.enc` 密文（仅本机解密）；关于页的仓库 / 隐私政策外链。〔原文所含的「检查更新」兜底读取公开版本号一项，自 v1.17.12 起**已停用**〕 | 需点击 |
 | Brevo | 代发反馈邮件 | 需点击 |
 | Kaspersky / Malwarebytes | KVRT / AdwCleaner 官方直链 | 需点击 |
 | 360 / 火绒官方域名 | 急救工具版本探测与下载 | 需点击 |
@@ -250,7 +265,7 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 | `downloads` | ① 命中黑名单 / 载荷特征时 `chrome.downloads.cancel` 真正阻断下载；② 命中分析闸门 / 每站首次确认时 `pause` 暂停、`resume` 续传**同一条**下载（v1.13.8 起，不再取消后重下）；③ 「银狐急救」中你点击工具时发起下载并指定文件名 | 仅靠页面提示拦不住已经开始的高危下载；急救工具也需要可信下载入口 | 只能提示、不能阻断；急救工具需自行去官网找 |
 | `webNavigation` | 只在顶层框架 `onCommitted` 记录时序：页面开始加载即进入「检测中」，并把「危险页 → 新域名」串成跳转链 | 银狐常见「落地页再跳一次才自动下载」，只有导航事件能追上；等到 DOM 就绪已经晚了 | 瞬间自动下载漏拦、跳转链断裂 |
 | `notifications` | 高风险网站 / 下载被拦时发系统原生通知 | 页面被立刻关闭、或命中发生在后台标签页时，页面内横幅看不到 | 只在页面内提示 |
-| `alarms` | 四组每日更新任务（OpenPhish / PhishDestroy / HaGeZi / uBlock 与 Dandelion 两份 AdBlock 格式名单共用一组，合计覆盖 **5 份**社区黑名单），以及「立即更新」的一次性任务。**云端名单不使用 alarms，完全由你手动点击** | MV3 不允许常驻定时器，`setInterval` 在 SW 回收后失效 | 社区名单无法自动更新，只能手动刷新 |
+| `alarms` | ① 四组每日更新任务（OpenPhish / PhishDestroy / HaGeZi / uBlock 与 Dandelion 两份 AdBlock 格式名单共用一组，合计覆盖 **5 份**社区黑名单）；② 「自动更新」云端名单的每 24 小时同步（默认开启，见 §4.4）；③ 「立即更新」的一次性任务。**更新检查的 6 小时闹钟自 v1.17.12 起不再注册** | MV3 不允许常驻定时器，`setInterval` 在 SW 回收后失效 | 社区名单与云端名单都只能手动刷新 |
 | `webRequest` | **只读、非阻塞**地监听本扩展自己开的「取链探测」后台标签页请求（`onBeforeRequest` 观察）。**不阻断、不改写、不注入请求头**（因此不需要 `webRequestBlocking`） | 「同源跳转端点」的落点要靠请求本身才能看到：`webNavigation` 只给顶层导航，拿不到解析器自己发出的 XHR / fetch | 「运行时取链」维度失效，端点后面的载荷域只能等它真正落地后才看得见 |
 
 ### 8.2 主机权限、可访问资源与 CSP
@@ -265,7 +280,7 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 
 `tabs`（`tabs.create` / `tabs.sendMessage` 不需要该权限，读取标签页 URL 由主机权限覆盖）、`cookies`、`history`、`bookmarks`、`declarativeNetRequest` / `webRequestBlocking`（不做全量网络拦截、不阻断或改写任何请求；`webRequest` 已申请，但只作**非阻塞**观察）、`scripting`（内容脚本由 manifest 静态声明）、`nativeMessaging`、`identity`、`management`、`clipboardRead`、`clipboardWrite`（复制提取码走 `navigator.clipboard.writeText`，扩展页面自带该能力）、`geolocation`、`downloads.open`、`proxy`。
 
-### 8.4 数据分类声明（商店「是否收集用户数据」表单逐项）
+### 8.4 数据分类声明（AMO `data_collection_permissions` 与商店表单逐项）
 
 | 数据类别 | 是否收集 | 说明 |
 |---|---|---|
@@ -274,12 +289,22 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 | 身份验证信息（密码、凭据、Cookie） | **否** | 不读取、不存储、不上传；未申请 `cookies` 权限 |
 | 个人通信（邮件、短信、聊天内容） | **否** | 不读取页面内的私信、邮件正文 |
 | 位置信息 | **否** | 不申请地理定位；不使用 IP 反查位置 |
-| 网页浏览历史 | **是（仅本机处理，不上传、不落盘）** | 只有读取**当前这一页**的 URL 与导航时序，才能判断它是不是「刚换域名就跑」的仿冒站；扩展**不写历史记录、不保存访问列表**，也不上传（RDAP / ICP 只发送当前页面的**域名**；VirusTotal / URLhaus / NetAPI / Google Safe Browsing / FoxAPI 发送当前页面的域名或 URL，且默认关闭）。商店表单勾选此项是在如实声明**访问范围**，与「是否外传」是两件事 |
+| 网页浏览历史 | **是 —— 本机处理，且默认会把当前页的注册域名发给 RDAP** | 只有读取**当前这一页**的 URL 与导航时序，才能判断它是不是「刚换域名就跑」的仿冒站；扩展**不写历史记录、不保存访问列表**。**必须如实说明**：默认开启的 RDAP 域名年龄查询会把当前页的**注册域名**（`example.com` 这一级，不含路径与参数）发给 `rdap.org`，这正是 manifest 声明 `required: ["browsingActivity"]` 的原因；ICP 在本线默认关闭，开启后同样只发域名；VirusTotal / URLhaus / NetAPI / Google Safe Browsing / FoxAPI 发送域名或 URL，且**默认关闭** |
 | 用户活动（点击、滚动、鼠标轨迹） | **否** | 不埋点、不统计交互 |
 | 网站内容（页面正文、超链接、内联脚本） | **是（仅本机处理，读完即弃）** | 评分需要读当前页的 DOM（下载入口、话术文本、内联脚本）；结果只留在内存，页面内容不进任何请求体、不落盘。**表单里输入的内容从不读取**（不申请 `clipboardRead`，也不监听输入事件取值） |
 | 设备标识符 | **否** | 不生成、不读取设备指纹 |
 
 **其余承诺**：不售卖、不出租、不共享用户数据；不用于广告、信贷、保险或信用评估；不接入任何第三方分析 / 崩溃上报 SDK。
+
+**与 AMO `data_collection_permissions` 的对应关系（manifest 里写什么、为什么）**：
+
+| 声明项 | 本线取值 | 依据 |
+|---|---|---|
+| `required` | `["browsingActivity"]` | 默认开启的 RDAP 每次都把当前页的**注册域名**发给 `rdap.org`（第三方）。Mozilla 对 `browsingActivity` 的定义明确包含「使用者造訪的網站，如 URL、網域」，因此这属于**安装即发生**的数据外发，必须列进 `required`；此前报 `["none"]` 属低报 |
+| `optional` | 无（不写该键） | 其余会外发浏览数据的功能（ICP、五个情报源、社区名单、云端名单）**全部默认关闭或需点击**，可随时关掉，均已默认覆盖在 `required` 范围内，无需重复声明 |
+
+> 为什么不再写 `optional: ["browsingActivity"]`：`browsingActivity` 已是 `required`，重复列入 `optional` 只会让安装页显示两遍；`optional` 里也没有别的类别可填（本扩展不收集身份、健康、财务、鉴权、通信、位置、用户活动、设备标识或书签）。
+> 一句话：**改成 `browsingActivity` 不是为了新增什么，而是承认 RDAP 一直在做的事**。请求次数、目标、上送字段、权限与判定结果一个都没变。
 
 ### 8.5 商店审核用权限理由（可直接粘贴）
 
@@ -290,7 +315,7 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 | `downloads` | Cancels high-risk downloads (`.exe`/`.msi` payloads) after local detection, and downloads cleanup tools from official vendor domains only when the user clicks. | 取消高危下载；仅在用户点击时从官方域名下载查杀工具 |
 | `webNavigation` | Reads top-level navigation timing to detect a page as soon as it starts loading and to follow redirect chains; used only for local decisions. | 读取顶级导航时序，页面开始加载即检测并追踪跳转链，仅用于本地判定 |
 | `notifications` | Shows a native warning when a risky page or download is blocked, in case the tab is closed or in the background. | 风险页 / 下载被拦时发系统通知，防止标签页已关闭或处于后台 |
-| `alarms` | Schedules the daily refresh of the 5 optional community blocklists (4 alarm groups); MV3 service workers cannot keep timers. | 为可选的社区名单安排每日更新（MV3 无法常驻定时器） |
+| `alarms` | Schedules the daily refresh of the 5 optional community blocklists (4 alarm groups) and the 24-hour cloud-list sync (the "auto update" switch, on by default); MV3 service workers cannot keep timers. The 6-hour update-check alarm is no longer registered as of v1.17.12. | 为可选的社区名单与云端名单安排每日更新（MV3 无法常驻定时器）；更新检查的 6 小时闹钟已停用 |
 | `webRequest` | Read-only, **non-blocking** observation (`onBeforeRequest`, no `webRequestBlocking`) of the single hidden probe tab the extension opens on an already-blocked page, to see which domain a same-origin download redirect endpoint finally lands on. It never blocks, rewrites, or injects headers, and no third-party request is added: the probe loads the page own endpoint, exactly as if the user had clicked it. Can be disabled entirely in Settings → Behavior. | 只读、非阻塞地观察扩展自己开的取链探测标签页，看同源跳转端点最终落到哪个域名；不阻断、不改写、不注入请求头，也不新增第三方 |
 | `host_permissions: <all_urls>` | The content script must analyze any http(s) page the user opens, because phishing domains rotate daily and cannot be enumerated in advance. The permission also lets the extension read public blocklist endpoints that do not send CORS headers. No requests are made because of the permission alone. | 内容脚本需在任意页面实时检测（投放域名每天更换、无法预先枚举），并读取不带 CORS 头的公开名单；权限本身不产生任何请求 |
 | `web_accessible_resources` | Exposes a bundled font (used by the in-page warning overlay) and a static credits JSON to pages; no user data. | 仅暴露打包内的字体与静态鸣谢文件，不含用户数据 |
@@ -301,9 +326,9 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 
 ## 九、你的控制权
 
-- 随时用工具栏弹窗关闭整体防护；「检测维度」里单独关闭 ICP 核验等会联网的检测项。
+- 随时用工具栏弹窗关闭整体防护；「检测维度」里单独关闭会联网的检测项。**ICP 备案核验在本线默认就是关闭的**，要发请求必须由你手动打开；RDAP 域名年龄查询默认开启（只发注册域名），可在同一处关掉。
 - 威胁情报 API 与社区黑名单默认关闭，不开启即不会产生对应请求；社区名单还有一道总开关，关闭后后台不加载、不更新、不比对并释放内存。
-- **云端名单完全由你手动同步**：不主动点击「从云端更新名单」就永远只有本地名单；已同步的快照可随卸载扩展一并清除。
+- **云端名单：手动点击，或由默认开启的每日同步**。「关于」页的「自动更新」开关默认开启，每 24 小时同步一次（§4.4）；**把它关掉**，就变成只有你点「从云端更新名单」时才会同步。已同步的快照可随卸载扩展一并清除。
 - **名单上报与反馈都是手动按钮**：不会主动上传任何文字；反馈可不填联系方式，也可改用公开的 GitHub Issue。
 - 清空本地统计、删除白名单/黑名单、卸载扩展即清空本机数据；`storage.sync` 的跨设备副本由你的浏览器账号管理。
 - 工具下载与网盘外链均需要主动点击。
@@ -328,7 +353,7 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 
 **v1.17.12 adds no data handling and removes one periodic request.** The release makes every visible string bilingual (presentation only; the language choice is stored in the existing `storage.sync.uiLang` key and never leaves the device), and it **disables the in-extension update checker on this line** — installs here must be signed by AMO, so updates can only arrive from the store. The 6-hour "check the public version number" alarm is no longer registered, opening the settings page no longer asks the background whether a check is due, and no request is made to `github.com` / `api.github.com` / `gitee.com` for a version number. Request targets, uploaded fields, permissions (still 7 API permissions + `<all_urls>`) and stored keys are otherwise unchanged, and verdicts are identical. The previous (v1.16.12) note follows.
 
-**Firefox-only line (v1.16.12):** this repository is hard-isolated from the Chromium line and ships Firefox packages only (Edge / Chrome), and **nothing changes for Edge users**. Permissions, third parties, request targets, uploaded fields and stored keys are unchanged; two request paths were actually **removed** (the public demo credential of the `apihz` ICP endpoint, and **all third-party GitHub mirrors** — `gh-proxy.com` / `ghfast.top` / `ghproxy.net` / `ghproxy.cc` / `geekertao` — used for community lists, the cloud-list fallback and the release-version lookup; only jsDelivr, `raw.githubusercontent.com` and `gitee.com` remain). On Firefox only, the ICP registry check is **off by default** (sending the current page's domain to a third party counts as browsing activity under AMO rules, so it is opt-in), system notifications carry no buttons (Firefox does not support them; clicking the notification itself opens the local About page), and a "re-grant site access" banner appears if you revoke the host permission in `about:addons`. The manifest declares `data_collection_permissions.required = ["none"]` and `optional = ["browsingActivity"]`. The extension still loads and executes **no remote code**; cloud and community lists are domain strings only, compared locally.
+**Firefox-only line (v1.16.12):** this repository is hard-isolated from the Chromium line and ships Firefox packages only (Edge / Chrome), and **nothing changes for Edge users**. Permissions, third parties, request targets, uploaded fields and stored keys are unchanged; two request paths were actually **removed** (the public demo credential of the `apihz` ICP endpoint, and **all third-party GitHub mirrors** — `gh-proxy.com` / `ghfast.top` / `ghproxy.net` / `ghproxy.cc` / `geekertao` — used for community lists, the cloud-list fallback and the release-version lookup; only jsDelivr, `raw.githubusercontent.com` and `gitee.com` remain). On Firefox only, the ICP registry check is **off by default** (sending the current page's domain to a third party counts as browsing activity under AMO rules, so it is opt-in), system notifications carry no buttons (Firefox does not support them; clicking the notification itself opens the local About page), and a "re-grant site access" banner appears if you revoke the host permission in `about:addons`. The manifest declares `data_collection_permissions.required = ["browsingActivity"]` (no `optional` list). This is a correction, not a new behaviour: the on-by-default RDAP domain-age lookup has always sent the current page's **registrable domain** to `rdap.org`, and Mozilla's definition of `browsingActivity` explicitly covers "sites the user visits, such as URLs and domain names". Declaring `["none"]` under-reported it and contradicted section 3.1 of this same document. The extension still loads and executes **no remote code**; cloud and community lists are domain strings only, compared locally.
 
 **Built-in list data fix (v1.14.10):** one entry in the built-in "correct official site" table (Seewo / EasiNote) had its columns misaligned (a domain written into the brand-word column, the site column left empty), so it was dropped at load and the console showed an empty warning on every page. It is now merged with the existing Seewo entry (three sites) and empty values are skipped silently instead of being logged. Local list data and one console message only: **no permission, third-party, request, uploaded field or storage key is added or changed**, and detection results are unchanged.
 **Version alignment (v1.14.9):** that release only aligned the version number with `manifest.json` (`1.13.15` → `1.14.9`). Permissions, third parties, network requests, uploaded fields and stored keys are unchanged.
@@ -339,7 +364,7 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 
 **Community blocklists (v1.13.7):** the five "update now" buttons in Settings → Community-maintained local blocklists now first persist the toggles of that very section (master switch + five per-list switches + the HaGeZi variant — six keys that already exist in your settings) into `chrome.storage.sync`, then start the fetch. It is the same write as pressing "Save settings", but limited to those six keys: allowlists, custom lists, scoring weights and appearance are untouched, nothing new is stored, nothing is uploaded, and no request is made unless you press one of those buttons.
 
-**Automatic requests (on by default, disableable):** registrable domain → public RDAP servers (domain age); domain → public ICP lookup services (`uapis.cn`, `cn.apihz.cn`); limited reads of resources already referenced by the page you are visiting for download discovery. Any list hit short-circuits these lookups.
+**Automatic requests (on by default, disableable):** registrable domain → public RDAP servers (`rdap.org` and the registry servers it redirects to) for domain age; limited reads of resources already referenced by the page you are visiting, for download discovery. Any list hit short-circuits these lookups. **On this line the ICP filing check is off by default** — it sends the page's domain to `uapis.cn` (a third party, i.e. browsing activity under AMO rules), so it is opt-in; `cn.apihz.cn` has been disabled entirely since 2026-11-29, leaving `uapis.cn` as the only endpoint.
 
 **Download handling (v1.10.x, updated v1.13.8):** high-risk files (`.exe`/`.msi`/`.zip`/`.dmg` and cloud-disk share links) are **not** exempted by allowlists any more. A download that starts without a matching user gesture is paused and a small non-blocking bar offers "keep blocked / continue"; one confirmation authorizes the rest of that page (revoked on navigation or reload), and the **first** executable download from each site must be confirmed once (registrable domain + timestamp kept locally, 180-day expiry, ≤2,000 entries, never uploaded; declining does not record it). Page grants, gesture timestamps and pending downloads live in `chrome.storage.session` and are cleared when the browser closes. When a download is allowed as user intent, a 10-second dismissible notice appears in the bottom-left corner. After a **safe** verdict, previously held downloads are **resumed in place** (the same entry continues downloading; nothing is re-requested); if the verdict is `danger` they are cancelled and erased; if the check times out they stay paused so you can resume or delete them yourself in the download list. Since v1.13.8 the hold is a pause, not a cancel — see the paragraph above. The resolver-follow probe (dangerous pages only) now has an explicit on/off switch (Settings → Behavior, on by default).
 
@@ -351,17 +376,19 @@ https://api.silverfoxblocker.dpdns.org/list?type=black&_=<时间戳>
 
 **Optional requests (off by default):** VirusTotal receives base64url domain/URL IDs; Google Safe Browsing receives the **full page URL** (v4 Lookup); FoxAPI receives the **domain**. All three use your own API key, stored **only as AES-GCM ciphertext** (`v1.salt.iv.ciphertext`); plaintext exists only briefly inside the background service worker, never in storage or page scripts. FoxAPI results never render a banner — they only adjust the local score (`official:false` adds 45 points), and calls are throttled to 1/second with a 10-minute per-domain cache. URLhaus receives domain + page URL; NetAPI receives the domain; community blocklists (OpenPhish, PhishDestroy, HaGeZi TIF, uBlock Origin Badware risks, Dandelion Sprout Anti-Malware) are downloaded as one-way GETs from jsDelivr/GitHub mirrors; the two AdBlock-format lists are reduced to `||domain^` host rules only — IPs, paths, regexes, cosmetic and exception rules are discarded and never executed. VT keys saved as plaintext by older versions are automatically re-encrypted once you open the options page; until then the background still accepts them.
 
-**Author-maintained cloud allow/block lists (v1.7.2, manual sync only):** no automatic sync. Only when you click "从云端更新名单" are two GETs sent to our Cloudflare Worker (`api.silverfoxblocker.dpdns.org/list?type=white|black`) with a bundled read-only `X-API-Key`. Nothing about you or your device is uploaded. The Worker reads `whitelist.json` / `blacklist.json` from a private GitHub repository (falling back to a private Gitee mirror if GitHub is unreachable, server-side only) and returns plain domain strings, which are validated and stored locally in `chrome.storage.local` (`sfCloudWhite`, `sfCloudBlack`, `sfCloudListMeta`).
+**Author-maintained cloud allow/block lists:** two triggers, one request set — clicking "从云端更新名单", or the About-page "auto update" switch (ON by default, every 24 hours; section 4.4). Either way, two GETs are sent to our Cloudflare Worker (`api.silverfoxblocker.dpdns.org/list?type=white|black`) with a bundled read-only `X-API-Key`. Nothing about you or your device is uploaded. The Worker reads `whitelist.json` / `blacklist.json` from a private GitHub repository (falling back to a private Gitee mirror if GitHub is unreachable, server-side only) and returns plain domain strings, which are validated and stored locally in `chrome.storage.local` (`sfCloudWhite`, `sfCloudBlack`, `sfCloudListMeta`).
 
 **User-initiated uploads:** posting feedback, or clicking "发送白/黑名单到作者邮箱", sends only the text you typed (feedback body + optional contact, or just your domain list; 2000-character cap) to the same Worker, which emails it to the author via Brevo. Those emails include the source **IP**; a Cloudflare KV key (`rate_limit_{IP}_{date}`, 60/day, 24h TTL) is used for rate limiting. Feedback text is not stored in a database, but it is retained by the mail provider and the author's mailbox. Browsing history, page URLs, settings, API keys and statistics are never included. Do not click these buttons if you do not want to share that content.
 
-**Automatic (opt-out) requests since 2026-11-28:** two About-page switches, both ON by default. "Auto check for updates" reads the public release tag from `api.github.com` every 6 hours (no payload, no local data, no installer download; a "新" badge on the toolbar icon, one line on the About page, and an in-page "new version" dialog shared with the manual check button when a newer tag exists; dismissing it now stores nothing — the dismissal is kept in memory for the current page load only, so a refresh or a newly opened settings tab will offer the update again until you actually update); on browser startup a catch-up run happens when the last successful check is older than 90% of the period, and opening the settings page sends an internal "is it due?" message to the same gate (no network request unless due) while showing a short local "checking for updates…" bar with a mouse-only shield. "Auto update cloud lists" pulls the same two public lists from `api.silverfoxblocker.dpdns.org/list` every 24 hours and stores them locally (the built-in list API key is sent, no user data; both lists must succeed or nothing is written). Turning either switch off stops its requests immediately; the boolean flags live in `chrome.storage.sync` as `autoCheckUpdate` / `autoCloudUpdate`. **A third, OFF-by-default switch since 2026-11-29** ("send a system notification when an update is found", `storage.sync.notifyOnUpdate`) only controls a local `chrome.notifications` toast — no request, no upload, no new permission; the same version is announced at most once (`storage.local.sfNotifiedVersion`), and clicking it merely opens the local About page.
+**Automatic (opt-out) requests — cloud lists only, as of v1.17.12:** one About-page switch, ON by default. "Auto update cloud lists" pulls the same two public lists from `api.silverfoxblocker.dpdns.org/list` every 24 hours and stores them locally (the bundled read-only list key is sent, no user data; both lists must succeed or nothing is written). Turning it off stops the requests immediately; the flag lives in `chrome.storage.sync` as `autoCloudUpdate`.
 
-**Other user-initiated requests:** the version-row "检查更新" button reads only the public latest tag — first from `github.com/…/releases/latest` (via the post-redirect URL), then `api.github.com`, then `gitee.com` (third-party mirrors were removed on 2026-11-29) — and compares it locally; nothing is uploaded and no installer is downloaded. Also rescue-tool downloads from 360 / Huorong / Kaspersky (KVRT) / Malwarebytes (AdwCleaner) official hosts, plus ordinary external links (Lanzou update mirror with a clipboard-copied extraction code, SoftcnKiller share page, SilverFoxCleaner share page, 123pan, GitHub, GitHub Issues, Afdian) opened in new tabs without injected parameters.
+> **⚠️ Disabled on this line in v1.17.12 (original text retained below).** The two update-related switches described here — "Auto check for updates" (a 6-hour poll of `api.github.com`) and "send a system notification when an update is found" (`storage.sync.notifyOnUpdate`, a purely local toast) — no longer exist as live features. Installs on this line must be signed by AMO, so updates can only arrive from the store: the alarm is not registered, the options-page bindings are commented out, and `sfAutoCheckUpdate()` returns `{ skipped: 'disabled' }` on its first line. **No request is made to `github.com` / `api.github.com` / `gitee.com` for a version number**, and `sfAutoLastRunVer` / `sfNotifiedVersion` are no longer written. The original paragraph follows for reference: *two About-page switches, both ON by default. "Auto check for updates" reads the public release tag from `api.github.com` every 6 hours (no payload, no local data, no installer download; a "新" badge on the toolbar icon and an in-page "new version" dialog); "Auto update cloud lists" is as described above. A third, OFF-by-default switch ("send a system notification when an update is found", `storage.sync.notifyOnUpdate`) only controlled a local `chrome.notifications` toast.*
+
+**Other user-initiated requests:** ~~the version-row "检查更新" button~~ (**disabled in v1.17.12 on this line; original text retained**) — it read only the public latest tag — first from `github.com/…/releases/latest` (via the post-redirect URL), then `api.github.com`, then `gitee.com` (third-party mirrors were removed on 2026-11-29) — and compares it locally; nothing is uploaded and no installer is downloaded. Also rescue-tool downloads from 360 / Huorong / Kaspersky (KVRT) / Malwarebytes (AdwCleaner) official hosts, plus ordinary external links (Lanzou update mirror with a clipboard-copied extraction code, SoftcnKiller share page, SilverFoxCleaner share page, 123pan, GitHub, GitHub Issues, Afdian) opened in new tabs without injected parameters.
 
 **Local storage:** settings and custom lists in `chrome.storage.sync` (browser-account sync only, never via our servers), including the three API keys (VirusTotal, Google Safe Browsing, FoxAPI) as AES-GCM ciphertext; statistics, downloaded lists, cloud-list snapshot and metadata, plus the per-site first-download confirmation list, in `chrome.storage.local`; HaGeZi's Bloom-filter bitmap (~4.8 MB) plus two much smaller bitmaps for the uBlock and Dandelion lists in IndexedDB. No remote code is loaded; the MV3 CSP is `script-src 'self'; object-src 'self'; connect-src 'self' https:` — note that `connect-src` **allows any HTTPS host** rather than a domain allowlist, so actual destinations are governed by the fixed list in code.
 
-**Permissions.** The extension requests only `storage`, `unlimitedStorage`, `downloads`, `webNavigation`, `notifications`, `alarms`, `webRequest` (read-only, non-blocking observation of the extension own probe tab) and `<all_urls>` — nothing else (no `cookies`, `history`, `tabs`, `bookmarks`, `declarativeNetRequest`/`webRequestBlocking`, `scripting`, `nativeMessaging`). Each permission maps to a user-visible feature: persisting settings and lists; storing blocklists that exceed the default quota; cancelling malicious downloads and pausing/resuming the same entry while a verdict is pending; reading top-level navigation timing; showing a native warning; scheduling daily community-list refreshes; and injecting the detection content script into any http(s) page (required because phishing domains are rotated daily). A ready-to-paste justification for every permission is in section 8.5 above.
+**Permissions.** The extension requests only `storage`, `unlimitedStorage`, `downloads`, `webNavigation`, `notifications`, `alarms`, `webRequest` (read-only, non-blocking observation of the extension own probe tab) and `<all_urls>` — nothing else (no `cookies`, `history`, `tabs`, `bookmarks`, `declarativeNetRequest`/`webRequestBlocking`, `scripting`, `nativeMessaging`). Each permission maps to a user-visible feature: persisting settings and lists; storing blocklists that exceed the default quota; cancelling malicious downloads and pausing/resuming the same entry while a verdict is pending; reading top-level navigation timing; showing a native warning; scheduling the daily community-list refresh and the 24-hour cloud-list sync; and injecting the detection content script into any http(s) page (required because phishing domains are rotated daily). A ready-to-paste justification for every permission is in section 8.5 above.
 
 **Data categories.** Nothing is transmitted off the device except the documented lookups. Because the content script does read the current page URL, its navigation timing and its DOM in order to score it, the store form discloses **Web history** and **Website content** as processed locally (never stored as a history list, never uploaded, discarded right after scoring). The extension does **not** collect personal identity, health, financial, authentication, communications, location, user activity or device identifiers; it does not sell, rent or share data, and does not use it for advertising, credit or insurance. The only user-supplied content is text you explicitly submit via the feedback / list-report buttons, which is emailed to the author and not stored in a database. No ads, analytics, crash reporting or telemetry.
 
