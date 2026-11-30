@@ -27,7 +27,12 @@ SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(SRC)
 
 DIRS = ['_locales', 'content', 'fonts', 'icons', 'rules', 'ui']
-FILES = ['background.js', 'crypto-helper.js', 'LICENSE', 'manifest.json',
+# ★ 2026-11-30（v1.17.12）：background-i18n.js 必须随包 —— 它是本线双语的后台语言层，
+#   manifest.background.scripts 在 background.js 之前加载它。上一版清单漏了这一项，
+#   而旧的「依赖自检」只查「文件在源码树里是否存在」，不查「是否真进了 zip」，
+#   于是打出过一次缺文件的包（装上会 ReferenceError: SFBG is not defined）。见下方
+#   「包内完整性」自检 —— 那里改成拿 zip 里的 manifest 反查包内文件，同类遗漏不会再溜过去。
+FILES = ['background-i18n.js', 'background.js', 'crypto-helper.js', 'LICENSE', 'manifest.json',
          'PRIVACY.md', 'README.md', 'sponsors.json']
 OUT_DIR = os.path.join(ROOT, 'Release', 'SilverFoxBlocker_for_FireFox')
 
@@ -206,12 +211,34 @@ def main():
         if not ga_min:
             raise SystemExit('Firefox 包缺少 gecko_android.strict_min_version（AMO 会报 Android 版本警告）')
 
+        # ★ 2026-11-30（v1.17.12）：包内完整性 —— 拿**包里的** manifest 反查 zip 成员。
+        #   与上面 check_deps() 的区别：后者只证明文件在源码树里，证明不了「被打进包」。
+        packed = set(n for n in names if not n.endswith('/'))
+        refs = []
+        refs += list((got.get('background') or {}).get('scripts') or [])
+        for cs in got.get('content_scripts', []):
+            refs += list(cs.get('js') or []) + list(cs.get('css') or [])
+        refs += [v for v in (got.get('icons') or {}).values()]
+        act = got.get('action') or {}
+        if isinstance(act.get('default_icon'), dict):
+            refs += list(act['default_icon'].values())
+        if act.get('default_popup'):
+            refs.append(act['default_popup'])
+        for war in got.get('web_accessible_resources', []):
+            refs += [r for r in war.get('resources', []) if '*' not in r]
+        loc = got.get('default_locale')
+        if loc:
+            refs.append('_locales/%s/messages.json' % loc)
+        lost = sorted(set(r for r in refs if r and r not in packed))
+        if lost:
+            raise SystemExit('包内缺文件（manifest 引用了但没打进去）：%s' % lost)
+
     print('firefox → %s' % os.path.relpath(out, ROOT))
     print('          %d 个文件 / %.2f MB / background=%s / version=%s / min=%s（Android %s）'
           % (len(items), os.path.getsize(out) / 1048576.0, ','.join(keys),
              got['version'], got['browser_specific_settings']['gecko']['strict_min_version'],
              ga_min))
-    print('          依赖自检：manifest / HTML / getURL 引用全部存在')
+    print('          依赖自检：manifest / HTML / getURL 引用全部存在；包内完整性：manifest 引用的文件全部在 zip 里')
 
 
 if __name__ == '__main__':

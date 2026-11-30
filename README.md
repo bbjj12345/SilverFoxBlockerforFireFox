@@ -1,6 +1,8 @@
 # SilverFoxBlocker
 
-Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v1.16.12**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
+**语言 / Language:** 简体中文（本页）· [English ↓](#english)
+
+Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v1.17.12**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
 
 **检测、评分、名单比对与拦截全部在本地完成**，不依赖在线服务即可工作。默认开启的 RDAP / ICP 辅助核验会发送**域名**；云端黑 / 白名单、威胁情报 API、社区黑名单都是**需要你主动开启或点击**的增强项。当前版本包含 37 维加权检测引擎、六类名单（云端 / 内置 / 自定义 × 黑白）与三层“例外”放行层、下载与自动下载拦截、云端名单手动同步（Worker 侧 GitHub 优先、Gitee 回落）、可选四家威胁情报与五份社区黑名单、六款急救工具下载引导（含自制 SilverFoxCleaner），界面明暗四档（黑暗 / 明亮 / 跟随系统 / 反转系统），以及 GitHub / Gitee / 蓝奏云三个更新入口。
 
@@ -17,7 +19,31 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v1.16.12
 
 ---
 
+---
+
+## 🆕 本次更新（v1.17.12）：全界面中英双语 + 停用扩展内更新检查
+
+**中文**
+
+本版只改「显示」与「删掉一条对本线无意义的功能」，**判定逻辑、拦截行为、权限、网络请求一律不动**。
+
+- **每一处会显示文字的地方都能切成英文**：后台（系统通知、威胁情报结论句、工具栏徽章与悬浮提示）、页面内（横幅 / 拦截浮层 / 确认条 / 轻提示 / toast）、检测引擎 37 个维度的逐条理由、设置页与弹窗、以及「访问正确的页面」说明页（内置官网表里 190+ 条站点标签按「整串 → 后缀规则 → 品牌前缀」三层译出）。语言在设置页左上角「中文版本 / English Version」切换。
+- **停用扩展内更新检查**：本线的安装包必须经 AMO 签名，稳定版只能由商店推送更新，扩展自己「检查更新 / 自动检查更新 / 检查到更新时发送系统通知 / 版本更新」对用户没有价值。这四件套的**界面与后台链路都已注释停用**（旧代码按惯例保留、未删除，恢复时去掉注释即可）：`ui/options.html` 里的按钮与两枚开关、`ui/options.js` 里的绑定与「打开设置页就问一句到点没」、`background.js` 里的 6 小时闹钟注册与徽标还原。**副作用是净收益**：本线不再有「每 6 小时查一次公开版本号」这条周期请求，也不再写 `sfNotifiedVersion`。云端名单同步（每 24 小时，可关）与「手动同步」按钮不受影响。
+- **两条与本线相关的修复**：① 主题/语言切换共用 `.mode-btn` 样式，点击分发只认带 `data-mode` 的按钮，`preventDefault()` 提到校验之前（Chromium 线同步修复）；② 反馈发送失败的提示改走 `sfBi()`，因为本线仓库地址是 Firefox 专用整句、词典里对不上。
+- **上游同步**：本版与 Chromium 线 v1.17.12 的界面文案逐条对齐；词典构建脚本 `tools/i18n_build.py` 修掉「正则字面量被当成字符串开头、吞掉半个文件」的缺陷（两条线共用）。
+
+**English**
+
+This release changes **presentation only**, plus it removes one feature that cannot work on this line. Detection, blocking behaviour, permissions and network requests are untouched.
+
+- **Every visible string can now be shown in English**: background (system notifications, threat-intel verdicts, toolbar badge and tooltip), in-page UI (banners, block overlays, confirm bars, allow notes, toasts), the per-reason text of all 37 weighted detection dimensions, the settings page and popup, and the "visit the correct page" explainer (190+ built-in site labels translated through an exact → suffix → brand-prefix cascade). Switch with `中文版本 / English Version` at the top-left of the settings page.
+- **The in-extension update checker is disabled.** Installs on this line must be signed by AMO, so updates can only arrive from the store; "check for updates", "auto check for updates", "notify me when an update is found" and the "version update" row are all without value here. Their UI and background wiring are **commented out** (the old code is kept, not deleted) — the button and two switches in `ui/options.html`, the bindings and the "ask the background on page open" call in `ui/options.js`, and the 6-hour alarm plus badge restore in `background.js`. The side effect is a net gain: no periodic "read the public version number" request on this line, and no `sfNotifiedVersion` write. Manual and daily cloud-list sync are unaffected.
+- **Two fixes that belong to this line**: (1) the theme and language buttons share the `.mode-btn` class, so click handling now only accepts buttons carrying `data-mode`, with `preventDefault()` moved before the guard (the Chromium line got the same fix); (2) feedback send failures now go through `sfBi()`, because this line's repository URL makes the sentence Firefox-specific and unmatchable in the dictionary.
+- **Upstream sync**: user-visible copy is aligned word for word with Chromium line v1.17.12, and `tools/i18n_build.py` (shared by both lines) no longer swallows half a file when it meets a regex literal such as `/[&<>"']/g`.
+
 ## ✨ 功能
+
+> ⚠️ **v1.17.12（Firefox 线）已停用扩展内更新检查**：下文凡是提到「检查更新」按钮、「自动检查更新」开关、「检查到更新时发送系统通知」开关、「版本更新」行的地方，**在本线均已注释停用**（本线安装包必须经 AMO 签名，更新只能由商店推送）。这些段落保留原文，作为历史记录与日后恢复的依据；云端名单同步（手动按钮 + 每 24 小时自动、可关）**不受影响，仍然有效**。
 
 ### 总览：这个扩展做了什么
 
@@ -34,9 +60,11 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v1.16.12
 | **银狐急救** | 360 急救箱 / 火绒专杀 / KVRT / AdwCleaner / SoftcnKiller / **SilverFoxCleaner（自制银狐专杀，试验阶段）** 的官方下载与查杀顺序引导；hosts 修复、关闭内存完整性等分步说明 | 可用 | 是（点击时） |
 | **统计与界面** | 拦截/告警计数、近期记录、逐站评分；**黑暗 / 明亮 / 跟随系统 / 反转系统**四种明暗模式 + 5 套配色（classic / gold / neon / mist / space，另有隐藏彩蛋）+ 自定义主题导入、自定义背景、字号缩放；规则与名单可导出为 JSON 或导入他人分享的配置 | 开启 | 否 |
 | **反馈与上报** | GitHub / Gitee Issue 预填、邮件反馈（经自建 Worker）、把自定义名单发给作者 | 需手动点击 | 是（点击时） |
-| **版本更新** | 「检查更新」三级接力（直连 GitHub → api.github.com → Gitee）；GitHub / Gitee / 蓝奏云三个下载入口。**「版本」行右侧另有「自动检查更新」开关（默认开），其下方还有一枚「检查到更新时发送系统通知」开关（默认关，同一版本只提醒一次）**：每 6 小时读一次公开版本号，有新版本在工具栏图标标「新」。**手动检查与自动检查共用同一套判定，任一方查到新版本都会弹「发现新版本」窗**（最新版本 / 当前版本 + 「立即更新」/「稍后」）。每次打开设置页会先显示约 0.5~2.2 秒的「正在检查更新……」伪横幅（顶部胶囊 + 透明挡板，只挡鼠标、Esc 可撤） | 开关默认开启（每 6 小时一次；浏览器启动时若已过期会补查一次） | 是（自动检查时） |
+| **版本更新**〔**v1.17.12 起本线已停用**，见上方提示〕 | 「检查更新」三级接力（直连 GitHub → api.github.com → Gitee）；GitHub / Gitee / 蓝奏云三个下载入口。**「版本」行右侧另有「自动检查更新」开关（默认开），其下方还有一枚「检查到更新时发送系统通知」开关（默认关，同一版本只提醒一次）**：每 6 小时读一次公开版本号，有新版本在工具栏图标标「新」。**手动检查与自动检查共用同一套判定，任一方查到新版本都会弹「发现新版本」窗**（最新版本 / 当前版本 + 「立即更新」/「稍后」）。每次打开设置页会先显示约 0.5~2.2 秒的「正在检查更新……」伪横幅（顶部胶囊 + 透明挡板，只挡鼠标、Esc 可撤） | 开关默认开启（每 6 小时一次；浏览器启动时若已过期会补查一次） | 是（自动检查时） |
 
 > 一句话：**判定永远在本机做**；联网只用于「取公开名单 / 公开版本号」这类取数，且分成三类——默认关闭（威胁情报、社区名单）、必须你点一下（手动同步、反馈）、以及**两枚默认开启但可一键关掉的自动开关**（自动检查更新、自动更新云端名单，见「七、其他」）。
+>
+> **v1.17.12 修正**：本线已停用「自动检查更新」，因此**本线只剩一枚默认开启的周期请求**——每 24 小时同步一次云端名单（可关）。「取公开版本号」这一类请求在本线不会再发生。
 
 ### 一、本地检测与拦截（默认全部开启）
 
@@ -171,7 +199,7 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v1.16.12
 
 「关于 → 版本更新」提供三个入口：**GitHub 仓库**、**Gitee 镜像**（`gitee.com/bbjj12345/SilverFoxBlockerforFireFox/releases/latest`，国内直连、内容与 GitHub Release 同步）与**蓝奏云镜像**（`wwavz.lanzout.com/b01giikddg`，提取码 `fzy7`）。点击蓝奏云按钮时会把提取码复制到剪贴板，方便在分享页粘贴；三个入口跳转都是普通的 `<a target="_blank" rel="noreferrer">`，扩展不拦截、不改写导航，也不读取目标页内容。GitHub 入口额外做了「直连探测 → 公共镜像改道」两级兜底，Gitee 与蓝奏云本身就在国内可达，不需要这一层。同一张卡片里「隐私政策」与「项目仓库」两行也各带一条 Gitee 镜像地址（`gitee.com/bbjj12345/SilverFoxBlockerforFireFox…`，与 GitHub 那条只差域名），GitHub 打不开时可以直接换这一行点开。
 
-版本号右侧还有 **「检查更新」** 按钮：点击后向 `github.com/…/releases/latest` 查询最新 tag（GitHub 会 301 到 `/releases/tag/vX.Y.Z`，扩展直接读最终地址），与 `manifest.json` 里的版本号逐字节比对——不同且线上更高显示「检测到新版本：vX.Y.Z」，相同（或线上反而更低，例如本地测试版）显示「无可用更新」。
+〔**本线 v1.17.12 起已停用**，以下为原有说明，代码以注释形式保留〕版本号右侧还有 **「检查更新」** 按钮：点击后向 `github.com/…/releases/latest` 查询最新 tag（GitHub 会 301 到 `/releases/tag/vX.Y.Z`，扩展直接读最终地址），与 `manifest.json` 里的版本号逐字节比对——不同且线上更高显示「检测到新版本：vX.Y.Z」，相同（或线上反而更低，例如本地测试版）显示「无可用更新」。
 
 查询按三级接力，前一级成功即停：**① 直连 `github.com` → ② 直连 `api.github.com` 公开 JSON → ③ Gitee 镜像**（第三方反代自 2026-11-29 起停用）（Gitee OpenAPI，失败再读 `…/releases/latest` 的 302 跳转地址）。每级开跑前会看总预算（12s）还剩多少，不够就直接跳到下一级，因此最坏情况也不会让按钮转上半分钟；提示行会随阶段显示「正在查询（GitHub 直连 / api.github.com / Gitee 镜像）」。三级都不通时明确提示「查询失败」，不会谎称无更新。全过程只读版本号，不下载安装包、不上传任何数据。
 
@@ -184,8 +212,8 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v1.16.12
 - **界面**：多套配色、字号缩放、自定义背景、配置导入导出。
 - **明暗模式（2026-11-23）**：设置页侧边栏底部（「防护中」上方）与工具栏弹窗底部各有四个文字按钮——**黑暗**（默认，沿用既有深色）、**明亮**（把底色与文字反色，取与深色最接近的浅色配色）、**跟随系统**、**反转系统**（系统深色→浅色、系统浅色→深色）。选择存在 `storage.sync` 的 `colorMode`，两处界面共用，系统主题变化时实时跟随。反转**只作用于设置页与工具栏弹窗自身**：绿色的「防护中」、红色的「高危」、黄色的「可疑」，以及威胁情报横幅、页面内 toast 等语义色一律不参与反转，避免风险等级被反色误读（页面内的横幅 / 浮层由内容脚本独立渲染，本来就不受这两处界面的主题影响）。
 - **说明页「返回上一页」回到原标签页（2026-11-28）**：说明页由后台 `chrome.tabs.create` 打开、总是排在最右侧，旧实现只做 `window.close()`，Chrome 关掉它以后会把焦点交给**左邻**（也就是打开前的最后一个标签页），于是「返回上一页」实际只是「关掉说明页」。现在后台在开页时记下「新标签页 id → 来源标签页 id」（`storage.session` 的 `sfReturnTabs`，最多 20 条、点一次消费一条），点返回时由后台**先激活来源标签页、再关掉说明页**，焦点就落回触发拦截的那个页面（跨窗口时连来源窗口一起提到前台）；给新标签页补的 `openerTabId` 让手动 Ctrl+W 关闭时也优先回到来源页。来源页已被关掉、或本页是手动粘贴地址打开时，自动退回旧的本地关闭路径，不会出现「点了没反应」的死按钮。来源 tabId 由 `sender.tab.id` 取得，**没有为这件事新增任何权限**。回归用例见 `tools/test-return-tab.js`。
-- **自动检查更新 / 自动更新（2026-11-28）**：关于页「版本」「云端名单更新」两行右侧各有一枚开关，**默认都开**，改动即时写进 `storage.sync`（`autoCheckUpdate` / `autoCloudUpdate`），不用点「保存设置」。打开时后台用 `chrome.alarms` 每 **6 小时**查一次 `api.github.com` 的公开 release tag，有新版本只在工具栏图标标一个「新」并把结果记进 `storage.local.sfAutoUpdate`（关于页据此提示，点「检查更新」仍可手动确认）。**两条检查路径（手动按钮 / 后台闹钟）现在共用 `sfAnnounceNewVersion()`**：查到新版本就弹同一个「发现新版本」窗，窗里给出最新版本号、当前版本号与两个按钮——「立即更新」不打开新标签页，而是在本页切到「关于」并把「版本更新」行滚进视野、高亮两次（GitHub / Gitee / 蓝奏云三个下载入口都在那一行）；「稍后」只关窗，且**只在本次页面加载内记住**（内存变量，不写盘）——同一页内的子页切换不会重复弹，但刷新 / 关掉重开 / 再开一个设置页标签会再提醒一次，直到你真的装上新版；手动点「检查更新」则任何时候都会弹（那是用户主动要的）；打开设置页时会先显示约 0.5~2.2 秒的「正在检查更新……」伪横幅（顶部胶囊 + 透明挡板，只挡鼠标、按 Esc 可立刻撤掉），把「用户已经点了一半」这个窗口让过去，避免弹窗正好砸进操作中间；若弹窗该出现时用户正在输入框里打字，会挂起到失焦后再弹（最多等 6 秒，那一档不抢焦点）；浏览器启动时若距上次成功检查已超过周期的 90%，会先补跑一次（失败不记时间戳，下个周期继续补），与 2 分钟后的首声闹钟靠「上次成功时间 + 单轮锁」去重，不会连发两轮；每 **24 小时**从云端接口同步一次黑白名单 / 官网映射 / 云端例外，走的是与手动同步**同一套清洗规则**（后台直接复用 `rules/analyzer.js` 与 `rules/iocs.js`，不再另洗一遍），两份名单同时成功才写盘，失败整轮跳过。这是本扩展唯一不等点击就发起的周期请求，关掉开关即不再发起（不新增权限，仍为 7 项 API + `<all_urls>`）。回归用例见 `tools/test-auto-update.js`。
-- **检查到更新时发送系统通知（2026-11-29）**：关于页「版本」行右侧在「自动检查更新」下面多了一枚独立开关（`storage.sync.notifyOnUpdate`，**默认关**）。它不是「查不查」的问题，而是「查到之后要不要叫你」：打开后，无论后台闹钟还是手动点「检查更新」，只要查到比当前更新的版本，就用 `chrome.notifications` 在系统右下角弹一条通知（标题写最新版本号、正文写当前版本号，带一个「查看更新」按钮），点通知或按钮只打开本机「关于」页并把「版本更新」行滚进视野、闪两下。**同一版本只提醒一次**（`storage.local.sfNotifiedVersion`），6 小时一轮的检查不会反复打扰；装上该版本后这条记录自然失效。关掉开关一条都不弹，也不写这个键。另外修掉了工具栏「新」字红点：此前它只写在「这一轮查成功」的那一刻，而检查有闸门（未到点跳过）、扩展在 `chrome://extensions` 里点「重新加载」又会把徽标清空 —— 于是出现「明明查到 v1.14.10，红点却不见了」。现在徽标只有一个出口 `sfUpdateBadgeApply()`，另加一个**不联网**的 `sfUpdateBadgeRestore()`（只读 `sfAutoUpdate` 缓存、按当前真实版本重算），worker 每次唤醒 / 闹钟被闸门跳过 / 设置页问一句时都会调一次，红点不再依赖「刚好跑成功」。回归用例见 `tools/test-update-badge.js`。- **远程代码**：不加载任何远程脚本；云端名单、社区名单都只是数据（域名字符串），经清洗校验后才生效，不会 `eval`。
+- 〔**本线 v1.17.12 起已停用**，以下为原有说明〕- **自动检查更新 / 自动更新（2026-11-28）**：关于页「版本」「云端名单更新」两行右侧各有一枚开关，**默认都开**，改动即时写进 `storage.sync`（`autoCheckUpdate` / `autoCloudUpdate`），不用点「保存设置」。打开时后台用 `chrome.alarms` 每 **6 小时**查一次 `api.github.com` 的公开 release tag，有新版本只在工具栏图标标一个「新」并把结果记进 `storage.local.sfAutoUpdate`（关于页据此提示，点「检查更新」仍可手动确认）。**两条检查路径（手动按钮 / 后台闹钟）现在共用 `sfAnnounceNewVersion()`**：查到新版本就弹同一个「发现新版本」窗，窗里给出最新版本号、当前版本号与两个按钮——「立即更新」不打开新标签页，而是在本页切到「关于」并把「版本更新」行滚进视野、高亮两次（GitHub / Gitee / 蓝奏云三个下载入口都在那一行）；「稍后」只关窗，且**只在本次页面加载内记住**（内存变量，不写盘）——同一页内的子页切换不会重复弹，但刷新 / 关掉重开 / 再开一个设置页标签会再提醒一次，直到你真的装上新版；手动点「检查更新」则任何时候都会弹（那是用户主动要的）；打开设置页时会先显示约 0.5~2.2 秒的「正在检查更新……」伪横幅（顶部胶囊 + 透明挡板，只挡鼠标、按 Esc 可立刻撤掉），把「用户已经点了一半」这个窗口让过去，避免弹窗正好砸进操作中间；若弹窗该出现时用户正在输入框里打字，会挂起到失焦后再弹（最多等 6 秒，那一档不抢焦点）；浏览器启动时若距上次成功检查已超过周期的 90%，会先补跑一次（失败不记时间戳，下个周期继续补），与 2 分钟后的首声闹钟靠「上次成功时间 + 单轮锁」去重，不会连发两轮；每 **24 小时**从云端接口同步一次黑白名单 / 官网映射 / 云端例外，走的是与手动同步**同一套清洗规则**（后台直接复用 `rules/analyzer.js` 与 `rules/iocs.js`，不再另洗一遍），两份名单同时成功才写盘，失败整轮跳过。这是本扩展唯一不等点击就发起的周期请求，关掉开关即不再发起（不新增权限，仍为 7 项 API + `<all_urls>`）。回归用例见 `tools/test-auto-update.js`。
+- 〔**本线 v1.17.12 起已停用**，以下为原有说明〕- **检查到更新时发送系统通知（2026-11-29）**：关于页「版本」行右侧在「自动检查更新」下面多了一枚独立开关（`storage.sync.notifyOnUpdate`，**默认关**）。它不是「查不查」的问题，而是「查到之后要不要叫你」：打开后，无论后台闹钟还是手动点「检查更新」，只要查到比当前更新的版本，就用 `chrome.notifications` 在系统右下角弹一条通知（标题写最新版本号、正文写当前版本号，带一个「查看更新」按钮），点通知或按钮只打开本机「关于」页并把「版本更新」行滚进视野、闪两下。**同一版本只提醒一次**（`storage.local.sfNotifiedVersion`），6 小时一轮的检查不会反复打扰；装上该版本后这条记录自然失效。关掉开关一条都不弹，也不写这个键。另外修掉了工具栏「新」字红点：此前它只写在「这一轮查成功」的那一刻，而检查有闸门（未到点跳过）、扩展在 `chrome://extensions` 里点「重新加载」又会把徽标清空 —— 于是出现「明明查到 v1.14.10，红点却不见了」。现在徽标只有一个出口 `sfUpdateBadgeApply()`，另加一个**不联网**的 `sfUpdateBadgeRestore()`（只读 `sfAutoUpdate` 缓存、按当前真实版本重算），worker 每次唤醒 / 闹钟被闸门跳过 / 设置页问一句时都会调一次，红点不再依赖「刚好跑成功」。回归用例见 `tools/test-update-badge.js`。- **远程代码**：不加载任何远程脚本；云端名单、社区名单都只是数据（域名字符串），经清洗校验后才生效，不会 `eval`。
 
 ---
 
@@ -357,7 +385,7 @@ SilverFoxBlocker/
    ```bash
    python tools/build_release.py
    ```
-   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v1.16.12.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
+   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v1.17.12.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
 
    只压**运行时**文件（`manifest.json` 必须在压缩包根目录，不能再套一层文件夹）。下列目录是开发/后端产物，**不要**打进包：`tools/`（打包脚本、网页加密工具）、`Cloud/`（密文快照）、`worker/` + `wrangler.toml`（Cloudflare Worker 后端）、`.bak_*` 与 `.bak/`、`.bg_*.js`、`.workbuddy/`。
    打包后核对：根目录第一层应只有 `manifest.json`、`background.js`、`crypto-helper.js`、`sponsors.json`、`content/`、`rules/`、`ui/`、`icons/`、`fonts/`、`_locales/`、`LICENSE`、`README.md`、`PRIVACY.md`。
@@ -422,8 +450,8 @@ SilverFoxBlocker/
 | 13 | 外链跳转：`wwavz.lanzout.com`（版本更新，提取码 fzy7）、`gitee.com`（版本更新 Gitee 镜像）、`free.lanzoux.com`（SoftcnKiller）、123 云盘、光牙盘、GitHub / GitHub Issues、爱发电 | 用户点击链接，普通新标签页打开 | 扩展不注入参数、不读取页面内容；后续行为受目标站点自身政策约束 |
 | 13b | GitHub 全站镜像 `kkgithub.com` / `bgithub.xyz` | 点「前往 GitHub 查看更新」（落点 `…/releases/latest`）且直连 `github.com` 超时（先探测直连，1.5s 不通才改道） | 无。镜像只用来打开同一个更新页（内容与官网一致），不传键值、不传页面数据 |
 | 13c | ~~第三方反代 `api.github.com`~~（`gh-proxy.com` 等已于 2026-11-29 全部停用，该行不再生效） | —（已停用：现在只剩直连、`api.github.com` 与 Gitee） | 无。GET `releases/latest` 公开信息（版本号 / 日期），4s 超时；不下载安装包、不携带任何本地数据 |
-| 13d | `github.com/…/releases/latest`（先 HEAD 后 GET） | 点版本行右侧「检查更新」 | 无。只读 301 后的 `/releases/tag/vX.Y.Z` 版本号；失败依次改道 `api.github.com` → `gitee.com`（同 13e），全程不下载安装包、不上传数据 |
-| 13e | `gitee.com`（OpenAPI `/api/v5/repos/…/releases/latest`，失败再读 `…/releases/latest` 的 302 落点） | 「检查更新」在 GitHub 直连与 api.github.com **都**不通时的最后一级；或用户点「前往 Gitee 查看更新」 | 无。只 GET 公开的发行版元数据（版本号 / 发布日期），5s 超时；不下载安装包、不携带任何本地数据、不带任何键值。Gitee 侧可能记录请求 IP |
+| 13d | `github.com/…/releases/latest`（先 HEAD 后 GET）| **（v1.17.12 起本线不再发生）** 点版本行右侧「检查更新」| 无。只读 301 后的 `/releases/tag/vX.Y.Z` 版本号；失败依次改道 `api.github.com` → `gitee.com`（同 13e），全程不下载安装包、不上传数据 |
+| 13e | `gitee.com`（OpenAPI `/api/v5/repos/…/releases/latest`，失败再读 `…/releases/latest` 的 302 落点） | **（v1.17.12 起本线不再发生）**「检查更新」在 GitHub 直连与 api.github.com **都**不通时的最后一级；或用户点「前往 Gitee 查看更新」 | 无。只 GET 公开的发行版元数据（版本号 / 发布日期），5s 超时；不下载安装包、不携带任何本地数据、不带任何键值。Gitee 侧可能记录请求 IP |
 
 ### 部署反馈 Worker（v1.14.9 起必须配 `SECRET_DATA`，并建议同时开 Turnstile）
 
@@ -686,7 +714,7 @@ node tools/test-firefox-boot.js      # 按 background.scripts 顺序、在没有
    ① 打开任一 http 页面，页面顶部能出现检测横幅（说明内容脚本注入了）；② 设置页能打开、开关能保存；③ `about:addons` 里能看到扩展且无报错；
    ④ 把 `about:addons` → 权限里的「访问所有网站的数据」关掉，设置页应出现「网站访问权限未授予」提示条，点按钮能申请回来。
 
-4) **打包**：跑 `python tools/build_release.py`（本仓库只出 Firefox 包，没有 `--firefox` 参数），产物在 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v1.16.12.zip`。manifest 只写 `background.scripts` 并保留 `browser_specific_settings`，addons-linter 的「service_worker 不支持」与「data_collection_permissions 超出最低版本」两类警告都不会出现。手工压包时同样**不要**带 `tools/`、`Cloud/`、`worker/`、`.bak*`、`.bg_*.js`。
+4) **打包**：跑 `python tools/build_release.py`（本仓库只出 Firefox 包，没有 `--firefox` 参数），产物在 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v1.17.12.zip`。manifest 只写 `background.scripts` 并保留 `browser_specific_settings`，addons-linter 的「service_worker 不支持」与「data_collection_permissions 超出最低版本」两类警告都不会出现。手工压包时同样**不要**带 `tools/`、`Cloud/`、`worker/`、`.bak*`、`.bg_*.js`。
    AMO 接受 `.zip`；包里不要有 `node_modules`，也不要把 `.git` 打进去。
 
 5) **AMO 表单**（提交页逐项）：
@@ -719,3 +747,163 @@ node tools/test-firefox-boot.js      # 按 background.scripts 顺序、在没有
 原算法与部分规则来自 [Lolitide/VirusDetector](https://github.com/Lolitide/VirusDetector)，其上游 SilverFox Guard 由 [@yinbo345](https://github.com/yinbo345) 维护，均以 MIT License 发布。
 本仓库同样以 MIT License 发布，详见 [LICENSE](./LICENSE)。
 版权声明：Copyright (c) Lolitide, yinbo345, bbjj12345。
+
+---
+
+# English
+
+<sub>[← 返回中文](#silverfoxblocker)</sub>
+
+This is the English reference for the Firefox build. The Chinese text above is the authoritative engineering record — it also documents the optional Cloudflare Worker, the test suite, the AMO submission checklist and the release process. This section covers everything a user, an AMO reviewer or a store listing needs, and it is updated on every release.
+
+## Overview
+
+SilverFoxBlocker is a Manifest V3 extension **for Mozilla Firefox 140+** (Firefox for Android 142+). It detects and blocks phishing sites, impersonated official websites and malicious download entry points associated with the "Silver Fox" (银狐 / 游蛇) trojan family.
+
+This repository is the **Firefox-only line**. It is hard-isolated from the Chromium line (`../SilverFoxBlocker`): the manifest declares `background.scripts` only (Firefox runs MV3 backgrounds as an event page, and `service_worker` is rejected by addons-linter), plus `browser_specific_settings.gecko` with a fixed add-on ID and a data-collection declaration. The two lines share detection rules and user-visible copy but are built, packaged and published separately.
+
+**All detection, scoring, list matching and blocking run on your device.** The extension works without any online service.
+
+| Item | Value |
+|---|---|
+| Current version | v1.17.12 (`manifest.json` is the source of truth) |
+| Platform | Mozilla Firefox 140+ / Firefox for Android 142+ |
+| Add-on ID | `silverfoxblocker@silverfoxblocker.dpdns.org` (fixed, required for signing) |
+| Permissions | 7 API permissions + host access to all sites |
+| Detection | 37 weighted signals, six lists (cloud / built-in / custom × allow / block), three exception layers |
+| Accounts | none — there is nothing to sign in to |
+| Telemetry / analytics / ads | none |
+| Remote code | none; `script-src 'self'` is enforced by the CSP |
+| Update channel | AMO only — the in-extension update checker is **disabled** on this line |
+| License | MIT |
+
+## What it does
+
+| Module | What you get | Default | Network |
+|---|---|---|---|
+| **Local detection engine** | 37 independently switchable, individually weighted signals: domain impersonation (333 brand keywords, matched by exact hit, edit distance, letter shuffling, character insertion, fragment concatenation and digit look-alikes), missing, stolen or forged ICP filing numbers, domain age, code-engineering traces, AI-generation traces, cross-domain links, double extensions, password-protected archives, NOAH delivery components, runtime link resolution, fake update prompts, phishing wording, plus eight "lure to download / grey-market promotion" signals (placeholder download buttons, scripted download endpoints, one installer shared across platforms, download links rewritten at runtime, brand impersonation that claims official status, malformed filing numbers, criminal-infrastructure fingerprints, anti-developer / anti-review behaviour). Output: a risk score with a per-signal explanation | on | no |
+| **Verdict and response** | Three levels (safe / suspicious / dangerous). Depending on the level: top banner, warning overlay, **all download and outbound links on the page disabled**, system notification. Blocks download entries on any element (`a`, `button`, `div`), including `window.open`, `a.click`, `blob:`, `location` redirects, `meta refresh` and `Content-Disposition: attachment` auto-downloads. The overlay offers three exits: leave the site / continue browsing (downloads stay blocked) / **go to the correct official site** | on | no |
+| **Analysis gate (deny before verdict)** | While a verdict is pending, downloads from that page are held: entries already in the browser's download list are **paused** (visible, marked paused — not cancelled) and page-level download entries are greyed out. A safe verdict resumes the very same download; a dangerous verdict cancels and erases it; a timeout leaves it paused for you to decide | on | no |
+| **Download authorisation** | High-risk files (exe / msi / zip / dmg / cloud-drive) lose allow-list exemptions. A download that starts without a matching real user click is paused and a non-blocking bar appears with *keep blocking* / *continue*; continuing resumes the same entry (file name and Referer preserved). One confirmation covers that page until it reloads, and the **first** executable download on each site needs one confirmation per site (keyed by registrable domain, kept 180 days locally) | on | no |
+| **Six lists and three exception layers** | Cloud / built-in / custom, each with an allow and a block version. **Any blocklist beats any allowlist.** Three exception layers (cloud / built-in / custom) can override the blocklist of their own tier. Supports domain entries, `*` and `?` wildcards within a label, and `domain/path` entries | built-in lists on | no |
+| **Cloud allow/block list** | "Sync list from cloud" on the About page pulls the author-maintained list; an "auto update" switch (on by default) syncs once a day. The Worker reads GitHub first and falls back to Gitee; the extension falls back through GitHub raw → Gitee raw (third-party GitHub mirrors are disabled on this line) | auto sync on (24 h) | yes, when it runs |
+| **Threat intelligence (optional)** | VirusTotal, URLhaus, NetAPI and Google Safe Browsing; a hit adds evidence to the banner, and VirusTotal results can be expanded per engine. FoxAPI (the author's Silver Fox trust list) only contributes to local scoring | off | yes, once enabled |
+| **Community blocklists (optional)** | OpenPhish, PhishDestroy, HaGeZi TIF, uBlock Origin – Badware risks and Dandelion Sprout, refreshed daily and matched locally; the last three are stored as Bloom-filter bitmaps | off | yes, once enabled |
+| **Rescue tools** | Guided official downloads for 360 System Rescue, Huorong anti-rootkit, Kaspersky KVRT, AdwCleaner, SoftcnKiller and SilverFoxCleaner, plus step-by-step hosts repair and memory-integrity notes | available | yes, on click |
+| **Statistics and interface** | Blocked / warned counters, recent events, per-site scores; four appearance modes (dark / light / follow system / inverted system), five colour schemes, custom theme import, background image, font scaling; rules and lists can be exported to JSON or imported from another user's export | on | no |
+| **Feedback** | Prefilled GitHub / Gitee issue, e-mail feedback through the author's Worker, and sending your custom lists to the author | click required | yes, on click |
+| **Updates** | **Not available inside the extension on this line.** Installs must be signed by AMO, so updates arrive from the store; the "check for updates" button, the "auto check" and "notify me" switches and the "version update" row are commented out in this build. The About page still links to the public download pages (GitHub / Gitee / Lanzou) for people who install manually | — | no |
+
+## How detection works
+
+1. The content script is injected at `document_start` on every http(s) page.
+2. It collects the domain, the visible text, script and link structure, download targets, redirects, iframe behaviour and hidden-resource indicators, and scores them against the built-in library in `rules/iocs.js`.
+3. The analyser in `rules/analyzer.js` combines signals, applies combination upgrades (several weak signals can escalate the verdict) and consults the six lists.
+4. Official and trusted domains suppress false positives; unknown domains with several impersonation signals escalate quickly.
+5. The verdict is passed to the background event page, which enforces the download gate and the per-site confirmation.
+
+The scoring engine is derived from [@Lolitide](https://github.com/Lolitide)'s VirusDetector (MIT) and this repository is a derivative of [@yinbo345](https://github.com/yinbo345)'s SilverFox Guard 1.6.3 (MIT), extended with weighted scoring, combination upgrades, automatic-download racing protection and redirect-chain tracking.
+
+## Interface language
+
+The settings page has a two-button switch, `中文版本` / `English Version`, directly above the appearance controls in the left sidebar. Chinese is the default. Pressing the other button stores `uiLang` in `storage.sync` and reloads the settings page, so the page never shows a half-translated state; a following modal asks you to refresh pages you already had open.
+
+Three language layers do the work: a dictionary for the settings page, popup and explainer page (`ui/i18n-en.js`), a generation-time engine for in-page overlays, banners and toasts (`content/i18n-content-engine.js`), and `SFBG.t(zh, en)` in the background for notifications and threat-intel verdicts. Sentences that only interpolate a number or a domain are handled by rules; strings assembled with `+` are handled by fragment pairs that only join when both halves translate. `chrome.i18n` is used only for the name and description shown by Firefox and AMO (`_locales/en`).
+
+## Allowing a site that was wrongly blocked
+
+| You want to… | Use | Effect |
+|---|---|---|
+| Tell the extension "this domain is fine" | Settings → Rules & lists → **custom trusted domains (allowlist)** | The analyser stops scoring it. It does **not** override a blocklist hit |
+| Override a specific blocklist entry | Settings → Rules & lists → **custom blocklist exception** | Cancels one blocklist entry without trusting the whole domain |
+| Override a cloud or built-in blocklist entry | Report it, or wait for a cloud exception | Only the author can issue cloud exceptions; built-in entries are fixed in the next release |
+
+If a download is blocked by the per-site first-download confirmation rather than by the analyser, confirming once is enough and the site will not be asked again for 180 days.
+
+## Install
+
+- **Signed build (recommended):** install from [addons.mozilla.org](https://addons.mozilla.org/zh-CN/firefox/addon/silverfoxblocker/). Firefox refuses unsigned extensions in release builds, so a local zip cannot simply be dropped in.
+- **Temporary load (development):** `about:debugging#/runtime/this-firefox` → *Load Temporary Add-on* → pick `manifest.json`. It disappears when Firefox restarts.
+- **Package:** `python tools/build_release.py` produces `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v<version>.zip`. Only runtime files are packed; the zip must contain `manifest.json` at its root.
+- **Lint before submitting:** `npx web-ext lint --source-dir .` (errors must be zero), then `node tools/test-firefox-boot.js`, which loads the background scripts in manifest order in a context **without** `importScripts`.
+
+## Permissions
+
+Every permission maps to a feature you can see.
+
+| Permission | Used for | Why it cannot be narrower |
+|---|---|---|
+| `storage` | Settings, weights, custom lists, API keys (AES-GCM encrypted), statistics, cloud-list snapshot, download blocklist, per-site confirmation list; session storage for per-tab danger marks and pending downloads | The background event page is suspended when idle, so state has to be persisted |
+| `unlimitedStorage` | Cloud list mirror, community blocklists (about 140k domains plus a ~4.8 MB bitmap), background images | Above the default quota `storage.local.set` fails silently |
+| `downloads` | Cancel dangerous downloads, pause and resume the same entry while a verdict or a confirmation is pending, fetch rescue tools from official domains on click | A page-level warning cannot stop a download that already started |
+| `webNavigation` | Mark a page as "analysing" on `onCommitted` and link "dangerous page → new domain" chains | Silver Fox landing pages redirect once more before downloading; DOM-ready is too late |
+| `notifications` | Native warning when a page is dangerous or a download is blocked, including in background tabs. Firefox ignores `buttons`, so the notification itself is the click target | An in-page banner is invisible if the tab is already gone |
+| `alarms` | Daily refresh of the five optional community blocklists, plus one-off "update now" jobs | MV3 forbids persistent timers |
+| `webRequest` | **Read-only, non-blocking** observation of the single hidden probe tab the extension opens on an already-blocked page, to see where a same-origin redirect endpoint lands | `webNavigation` only exposes top-level navigation and cannot see the resolver's own XHR / fetch |
+| `host_permissions: <all_urls>` | Content script on every http(s) page at `document_start`; background requests to RDAP / ICP / intelligence / list CDN; reading public list mirrors without CORS headers | Delivery domains rotate daily and cannot be enumerated; a fixed host list would protect nothing. The permission itself makes no request |
+
+**Firefox lets you revoke "access your data for all websites" at any time.** If you do, the content script stops being injected and the extension appears to do nothing. Both the settings page and the popup then show a *permission not granted* bar with a re-authorise button; the request is only made inside that click. Nothing is requested and no page is read until you press it.
+
+**Deliberately not requested:** `tabs`, `cookies`, `history`, `bookmarks`, `scripting`, `declarativeNetRequest`, `webRequestBlocking`, `nativeMessaging`, `identity`, `management`, `clipboardRead`, `clipboardWrite`, `geolocation`. In particular there is **no blocking web request** anywhere in this extension: it never blocks, rewrites or injects headers, and it never reads response bodies.
+
+## Privacy
+
+The complete data flow — every request, every stored key, every third party, and a per-field justification for reviewers — is in [PRIVACY.md](./PRIVACY.md), which carries a full English policy in addition to the Chinese one.
+
+The manifest declares `data_collection_permissions.required = ["none"]` and `optional = ["browsingActivity"]`: nothing is sent by default, and the only features that could send browsing-related data (ICP verification, threat-intelligence sources) are **off by default** on this line and only send the domain you explicitly ask about.
+
+In short:
+
+- Detection, scoring, matching and blocking are local. No account, no analytics, no crash reporting, no telemetry.
+- Browsing history, cookies, credentials, form input and page content are never uploaded and never written to disk.
+- RDAP lookups send **only the registrable domain**; ICP verification is **off by default** here and can be switched off entirely.
+- Threat-intelligence sources and community blocklists are **off by default** and need your own API key or an explicit opt-in.
+- E-mail feedback and list reports go out **only when you press the button**; the mail carries your IP, because any mail server records the sending host unless a relay strips it.
+- The extension's own Worker is used for the public list and for relaying those two user-initiated messages. It is not a telemetry endpoint.
+
+## Network requests
+
+Nothing outside this table is ever contacted.
+
+| Target | When | What is sent |
+|---|---|---|
+| `rdap.org` and registry RDAP servers | page is scored (domain-age signal) | registrable domain only |
+| `uapis.cn` | ICP number needs verification; **off by default on this line** | domain only |
+| resources the current page already references | hidden-resource discovery (script redirects, `.txt` link stashes, meta refresh, iframes) | nothing leaves the page context |
+| the blocked page's own same-origin redirect endpoint | after the page is judged dangerous; ≤2 per page, 5 s timeout, 1 min de-duplication | equivalent to you clicking that link yourself |
+| `www.virustotal.com`, `urlhaus-api.abuse.ch`, `netapi.com`, `safebrowsing.googleapis.com`, `api.silverfoxguard.dpdns.org` | the corresponding source is enabled (all off) | domain, or the page URL for Google Safe Browsing |
+| jsDelivr, GitHub raw and similar mirrors | community blocklist refresh (off) | nothing; a plain GET of a public file |
+| `api.silverfoxblocker.dpdns.org` | cloud list sync (click, or the daily switch) | `type`, a cache-busting timestamp, a shared read-only `X-API-Key` |
+| `api.brevo.com` (via the Worker) | you send feedback or a list report | your message, optional contact, build tag, source IP |
+
+**No update-check request exists on this line.** The GitHub / Gitee version lookups documented above were removed together with the UI in v1.17.12.
+
+## Known limitations
+
+- **Third-party download managers.** IDM, Thunder, NDM, FDM, Gopeed, Motrix, BitComet and similar tools grab the URL at the `mousedown` capture phase and fetch it with their own process. `downloads.onCreated` never fires, so the extension cannot see or stop that transfer. This is a platform boundary, not a bug.
+- **Heuristic false positives.** The engine scores signals; a legitimate site can occasionally be flagged. Use the allowlist or the exception list, and consider reporting it.
+- **Static analysis has a boundary.** If a site builds its download URL in JavaScript at click time, with no literal address in the DOM, the extension cannot learn the payload domain before the click.
+- **No self-update.** Firefox only installs signed add-ons, so updates come from AMO — manually installed copies must be replaced by hand.
+
+## Differences from the Chromium line
+
+| Item | Chromium line (Chrome / Edge) | This line (Firefox) |
+|---|---|---|
+| Background | `background.service_worker` | `background.scripts` (event page, no `importScripts`) |
+| Add-on ID | not needed | fixed `gecko.id`, required for signing |
+| Data declaration | field does not exist | `data_collection_permissions` required/optional |
+| Host permission | granted at install, cannot be revoked | **revocable any time** → re-authorise bar |
+| ICP verification | on by default | **off by default** (sends the domain to a third party) |
+| System notifications | supports `buttons` | text-only; the notification body is the click target |
+| Third-party GitHub mirrors | available | disabled (official and own sources only) |
+| Update check | four-step self-check + three download routes | disabled; updates come from AMO |
+
+## Non-commercial
+
+SilverFoxBlocker is free and non-commercial, released under the MIT License. There is no advertising, no sponsored or promoted content, no affiliate or referral link, no paid tier, no in-app purchase, and no sale, rental or sharing of user data. The only money-related element is an optional "support the author" link that opens the author's Afdian page in a new tab: it is not part of any warning or blocking flow, it unlocks nothing, and it collects nothing.
+
+## License and attribution
+
+The algorithm and part of the rules come from [Lolitide/VirusDetector](https://github.com/Lolitide/VirusDetector); its upstream SilverFox Guard is maintained by [@yinbo345](https://github.com/yinbo345). Both are MIT licensed. This repository is also MIT licensed — see [LICENSE](./LICENSE). Copyright (c) Lolitide, yinbo345, bbjj12345.
+
+Bundled third-party assets: Smiley Sans (得意黑) under SIL OFL 1.1, with the full licence text in [`fonts/OFL.txt`](./fonts/OFL.txt); brand icons from Simple Icons (CC0).

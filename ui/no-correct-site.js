@@ -108,14 +108,166 @@
     }
   }
 
+  // ==========================================================================
+  // ★ 2026-11-30（v1.17.12 补）：整页双语。
+  //   本页文案绝大多数是**运行时拼出来的**（标题 + 站点标签 + 相关分组 + 页脚都带变量），
+  //   词典只能整串命中，拼好的句子永远查不到，于是英文界面留下一堆中文。
+  //   所以这里改成「生成时双语」：所有拼接句走 T(zh,en)，站点标签走标签翻译器。
+  // ==========================================================================
+  var SITE_LANG = { en: false };
+  //   顺序很重要：**先读 localStorage 镜像**。ui/i18n.js 的 boot() 一开始就同步
+  //   读镜像并定语言，而 storage.sync 的回调是异步的 —— 本页的渲染也走异步回调，
+  //   两者赛跑时 SFI18N.lang 可能还停在默认的 zh，于是整页被画成中文
+  //   （这正是「英文界面里说明页只有标题是英文」的成因：标题后来被 MutationObserver 补译了）。
+  function isEn() {
+    try {
+      var m = localStorage.getItem('sfUiLang');
+      if (m === 'en' || m === 'zh') return m === 'en';
+    } catch (e) {}
+    try {
+      if (window.SFI18N && typeof window.SFI18N.lang === 'string') return window.SFI18N.lang === 'en';
+    } catch (e) {}
+    return false;
+  }
+  function T(zh, en) { return isEn() ? en : zh; }
+
+  // 站点标签（rules/iocs.js 里的 label 字段）的英译。
+  //   顺序：整串精确表 → 后缀规则（长的先试）→ 品牌前缀表 → 剩下还带汉字就退成通用名。
+  //   数量多、且品牌名会随时新增，所以不做 180 条硬编码，而是「后缀 + 前缀 + 常用整串」三层。
+  var LABEL_EXACT = {
+    '官网': 'Official site', '主站': 'Main site', '首页': 'Home page',
+    '中文站': 'Chinese site', '中国站': 'China site', '中国官网': 'China site',
+    '中国内地站': 'Mainland China site', '中国区合作站': 'China partner site',
+    '中国版官网': 'China edition site', '中国站（世纪互联运营）': 'China site (operated by 21Vianet)',
+    '国际官网': 'International site', '国际站': 'International site',
+    '国际版': 'International edition', '国际版官网': 'International edition site',
+    '国际站（英文）': 'International site (English)',
+    '全球官网': 'Global site', '全球站': 'Global site', '国内官网': 'China site',
+    '公司官网': 'Corporate site', '企业版': 'Enterprise edition',
+    '企业版官网': 'Enterprise edition site', '企业级产品官网': 'Enterprise product site',
+    '个人版': 'Personal edition', '个人版官网': 'Personal edition site',
+    '个人版网页入口': 'Personal edition web portal',
+    '产品官网': 'Product site', '品牌官网': 'Brand site',
+    '品牌软件下载站': 'Brand software download site', '商店官网': 'Store site',
+    '集团公司站': 'Group company site', '集团官网': 'Group site',
+    '股份公司站': 'Listed company site', '网页版': 'Web app', '手机版': 'Mobile',
+    '开放平台': 'Developer platform', '开发者官方发布页': 'Official developer release page',
+    '官方社区': 'Official community', '官方论坛': 'Official forum',
+    '官方下载页（GitHub Pages）': 'Official download page (GitHub Pages)',
+    '备用域名': 'Backup domain', '备用域名（旧）': 'Backup domain (old)',
+    '备用站点': 'Backup site', '旧入口': 'Old entry', '旧域名': 'Old domain',
+    '旧官网 / 文档域': 'Old site / docs domain', '现官网': 'Current official site',
+    '常用入口': 'Common entry', '客户服务 / 网上营业厅': 'Customer service / online portal',
+    '网上营业厅': 'Online service portal', '网上国网（客服）': 'Online State Grid (support)',
+    '输入法官网': 'IME official site', '社区官网': 'Community site',
+    '开源项目官网': 'Open-source project site', '软件官网': 'Software official site',
+    '浏览器官网': 'Browser official site', '下载页': 'Download page',
+    '官方下载': 'Official download', 'GitHub 发布页': 'GitHub releases',
+    '产品页': 'Product page', '教学终端页': 'Classroom terminal page',
+    '资源导航页': 'Resource directory', '论坛': 'Forum', '镜像': 'Mirror',
+    '官网备用路线': 'Official site (backup route)',
+    // 以下是「品牌名本身带汉字、后缀规则拼不干净」的整串条目（由 tools 侧扫描 rules/iocs.js 得出）
+    '360 Total Security海外官网': '360 Total Security overseas site',
+    '爱红伞中国代理商官网': 'Avira China distributor official site',
+    '360 极速 X 浏览器官网': '360 Speed X Browser official site',
+    '360 极速浏览器旧版官网': '360 Speed Browser (legacy) official site',
+    'QQ 浏览器官网': 'QQ Browser official site',
+    'Chrome 浏览器下载页': 'Chrome browser download page',
+    '智谱（Z.ai）公司官网': 'Zhipu (Z.ai) corporate site',
+    '香港官网': 'Hong Kong site',
+    '好未来集团官网': 'TAL Education Group site',
+    '课程报名官网': 'Course registration site',
+    '腾讯云产品页': 'Tencent Cloud product page',
+    '中国版官网': 'China edition site'
+  };
+  // 后缀规则：命中后把前缀（品牌名）原样留下
+  var LABEL_SUFFIX = [
+    ['的 GitHub 发布页', '— GitHub releases'],
+    ['官网下载页', 'official download page'],
+    ['官网备用路线', 'official site (backup route)'],
+    ['公司官网', 'corporate site'],
+    ['产品官网', 'product site'],
+    ['官网', 'official site'],
+    ['下载页', 'download page'],
+    ['发布页', 'releases page'],
+    ['产品页', 'product page'],
+    ['网页版', 'web app'],
+    ['社区', 'community'],
+    ['论坛', 'forum'],
+    ['镜像', 'mirror']
+  ];
+  // 前缀规则：命中后把余下品牌名原样留下
+  var LABEL_PREFIX = [
+    ['国际版 ', 'International '],
+    ['中国版 ', 'China edition '],
+    ['国际站 ', 'International '],
+    ['中国站 ', 'China '],
+    ['海外站 ', 'Overseas '],
+    ['中国 ', 'China ']
+  ];
+  // 常见中文品牌名（前缀里只剩它们时才会用到）
+  var BRAND_EN = {
+    '360安全卫士': '360 Total Security', '360杀毒': '360 Antivirus',
+    '360极速浏览器': '360 Speed Browser', '360浏览器': '360 Browser',
+    '360': '360', '科大讯飞': 'iFlytek', '讯飞': 'iFlytek',
+    '学而思': 'TAL', '好未来': 'TAL Education', '新东方': 'New Oriental',
+    '希沃白板': 'Seewo Whiteboard', '希沃': 'Seewo', '米哈游': 'miHoYo',
+    '网易': 'NetEase', '腾讯': 'Tencent', '阿里云': 'Alibaba Cloud',
+    '金山软件': 'Kingsoft', '小米': 'Xiaomi', '华为': 'Huawei',
+    '中国银行': 'Bank of China', '中国石化': 'Sinopec', '复星医药': 'Fosun Pharma',
+    '复星集团': 'Fosun Group', '恒生银行': 'Hang Seng Bank', '汇丰集团': 'HSBC Group',
+    '恒生中国': 'Hang Seng China', '汇丰中国': 'HSBC China',
+    '工银亚洲': 'ICBC (Asia)', '中银香港': 'BOCHK',
+    '锦江国际集团': 'Jin Jiang International', '锦江酒店': 'Jin Jiang Hotels',
+    '联合利华': 'Unilever', '宝洁': 'P&G', '雀巢': 'Nestlé', '达能': 'Danone',
+    '拜耳': 'Bayer', '辉瑞': 'Pfizer', '诺华': 'Novartis', '强生': 'Johnson & Johnson',
+    '杜邦': 'DuPont', '百事公司': 'PepsiCo', '星巴克': 'Starbucks', '宜家': 'IKEA',
+    '家乐福': 'Carrefour', '沃尔玛': 'Walmart', '索尼': 'Sony', '美的': 'Midea',
+    '广汽传祺': 'GAC Motor', '博世': 'Bosch', '英伟达': 'NVIDIA', '英特尔': 'Intel',
+    '罗技': 'Logitech', '贝锐': 'Oray', '月之暗面': 'Moonshot AI',
+    '智谱': 'Zhipu', '暴雪战网': 'Battle.net', '京东': 'JD.com'
+  };
+  var CN_RE = /[\u4e00-\u9fa5]/;
+  function translateLabel(raw) {
+    var v = String(raw == null ? '' : raw).trim();
+    if (!v) return v;
+    if (!isEn()) return v;
+    if (LABEL_EXACT[v]) return LABEL_EXACT[v];
+    var i, z, e, head;
+    for (i = 0; i < LABEL_SUFFIX.length; i++) {
+      z = LABEL_SUFFIX[i][0];
+      if (v.length > z.length && v.slice(-z.length) === z) {
+        head = v.slice(0, v.length - z.length).trim();
+        head = BRAND_EN[head] || head;
+        return (head ? head + ' ' : '') + LABEL_SUFFIX[i][1];
+      }
+    }
+    for (i = 0; i < LABEL_PREFIX.length; i++) {
+      z = LABEL_PREFIX[i][0];
+      if (v.indexOf(z) === 0 && v.length > z.length) {
+        head = v.slice(z.length).trim();
+        head = BRAND_EN[head] || head;
+        return LABEL_PREFIX[i][1] + head;
+      }
+    }
+    if (BRAND_EN[v]) return BRAND_EN[v];
+    if (!CN_RE.test(v)) return v;
+    return 'Official site';
+  }
+  // 供测试直接调用
+  try { window.__sfLabelEn = translateLabel; } catch (e) {}
+
   // ---- 2) 站点在页面上的称呼：自定义文案 > 自动编号 ----
   //   多站点时编号（官网1 / 官网2），单站点就叫「官网」；
   //   链接级条目（GitHub Releases 这类）自动标签写成「官方页面」，避免把它叫成官网。
   function labelOf(site, index, total) {
     const custom = (site && site.label) ? String(site.label).trim() : '';
-    if (custom) return custom;
-    const base = (site && site.kind === 'link') ? '官方页面' : '官网';
-    return total > 1 ? base + (index + 1) : base;
+    if (custom) return translateLabel(custom);
+    const isLink = !!(site && site.kind === 'link');
+    const baseZh = isLink ? '官方页面' : '官网';
+    const baseEn = isLink ? 'Official page' : 'Official site';
+    if (total > 1) return T(baseZh + (index + 1), baseEn + ' ' + (index + 1));
+    return T(baseZh, baseEn);
   }
 
   // ---- 3) 把站点列表画出来 ----
@@ -133,7 +285,12 @@
       const g = (x && x.group) ? String(x.group) : '';
       if (g) groupTotal[g] = (groupTotal[g] || 0) + 1;
     });
-    const title = product ? '「' + product + '」的官方页面' : '已收录的官方页面';
+    // ★ 2026-11-30：标题生成时就是双语的。这里不能靠 i18n.js 的 MutationObserver ——
+    //   它只观察 body，改 document.title 不会触发；早先的做法是再过一遍词典，
+    //   但「「品牌」的官方页面」是拼出来的整串，词典里没有这个键，英文界面就漏了。
+    const title = product
+      ? T('「' + product + '」的官方页面', '\u201c' + product + '\u201d \u2014 official page')
+      : T('已收录的官方页面', 'Official page');
 
     const titleEl = $('title');
     if (titleEl) titleEl.textContent = title;
@@ -141,8 +298,12 @@
 
     const leadEl = $('lead');
     if (leadEl) {
-      leadEl.textContent = '你访问的站点并不是它的官方域名。以下是扩展已收录的官方入口，请从下面进入'
-        + (sites.length > 1 ? '（可能不止一个，请按需选择）' : '') + '。';
+      leadEl.textContent = T(
+        '你访问的站点并不是它的官方域名。以下是扩展已收录的官方入口，请从下面进入'
+        + (sites.length > 1 ? '（可能不止一个，请按需选择）' : '') + '。',
+        'The site you opened is not its official domain. These are the official entry points the extension knows about \u2014 open one of them instead'
+        + (sites.length > 1 ? ' (there may be more than one; pick the one you need)' : '') + '.'
+      );
     }
 
     // 判定依据：拼写相近 / 主干同名两种推断，说清楚为什么把用户带到这里
@@ -150,13 +311,16 @@
     if (noteEl) {
       let note = '';
       if (res.confidence === 'typo') {
-        note = '当前域名的拼写与该品牌相近，疑似错拼或仿冒，很可能不是官方网站。';
+        note = T('当前域名的拼写与该品牌相近，疑似错拼或仿冒，很可能不是官方网站。',
+                 'This domain is spelled very much like the brand, so it is likely a typo or an impersonation \u2014 almost certainly not the official site.');
       } else if (res.confidence === 'variant') {
         // ★ 2026-11-24：重排 / 插字式变体（deekseep-e / deeposieek）。用户看到的是「字母都对、
         //   只是顺序不同」，说「拼写相近」反而不像，要点明「字母被重排或插入了字母」。
-        note = '当前域名的字母与该品牌高度重合（顺序被调换，或插入了个别字母），是仿冒站常见的绕检测写法，很可能不是官方网站。';
+        note = T('当前域名的字母与该品牌高度重合（顺序被调换，或插入了个别字母），是仿冒站常见的绕检测写法，很可能不是官方网站。',
+                 'This domain uses the same letters as the brand (reordered, or with a letter or two inserted) \u2014 a common trick to slip past filters. It is almost certainly not the official site.');
       } else if (res.confidence === 'branddomain') {
-        note = '当前域名与品牌同名，但注册在另一个后缀下（跨注册局抢注），是仿冒站的典型形态。';
+        note = T('当前域名与品牌同名，但注册在另一个后缀下（跨注册局抢注），是仿冒站的典型形态。',
+                 'This domain matches the brand name but is registered under a different suffix (a cross-registry land-grab) \u2014 a classic impersonation pattern.');
       }
       if (note) { noteEl.textContent = note; noteEl.hidden = false; }
     }
@@ -178,7 +342,7 @@
         if (g && g !== lastGroup) {
           const head = document.createElement('li');
           head.className = 'site-group';
-          head.textContent = '相关：' + g;
+          head.textContent = T('相关：' + g, 'Related: ' + g);
           list.appendChild(head);
         }
         lastGroup = g;
@@ -216,14 +380,19 @@
 
     const foot = $('foot');
     if (foot) {
-      foot.textContent = '列表来自扩展内置表与云端补录，可能没有覆盖全部官方入口。'
-        // 有关联版本时补一句口径说明，避免用户以为「相关」里是第三方改版站
-        + (sites.some(function (x) { return x && x.group; })
-          // 2026-11-22：rel 已从「发行版」扩到「区域版 / 国际版」，措辞随之放宽
-          // 旧：'「相关」小节是同一产品的其他官方发行版（如社区增强版），同样是官方入口。'
-          ? '「相关」小节是同一产品的其他官方版本（如社区增强版、国际版），同样是官方入口。'
-          : '')
-        + '请勿在当前页面下载或安装任何程序。';
+      // 有关联版本时补一句口径说明，避免用户以为「相关」里是第三方改版站
+      // 2026-11-22：rel 已从「发行版」扩到「区域版 / 国际版」，措辞随之放宽
+      // 旧文案（保留备查，词典 ui/i18n-en.js 里还有这条键，删掉注释会被孤儿键检查抓到）：
+      //   '「相关」小节是同一产品的其他官方发行版（如社区增强版），同样是官方入口。'
+      const hasGroup = sites.some(function (x) { return x && x.group; });
+      foot.textContent = T(
+        '列表来自扩展内置表与云端补录，可能没有覆盖全部官方入口。'
+        + (hasGroup ? '「相关」小节是同一产品的其他官方版本（如社区增强版、国际版），同样是官方入口。' : '')
+        + '请勿在当前页面下载或安装任何程序。',
+        'This list comes from the built-in table and cloud additions and may not cover every official entry. '
+        + (hasGroup ? 'The \u201cRelated\u201d section lists other official editions of the same product (community or international editions) \u2014 they are official too. ' : '')
+        + 'Do not download or install anything on the current page.'
+      );
     }
     return true;
   }
@@ -254,6 +423,11 @@
       done = true;
       const res = resolve(host);
       try { renderSites(res); } catch (e) { /* 渲染失败就保留默认文案 */ }
+      // ★ 2026-11-30：语言可能比这次渲染更晚就绪（首次安装没有镜像、storage 回调慢）。
+      //   重画一次是幂等的（列表会先清空），成本可以忽略，却能保证最终文本跟界面语言一致。
+      setTimeout(function () {
+        try { renderSites(res); } catch (e) {}
+      }, 300);
     };
 
     // 云端补录与内容脚本同源（storage.local 的 sfCloudCorrect），不联网、不额外请求；

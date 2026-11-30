@@ -1,0 +1,27 @@
+﻿# Firefox 线专属文案（Chromium 线没有这些句子）
+# 格式：片段<TAB>英文；片段必须在该线源码里唯一命中（见 tools/i18n_build.py）
+# ★ 2026-11-30：双语改造时为 Firefox 独有的界面文字补的条目。
+#   共享的 i18n_src_a/b/c.tsv 不能放它们 —— 那些文件两线共用，
+#   而 i18n_build.py 要求「JSON/TSV 的键必须能在源码里找到」，放进去会让 Chromium 构建报错。
+
+# ---- host 权限恢复入口（Firefox 允许用户随时撤销「访问所有网站」）----
+网站访问权限未授予	Website access not granted
+网站访问权限未授予，检测与拦截不会生效。	Website access is not granted, so detection and blocking will not work.
+扩展读不到网页内容，检测与拦截都不会生效。点右侧按钮重新授权即可恢复。	The extension cannot read page content, so detection and blocking will not work. Click the button on the right to grant access again.
+授予网站访问权限	Grant website access
+重新授权	Grant again
+
+# ---- 扩展商店（Firefox Add-ons / AMO）----
+前往 Firefox Add-ons 扩展商店	Go to Firefox Add-ons
+在 Firefox Add-ons（AMO）中打开 SilverFoxBlocker 的详情页	Open the SilverFoxBlocker page on Firefox Add-ons (AMO)
+
+# ---- 本线仓库标识（关于页的「版本线」说明）----
+Firefox 专用线	Firefox edition
+（Chromium 线）	 (Chromium edition)
+
+# ---- 更新通道说明（Firefox 线走 AMO，不走第三方反代）----
+优先 GitHub：云端接口（Worker 内部 GitHub→Gitee）→ GitHub 直连 → Gitee 镜像，逐级重试	GitHub first: cloud API (GitHub→Gitee inside the Worker) → direct GitHub → Gitee mirror, retried level by level
+
+# ---- 蓝奏云提取码（更新入口已停用，但字符串仍在源码里）----
+蓝奏云提取码：fzy7（点击按钮自动复制到剪贴板）	Lanzou access code: fzy7 (click the button to copy it)
+蓝奏云提取码 fzy7 已复制，去蓝奏云页面粘贴即可	Copied access code fzy7 — paste it on the Lanzou page

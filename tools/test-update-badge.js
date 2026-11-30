@@ -45,7 +45,10 @@ const badgeSrc = slice(source, '// 唯一徽标出口。返回是否「有新版
 const constSrc = [
   "const SF_AUTO_UPDATE_KEY = 'sfAutoUpdate';",
   "const SF_NOTIFY_UPDATE_KEY = 'notifyOnUpdate';",
-  "const SF_NOTIFIED_VER_KEY = 'sfNotifiedVersion';"
+  "const SF_NOTIFIED_VER_KEY = 'sfNotifiedVersion';",
+  // ★ 2026-11-30：通知文案已改双语（SFBG.t 见 background-i18n.js）。抽取片段时
+  //   那个文件不在作用域内，这里注入一个「只返回中文」的等价桩，断言仍按中文比对。
+  "const SFBG = { t: function (zh) { return zh; }, lang: 'zh' };"
 ].join('\n');
 
 function makeChrome(opts) {

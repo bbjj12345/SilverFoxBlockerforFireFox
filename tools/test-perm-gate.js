@@ -63,9 +63,9 @@ t('popup.css 里 .perm-gate[hidden] 会被压掉', /\.perm-gate\[hidden\]\s*\{\s
 t('两套样式都有浅色模式覆盖', /html\.theme-light \.perm-gate/.test(oCss) && /html\.theme-light \.perm-gate/.test(pCss));
 
 console.log('\n【缓存戳：改了 js/css 必须换戳】');
-t('options.html 引用 options.js?v=20261129e', /options\.js\?v=20261129e/.test(oHtml));
-t('options.html 引用 options.css?v=20261129d', /options\.css\?v=20261129d/.test(oHtml));
-t('popup.html 引用 popup.js?v=20261129d', /popup\.js\?v=20261129d/.test(pHtml));
+t('options.html 引用 options.js?v=20261130', /options\.js\?v=20261130/.test(oHtml));
+t('options.html 引用 options.css?v=20261130', /options\.css\?v=20261130/.test(oHtml));
+t('popup.html 引用 popup.js?v=20261130', /popup\.js\?v=20261130/.test(pHtml));
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

@@ -1,0 +1,8 @@
+{
+  "extensionName": {
+    "message": "SilverFoxBlocker"
+  },
+  "extensionDescription": {
+    "message": "Blocks Silver Fox Trojan phishing sites and fake official sites: on-device detection and download blocking; the cloud blocklist is synced only when you choose; no account, no browsing history uploaded."
+  }
+}
