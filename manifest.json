@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extensionName__",
-  "version": "1.17.12",
+  "version": "2.17.12",
   "default_locale": "zh_CN",
   "description": "__MSG_extensionDescription__",
   "homepage_url": "https://github.com/bbjj12345/SilverFoxBlockerforFireFox",
@@ -22,11 +22,12 @@
   },
   "background": {
     "scripts": [
+      "rules/platform.js",
       "rules/iocs.js",
       "rules/analyzer.js",
       "rules/liststore.js",
       "crypto-helper.js",
-      "background-i18n.js",
+      "bg/background-main.js",
       "background.js"
     ]
   },
@@ -35,7 +36,9 @@
       "id": "silverfoxblocker@silverfoxblocker.dpdns.org",
       "strict_min_version": "140.0",
       "data_collection_permissions": {
-        "required": ["browsingActivity"]
+        "required": [
+          "browsingActivity"
+        ]
       }
     },
     "gecko_android": {
@@ -67,8 +70,10 @@
         "rules/analyzer.js",
         "rules/liststore.js",
         "rules/resource-resolver.js",
+        "content/collect.js",
         "content/i18n-content.js",
         "content/i18n-content-engine.js",
+        "content/ui.js",
         "content/content.js"
       ],
       "css": [

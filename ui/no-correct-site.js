@@ -15,6 +15,13 @@
  *
  * 全部用 DOM API 构建，不用 innerHTML：文案与地址来自数据文件，绝不能让它们变成标签。
  */
+/* 5.16：本页改成 ESM（R-7：不再读 window.SFI18N）。 */
+import { SFI18N } from './i18n.js';
+/* 5.27：宿主调用统一经平台层产物 ui/host.js（R-2b）。 */
+import * as PF from './host.js';
+/* 5.29：语言代号归一（zh/en → zh_CN/en_US）只有一份实现。 */
+import { isEnglish } from './lang.js';
+
 (function () {
   'use strict';
 
@@ -51,7 +58,7 @@
       const back = $('backBtn');
       if (back) {
         back.addEventListener('click', function () {
-          // 本页通常由 chrome.tabs.create 打开，history 里可能没有上一页；
+          // 本页通常由 PF.tabs.create 打开，history 里可能没有上一页；
           // 先试 window.close()，被拒绝（非脚本打开的标签）再退回 history.back()。
           try { window.close(); } catch (e) {}
           setTimeout(function () {
@@ -69,9 +76,9 @@
       const fb = $('fbBtn');
       if (fb) {
         fb.addEventListener('click', function () {
-          const url = chrome.runtime.getURL('ui/options.html') + '#sec=about';
+          const url = PF.runtime.getURL('ui/options.html') + '#sec=about';
           try {
-            chrome.tabs.create({ url: url, active: true }, function () { void chrome.runtime.lastError; });
+            PF.tabs.create({ url: url, active: true }, function () { void PF.runtime.lastError; });
           } catch (e) {
             try { location.href = url; } catch (e2) {}
           }
@@ -119,13 +126,15 @@
   //   读镜像并定语言，而 storage.sync 的回调是异步的 —— 本页的渲染也走异步回调，
   //   两者赛跑时 SFI18N.lang 可能还停在默认的 zh，于是整页被画成中文
   //   （这正是「英文界面里说明页只有标题是英文」的成因：标题后来被 MutationObserver 补译了）。
+  /* 5.29：镜像/引擎里的代号可能是旧值（en / zh）也可能是新值（en_US / zh_CN），
+     一律经 isEnglish 归一 —— 本页不再写 `=== 'en'`。 */
   function isEn() {
     try {
       var m = localStorage.getItem('sfUiLang');
-      if (m === 'en' || m === 'zh') return m === 'en';
+      if (m) return isEnglish(m);
     } catch (e) {}
     try {
-      if (window.SFI18N && typeof window.SFI18N.lang === 'string') return window.SFI18N.lang === 'en';
+      if (SFI18N && typeof SFI18N.lang === 'string') return isEnglish(SFI18N.lang);
     } catch (e) {}
     return false;
   }
@@ -433,8 +442,8 @@
     // 云端补录与内容脚本同源（storage.local 的 sfCloudCorrect），不联网、不额外请求；
     // 读不到 / 回调不来都不影响主流程：内置表本身就能覆盖绝大多数品牌。
     try {
-      if (window.chrome && chrome.storage && chrome.storage.local) {
-        chrome.storage.local.get({ sfCloudCorrect: [] }, function (o) {
+      if (PF.storage && PF.storage.local) {
+        PF.storage.local.get({ sfCloudCorrect: [] }, function (o) {
           try {
             const arr = (o && Array.isArray(o.sfCloudCorrect)) ? o.sfCloudCorrect : [];
             const A = api();
@@ -452,14 +461,14 @@
 
   // ---- 5) 返回上一页 ----
   /* ★ 2026-11-28：旧实现（保留备查）
-     只会在本地关标签 / history.back()。本页由 chrome.tabs.create 打开、排在最右，
+     只会在本地关标签 / history.back()。本页由 PF.tabs.create 打开、排在最右，
      Chrome 关掉它以后把焦点交给**左邻**（也就是打开前的最后一个标签页），
      所以「返回上一页」实际只是「关掉说明页」，并没有回到跳转前的页面。
   try {
     const back = $('backBtn');
     if (back) {
       back.addEventListener('click', function () {
-        // 本页由 chrome.tabs.create 打开，history 里可能没有上一页；
+        // 本页由 PF.tabs.create 打开，history 里可能没有上一页；
         // 先试 window.close()，被拒绝（非脚本打开的标签）再退回 history.back()。
         try { window.close(); } catch (e) {}
         setTimeout(function () {
@@ -495,9 +504,9 @@
         back.dataset.clicked = '1';
         let answered = false;
         try {
-          chrome.runtime.sendMessage({ type: 'SF_CLOSE_RETURN' }, function (res) {
+          PF.runtime.sendMessage({ type: 'SF_CLOSE_RETURN' }, function (res) {
             answered = true;
-            void chrome.runtime.lastError;
+            void PF.runtime.lastError;
             // 后台成功时会直接把本页关掉，这里一般来不及执行；
             // 只有「没记录 / 来源页已关 / 消息没送到」才退回旧的本地关闭
             if (!res || !res.ok || res.returned !== true) legacyClose();
@@ -520,9 +529,9 @@
     const fb = $('fbBtn');
     if (fb) {
       fb.addEventListener('click', function () {
-        const url = chrome.runtime.getURL('ui/options.html') + '#sec=about';
+        const url = PF.runtime.getURL('ui/options.html') + '#sec=about';
         try {
-          chrome.tabs.create({ url: url, active: true }, function () { void chrome.runtime.lastError; });
+          PF.tabs.create({ url: url, active: true }, function () { void PF.runtime.lastError; });
         } catch (e) {
           try { location.href = url; } catch (e2) {}
         }

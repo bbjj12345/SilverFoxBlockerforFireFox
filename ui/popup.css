@@ -435,9 +435,7 @@ html.theme-light .report-menu { background: rgba(255,255,255,.92); border-color:
 html.theme-light .report-menu-title { color: rgba(27,35,51,.7); }
 html.theme-light .report-item { color: #fff; }
 
-/* ============================================================================
- * 2026-11-29（Firefox 适配）：host 权限未授予时的紧凑提示（弹窗宽 360 左右）
- * ========================================================================== */
+/* ===== 2026-11-29（Firefox 适配）：host 权限恢复条（弹窗版） ===== */
 .perm-gate {
   display: flex; align-items: center; gap: 10px;
   margin: 0 0 10px; padding: 9px 12px;

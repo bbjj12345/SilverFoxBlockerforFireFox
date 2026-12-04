@@ -11,11 +11,15 @@
  *   而这些是语义色、反了会误读。这里只切换 html 上的 theme-light 类，状态色一条规则都不覆盖，
  *   因此它们在任何模式下都保持原色。
  *
- * 对外接口：window.SFThemeMode = { MODES, LABELS, init, set, get, isLight, resolve }
+ * 对外接口：export const SFThemeMode = { MODES, LABELS, init, set, get, isLight, resolve }
+ *   （5.16 起是 ESM 模块；旧写法 window.SFThemeMode 见 .bak/20261202_1655_step5_16_ui_esm/）
  *   isLight() 同步读取 html[data-color-resolved]，供 options.js 的 applyAppearance() 复用，
  *   避免两套逻辑互相覆盖 theme-light 类。
  */
-(function () {
+/* 5.27：宿主调用统一经平台层产物 ui/host.js（R-2b）。 */
+import * as PF from './host.js';
+
+const SFThemeMode = (function () {
   'use strict';
 
   var KEY = 'colorMode';
@@ -57,7 +61,7 @@
 
   function save(mode) {
     paint(mode);
-    try { chrome.storage.sync.set({ colorMode: current }); } catch (e) {}
+    try { PF.storage.sync.set({ colorMode: current }); } catch (e) {}
   }
 
   function onClick(ev) {
@@ -70,6 +74,11 @@
        现在只认带合法 data-mode 的按钮，语言按钮的点击完全交给 ui/i18n.js。 */
     var btn = (t && t.closest) ? t.closest('.mode-btn[data-mode]') : null;
     if (!btn) return;
+    /* ★ 2026-11-30（与 Firefox 线同步）：preventDefault 必须先于任何 return。
+       这些按钮是 <button>，默认动作无害，但只要有一处提前 return 就漏掉了「已接管本次点击」
+       的声明；把 preventDefault 提到取值/校验之前，行为与原来的正常路径完全一致。
+       原顺序（v1.17.11）保留在下面这行注释里：
+       var mode = btn.getAttribute('data-mode'); if (MODES.indexOf(mode) < 0) return; ev.preventDefault(); */
     ev.preventDefault();
     var mode = btn.getAttribute('data-mode');
     if (MODES.indexOf(mode) < 0) return;
@@ -91,20 +100,29 @@
       if (cached) paint(cached);
     } catch (e) {}
     try {
-      chrome.storage.sync.get({ colorMode: 'dark' }, function (s) {
+      PF.storage.sync.get({ colorMode: 'dark' }, function (s) {
         paint((s && s.colorMode) || 'dark');
       });
     } catch (e) { /* 非扩展环境（本地直接打开 HTML）：沿用本地镜像 / 默认深色 */ }
     watchSystem();
     document.addEventListener('click', onClick, false);
     try {
-      chrome.storage.onChanged.addListener(function (ch, area) {
+      PF.storage.onChanged.addListener(function (ch, area) {
         if (area === 'sync' && ch && ch[KEY]) paint(ch[KEY].newValue);
       });
     } catch (e) {}
   }
 
-  window.SFThemeMode = {
+  /* ★ 2026-12-02 修复「颜色按钮全不亮、点了没反应」：
+     5.16 迁移到 ESM 时，把原来的赋值语句 `window.SFThemeMode = {...}` 改写成了 `return {...}`，
+     而下面那两行自启动调用（DOMContentLoaded / init）仍然留在 return 之后 ——
+     同一函数体内 return 之后的语句是不可达的死代码，于是 init() 从未执行过：
+     四个颜色按钮没有 active 类、document 上也没有 click 监听器。
+     现在导出对象先存进 api，自启动在前、return 收尾。
+     旧写法备查（.bak/20261202_1655_step5_16_ui_esm/ui/theme-mode.js）：
+       return { MODES, LABELS, init, set, get, resolve, isLight };
+       if (document.readyState === 'loading') ... else init();   // ← 永远不执行 */
+  var api = {
     MODES: MODES,
     LABELS: LABELS,
     init: init,
@@ -116,4 +134,8 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
+
+  return api;
 })();
+
+export { SFThemeMode };

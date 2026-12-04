@@ -3,7 +3,7 @@
 // 为什么不用 chrome.i18n 做「点击切换」：
 //   i18n 的 message 在扩展启动时按浏览器 UI 语言解析一次，运行期无法改；
 //   _locales/en 只能决定「浏览器是英文时装什么名字/描述」，不能响应用户点击。
-// 所以界面文案仍然以中文书写在 HTML/JS 里，本文件在 lang === 'en' 时把
+// 所以界面文案仍然以中文书写在 HTML/JS 里，本文件在英文时把
 // 文本节点与少数展示属性换成英文（字典见 i18n-en.js，键 = 中文原文）。
 //
 // 设计约束：
@@ -13,7 +13,18 @@
 //     翻译它们会改坏判定与上报（例如反馈类型 data-v="误报"）。
 //   · 切换语言一律刷新设置页（不用原地重译），避免同一页面出现「一半中一半英」。
 //   · 关闭（lang=zh）时本文件完全不介入，等于零开销、零风险。
-(function () {
+import { SF_I18N_EN, SF_I18N_RULES, SF_I18N_FRAGS } from './i18n-en.js';
+/* 5.29：语言代号归一（zh/en → zh_CN/en_US）只有一份实现（src/i18n/lang.js 的产物）。
+   本文件不再写 `=== 'en'`，也不再有本地 DEFAULT_LANG 常量。 */
+import { normalizeLang, isEnglish, isLegacyLang, DEFAULT_LANG, LANG_ZH, LANG_EN } from './lang.js';
+/* 5.27：宿主调用统一经平台层产物 ui/host.js（R-2b）。 */
+import * as PF from './host.js';
+
+/* 5.16：本文件从「经典脚本 + window.SFI18N」改成 ESM（R-7 禁止全局挂载）。
+ *   旧写法（window.SFI18N = API）保留在 .bak/20261202_1655_step5_16_ui_esm/ui/i18n.js。
+ *   三个消费者（options.js / popup.js / no-correct-site.js）改为 import { SFI18N }。
+ *   时序不变：模块脚本在解析完成后、DOMContentLoaded 之前执行，DOM 已完整。 */
+const SFI18N = (function () {
   'use strict';
 
   var LANG_KEY = 'uiLang';          // storage.sync，与设置页其它开关同一处
@@ -24,13 +35,15 @@
      再让 storage 的异步结果来确认/纠正 —— 这样同一帧里跑起来的其它脚本读到的就是新语言。 */
   var MIRROR_KEY = 'sfUiLang';
   var SWITCH_FLAG = 'sfLangJustSwitched'; // sessionStorage：只用于刷新后弹一次提示
-  var DEFAULT_LANG = 'zh';
+  // 5.29：DEFAULT_LANG 从 ./lang.js 引入（唯一真源），本文件不再自建常量。
 
-  var DICT = (window.SF_I18N_EN && typeof window.SF_I18N_EN === 'object') ? window.SF_I18N_EN : {};
-  var RULES = Array.isArray(window.SF_I18N_RULES) ? window.SF_I18N_RULES : [];
+  // 5.16：三个数据表改为 import。保留 typeof 兜底 —— 曾出现「词典生成失败写出空文件」，
+  //   那时宁可整页保持中文，也不能在 boot 期抛（抛了整个设置页的交互脚本都不执行）。
+  var DICT = (SF_I18N_EN && typeof SF_I18N_EN === 'object') ? SF_I18N_EN : {};
+  var RULES = Array.isArray(SF_I18N_RULES) ? SF_I18N_RULES : [];
   // 拼接片段（半句，例如「发送失败：」「，源：」）。只有在片段与余下部分都能译出时
   // 才拼接；任何一半译不出就整条保留中文——这样绝不会出现「Send failed: 网络错误」。
-  var FRAGS = (window.SF_I18N_FRAGS && typeof window.SF_I18N_FRAGS === 'object') ? window.SF_I18N_FRAGS : {};
+  var FRAGS = (SF_I18N_FRAGS && typeof SF_I18N_FRAGS === 'object') ? SF_I18N_FRAGS : {};
   var FRAG_KEYS = Object.keys(FRAGS).sort(function (a, b) { return b.length - a.length; });
 
   // 这些标签里的文字是代码/示例，不能译。
@@ -115,6 +128,7 @@
        例如「…；支持 <code>*</code> 与 <code>?</code> 通配符）」里的「与」。
        它们只走词典精确匹配（resolve 内部仍要求 length>=2 才做片段拼接），
        所以放开长度限制不会误伤别的单字。 */
+    stats.nodes++;
     var en = lookup(t);
     if (!en || en === t) return;
     /* ★ 2026-11-30：英文之间补空格。中文在行内标签前不加空格（「…只记到<b>桶级</b>」），
@@ -130,9 +144,34 @@
     if (node.nodeValue !== lead + en + tail) node.nodeValue = lead + en + tail;
   }
 
-  function walkText(root) {
+  /* ---------- 5.35（D-4）：按分区懒加载文案 ----------
+   * 设置页所有 <section class="sec"> 一直留在 DOM 里（靠 .active 切显示），
+   *   原来首屏 applyAll() 会把 6 个分区的 799 条文案全查一遍，而用户一次只看得见一块。
+   * 现在只在「常驻区（侧栏 / 页头 / 页脚 / toast / 弹窗）」+「当前 active 分区」上查表：
+   *   · 判据是「祖先是 .sec 且没有 active」—— 不列举常驻容器，以后增删容器也不会漏；
+   *   · 切到别的分区时由 options.js 调 localizeSection(id) 补翻，每个分区只翻一次；
+   *   · MutationObserver 不受影响：它只翻新增/变更的节点，不动存量文案。
+   * 语言切换仍然是整页 reload，所以不需要「反翻译」。
+   */
+  var doneSections = {};
+  var stats = { nodes: 0 };          // 进入查表的候选文本/属性数（供测试度量首屏开销）
+
+  function dormantSectionOf(node) {
+    var p = node && (node.nodeType === 1 ? node : node.parentNode);
+    while (p && p !== document.body && p !== document.documentElement) {
+      if (p.classList && p.classList.contains('sec') && !p.classList.contains('active')) return p;
+      p = p.parentNode;
+    }
+    return null;
+  }
+
+  function walkText(root, forceRoot) {
     if (!root) return;
-    if (root.nodeType === 3) { swapNode(root); return; }
+    if (root.nodeType === 3) {
+      if (!forceRoot && dormantSectionOf(root)) return;
+      swapNode(root);
+      return;
+    }
     if (root.nodeType !== 1) return;
     if (SKIP_TAGS[root.tagName]) return;
     if (root.hasAttribute && root.hasAttribute('data-i18n-skip')) return;
@@ -144,14 +183,18 @@
         if (p.closest && p.closest('[data-i18n-skip]')) return NodeFilter.FILTER_REJECT;
         var v = n.nodeValue || '';
         // ★ 2026-11-30：孤立的全角括号/冒号也要进来（它们不在汉字区，swapNode 里有专门处理）
-        return (hasCN.test(v) || /^\s*[（）:：]\s*$/.test(v)) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+        if (!(hasCN.test(v) || /^\s*[（）:：]\s*$/.test(v))) return NodeFilter.FILTER_REJECT;
+        // 5.35：尚未显示过的分区先不翻，切过去时再补（applyAll 的 scope 就是这里）
+        var dorm = dormantSectionOf(n);
+        if (dorm && dorm !== forceRoot) return NodeFilter.FILTER_REJECT;
+        return NodeFilter.FILTER_ACCEPT;
       }
     });
     var n;
     while ((n = walker.nextNode())) swapNode(n);
   }
 
-  function walkAttrs(root) {
+  function walkAttrs(root, forceRoot) {
     if (!root || root.nodeType !== 1) return;
     var list = [];
     if (root.matches && root.matches('[title],[placeholder],[aria-label],[alt],[data-title],[data-desc]')) list.push(root);
@@ -162,10 +205,13 @@
     for (var j = 0; j < list.length; j++) {
       var el = list[j];
       if (el.closest && el.closest('[data-i18n-skip]')) continue;
+      var dormEl = dormantSectionOf(el);
+      if (dormEl && dormEl !== forceRoot) continue;
       for (var k = 0; k < ATTRS.length; k++) {
         var a = ATTRS[k];
         var v = el.getAttribute && el.getAttribute(a);
         if (!v || !hasCN.test(v)) continue;
+        stats.nodes++;
         var en = lookup(norm(v));
         /* ★ 2026-11-30（无头审计）：权重输入框的 aria-label 是「域名仿冒官方品牌 权重」这种
            「维度名 + 空格 + 权重」现拼串，整串查不到、片段表也拼不出（维度名本身是一个整串键）。
@@ -182,6 +228,9 @@
   function applyAll() {
     walkText(document.body);
     walkAttrs(document.body);
+    // 首屏的 active 分区已经翻过，记下来 —— 切走再切回不必重扫
+    var acts = document.querySelectorAll('.sec.active');
+    for (var i = 0; i < acts.length; i++) if (acts[i].id) doneSections[acts[i].id] = 1;
     if (document.title) {
       var t = lookup(norm(document.title));
       if (t) document.title = t;
@@ -259,7 +308,7 @@
   }
 
   function syncArea() {
-    try { return (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.sync) || null; } catch (e) { return null; }
+    try { return (PF.storage && PF.storage.sync) || null; } catch (e) { return null; }
   }
 
   function readLang(cb) {
@@ -268,13 +317,16 @@
     try {
       area.get(LANG_KEY, function (r) {
         var v = r && r[LANG_KEY];
-        cb(v === 'en' ? 'en' : DEFAULT_LANG);
+        // 旧值 zh/en 在这里就归一（后台负责写回存储，本页只读不写）
+        cb(normalizeLang(v));
       });
     } catch (e) { cb(DEFAULT_LANG); }
   }
 
   function switchTo(next) {
-    if (next !== 'en' && next !== 'zh') return;
+    // 只接受「认得的语言」：规范代号或历史代号；垃圾值直接忽略
+    if (next !== LANG_ZH && next !== LANG_EN && !isLegacyLang(next)) return;
+    next = normalizeLang(next);
     if (next === lang) { setPressed(lang); return; }
     var area = syncArea();
     if (!area) {
@@ -312,15 +364,21 @@
   }
 
   // ---------- 切换后的提示弹窗 ----------
+  /* 5.29：文案表的键就是语言代号（zh_CN / en_US），与 storage 里的值同形，
+     于是 `MODAL_TEXT[lang]` 可以直接查 —— 不再需要「拿 zh/en 当键、再单独判英文」两套。 */
   var MODAL_TEXT = {
-    zh: {
+    zh_CN: {
       title: '语言已切换',
-      body: '请刷新已打开的旧页面，以在旧页面上切换语言。',
+      // ★ 2026-12-01：旧文案是按「切语言只在设置页生效」写的，现已过时——
+      //   内容脚本收到语言变化后会**自动**清掉旧 UI 并按新语言重跑分析。原文保留在此备查：
+      //   body: '请刷新已打开的旧页面，以在旧页面上切换语言。',
+      body: '已打开的页面会自动换成新语言（页面内的拦截提示会重新生成，约需一两秒）。若仍看到旧文案，刷新该页面即可。',
       ok: '知道了'
     },
-    en: {
+    en_US: {
       title: 'Language switched',
-      body: 'Please refresh any pages you already have open so they switch to the new language.',
+      // 旧文案（同上，已过时）：body: 'Please refresh any pages you already have open so they switch to the new language.',
+      body: 'Pages you already have open switch automatically (in-page warnings are regenerated, which takes a second or two). If you still see old wording, refresh that page.',
       ok: 'Got it'
     },
     fail: {
@@ -334,9 +392,9 @@
   };
 
   function showSwitchModal(which) {
-    var t = MODAL_TEXT[which] || MODAL_TEXT.zh;
+    var t = MODAL_TEXT[which] || MODAL_TEXT[DEFAULT_LANG];
     // fail 分支要和界面当前语言一致：lang 已是 en 就取 *_en 文案
-    if (which === 'fail' && lang === 'en') {
+    if (which === 'fail' && isEnglish(lang)) {
       t = { title: t.title_en, body: t.body_en, ok: t.ok_en };
     }
     var old = document.getElementById('sfLangModal');
@@ -396,18 +454,30 @@
   var API = {
     get lang() { return lang; },
     // 供 JS 拼装文案时使用：SFI18N.t('中文原文')，未收录则原样返回
-    t: function (s) { return lang === 'en' ? (lookup(norm(String(s || ''))) || s) : s; },
-    refresh: function () { if (lang === 'en') applyAll(); },
+    t: function (s) { return isEnglish(lang) ? (lookup(norm(String(s || ''))) || s) : s; },
+    refresh: function () { if (isEnglish(lang)) applyAll(); },
+    /* 切到某个分区时补翻它（options.js 的 activateSection 调）。
+       doneSections 只省时间：重复翻同一段是幂等的（英文里没有汉字，swapNode 直接 return）。 */
+    localizeSection: function (id) {
+      if (!isEnglish(lang)) return;
+      var sec = id ? document.getElementById(id) : null;
+      if (!sec || doneSections[sec.id]) return;
+      doneSections[sec.id] = 1;
+      walkText(sec, sec);
+      walkAttrs(sec, sec);
+    },
+    // 只读度量：{ nodes } —— 进入查表的候选数。用来验证「首屏只翻一块」而不是整页
+    stats: stats,
     setLang: switchTo
   };
-  window.SFI18N = API;
+  // 5.16：原来是 window.SFI18N = API（全局挂载，R-7）。改为返回给模块作用域。
 
   function boot() {
     bindSwitch();
     // ① 先用同步镜像定语言：同一帧里随后执行的 options.js 才能按正确语言拼文案
     var cached = null;
     try { cached = localStorage.getItem(MIRROR_KEY); } catch (e) {}
-    if (cached === 'en' || cached === 'zh') applyLang(cached, false);
+    if (cached) applyLang(normalizeLang(cached), false);
     // ② 再用扩展存储确认（首次安装没有镜像，只能等这里）
     readLang(function (v) {
       applyLang(v, true);
@@ -419,9 +489,10 @@
     lang = v;
     try { localStorage.setItem(MIRROR_KEY, lang); } catch (e) {}
     document.documentElement.setAttribute('data-sf-lang', lang);
-    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    // html[lang] 用 BCP-47 的短写法（en / zh-CN），与存储里的代号是两回事
+    document.documentElement.lang = isEnglish(lang) ? 'en' : 'zh-CN';
     setPressed(lang);
-    if (lang === 'en') {
+    if (isEnglish(lang)) {
       applyAll();
       startObserver();
     }
@@ -436,4 +507,8 @@
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
+
+  return API;
 })();
+
+export { SFI18N };

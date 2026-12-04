@@ -3,7 +3,7 @@
 <head data-page-node-id="81KAsaFcaYcxcl9eKMQGIa">
   <meta charset="UTF-8" data-page-node-id="TiKiToe2DkSXA5DyeAZSTZ">
   <meta name="viewport" content="width=device-width, initial-scale=1" data-page-node-id="0hKgigSsRCGrCphUQ76StR">
-  <link rel="stylesheet" href="options.css?v=20261130" data-page-node-id="C1F3se8wxmxXSheCQDAPm4">
+  <link rel="stylesheet" href="options.css?v=20261204f" data-page-node-id="C1F3se8wxmxXSheCQDAPm4">
   <title>SilverFoxBlocker · 设置</title>
 </head>
 <body data-page-node-id="D29IL5pFGf6790hGXFxGlf">
@@ -68,8 +68,8 @@
            并强制刷新本页——不原地重译，避免整页出现「一半中文一半英文」的过渡态。
            刷新完成后由 i18n.js 用新语言弹一次提示，提醒用户刷新其它已打开的旧页面。 -->
       <div class="lang-switch" id="langSwitch" role="group" aria-label="界面语言 / Interface language">
-        <button type="button" class="mode-btn lang-btn" data-lang="zh" aria-pressed="true">中文版本</button>
-        <button type="button" class="mode-btn lang-btn" data-lang="en" aria-pressed="false">English Version</button>
+        <button type="button" class="mode-btn lang-btn" data-lang="zh_CN" aria-pressed="true">中文版本</button>
+        <button type="button" class="mode-btn lang-btn" data-lang="en_US" aria-pressed="false">English Version</button>
       </div>
 
       <!-- ★ 2026-11-23：个性化 · 明暗模式（四个文字按钮；黑暗为默认，明亮/跟随系统/反转系统见 theme-mode.js） -->
@@ -707,41 +707,21 @@
           <div class="about-row" data-page-node-id="U0zHRj4LTnMVwLi7ei0EXy"><span class="ak" data-page-node-id="0kky9oFxafxFZRYE4OfiAD">扩展名称</span><span class="av" data-page-node-id="2yWPjVfCdGaU8sGvqHnei0">SilverFoxBlocker</span></div>
           <!-- 版本行：「检查更新」按钮与版本号同排。
                点击后向 github.com/…/releases/latest 查询最新 tag，与本地版本逐字节比对；
-               直连不通时依次退到 Gitee 镜像（第三方反代已于 2026-11-29 停用，见 options.js 注释）。 -->
-          <div class="about-row" data-page-node-id="QkzAZvzqJGj0eGl6AoVXqU"><span class="ak" data-page-node-id="UeB2xusyUyvtBfiXJCLmhu">版本</span><span class="av av-btns" data-page-node-id="SF_UC_VER_WRAP"><span id="verAbout" data-page-node-id="2kA1YSeEgJK0FWVhFo3UDU">v1.0.0</span>            <!--
-            ★ 2026-11-30（Firefox 线禁用）：Firefox 扩展必须签名安装，更新只由 AMO 推送，扩展内「检查更新」无实际意义。
-            原实现如下，整段注释保留（未删除），恢复时去掉本注释块的首尾标记即可。
-<button class="btn-mini" id="checkUpdateBtn" type="button" title="向 GitHub Releases 查询最新版本号：优先直连 GitHub，超时自动改查 Gitee 镜像" data-page-node-id="SF_UC_CHECK_BTN">检查更新</button><span class="about-note update-hint" id="checkUpdateHint" data-page-node-id="SF_UC_CHECK_HINT">作者会不定期发布更新，建议每天检查一次</span>
-            --><span class="about-note update-tip" id="checkUpdateTip" hidden data-page-node-id="SF_UC_CHECK_TIP"></span><span class="about-note auto-update-tip" id="autoUpdateTip" hidden data-page-node-id="SF_AUTO_VER_TIP"></span></span><!-- 2026-11-28：自动检查更新开关（默认开）。旧版这一行只有「检查更新」按钮，没有任何自动行为 -->
-          <span class="about-toggle-stack" data-page-node-id="SF_UPD_TOGGLE_STACK" hidden><!-- 2026-11-30：容器内两枚开关已在下方分别注释，容器整体 hidden 兜底 -->            <!--
-            ★ 2026-11-30（Firefox 线禁用）：「自动检查更新」开关随更新检查功能一并停用。
-            原实现如下，整段注释保留（未删除），恢复时去掉本注释块的首尾标记即可。
-<label class="about-toggle" title="开启后扩展在后台每 6 小时查一次新版本，发现新版本会在工具栏图标上标「新」；关闭后只能用左侧「检查更新」手动查" data-page-node-id="SF_AUTO_VER_TOGGLE"><span class="about-toggle-txt" data-page-node-id="SF_AUTO_VER_TXT">自动检查更新</span><span class="switch" data-page-node-id="SF_AUTO_VER_SWITCH"><input type="checkbox" id="autoCheckUpdate" data-page-node-id="SF_AUTO_VER_INPUT"><span class="slider" data-page-node-id="SF_AUTO_VER_SLIDER"></span></span></label>
-            --><!-- 2026-11-29：系统通知开关（默认关）。与「自动检查更新」是两件事： -->
-          <!-- 上面那枚决定「查不查」，这一枚决定「查到之后要不要在 Windows 右下角弹一下」。 -->
-          <!-- 手动点左侧「检查更新」也算「检查到更新」—— 同样受这枚开关控制，同一版本只弹一次。 -->
-                      <!--
-            ★ 2026-11-30（Firefox 线禁用）：「检查到更新时发送系统通知」开关随更新检查功能一并停用。
-            原实现如下，整段注释保留（未删除），恢复时去掉本注释块的首尾标记即可。
-<label class="about-toggle" title="开启后，只要查到比当前更新的版本（不管是后台自动检查还是手动点「检查更新」），就在系统右下角弹一条通知；同一版本只提醒一次。默认关闭" data-page-node-id="SF_NOTIFY_TOGGLE"><span class="about-toggle-txt" data-page-node-id="SF_NOTIFY_TXT">检查到更新时发送系统通知</span><span class="switch" data-page-node-id="SF_NOTIFY_SWITCH"><input type="checkbox" id="notifyOnUpdate" data-page-node-id="SF_NOTIFY_INPUT"><span class="slider" data-page-node-id="SF_NOTIFY_SLIDER"></span></span></label>
-            --></span></div>
-          <!-- 扩展商店行（2026-11-29：由 Microsoft Edge Add-ons 改为 Firefox Add-ons / AMO）：
-               AMO 上架版经过 Mozilla 审核，用户不需要「临时加载」或开发者模式即可一键安装，
-               并由商店自动推送更新；但其版本号必然落后于 GitHub Releases / 蓝奏云里的最新版
-               （AMO 审核有滞后），与扩展内「检查更新」是两条独立通道，故并列给出。 -->
-          <div class="about-row" data-page-node-id="SF_STORE_ROW"><span class="ak" data-page-node-id="SF_STORE_AK">扩展商店</span><span class="av av-btns"><a class="btn-mini" id="amoStoreLink" href="https://addons.mozilla.org/zh-CN/firefox/addon/silverfoxblocker/" target="_blank" rel="noreferrer" title="在 Firefox Add-ons（AMO）中打开 SilverFoxBlocker 的详情页" data-page-node-id="SF_STORE_LINK">前往 Firefox Add-ons 扩展商店</a>            <!--
-            ★ 2026-11-30（Firefox 线禁用）：这段文案以「检查更新」为参照，功能停用后不再成立；商店入口本身保留。
-            原实现如下，整段注释保留（未删除），恢复时去掉本注释块的首尾标记即可。
-<span class="about-note" data-page-node-id="SF_STORE_NOTE">商店发布的是经过 Mozilla 审核的稳定版，可在 Firefox 里一键安装、并由 AMO 自动推送更新；其版本号必然落后于「检查更新」得到的最新版（来自 GitHub / 蓝奏云发布），请自行选择需要使用的版本</span>
-            --></span></div>
+               直连不通时依次退到 api.github.com 与 gh-proxy.com 反代（与「前往 GitHub 查看更新」同一套通道）。 -->
+          <div class="about-row" data-page-node-id="QkzAZvzqJGj0eGl6AoVXqU"><span class="ak" data-page-node-id="UeB2xusyUyvtBfiXJCLmhu">版本</span><span class="av av-btns" data-page-node-id="SF_UC_VER_WRAP"><span class="upd-head" data-page-node-id="SF_UC_HEAD"><span id="verAbout" data-page-node-id="2kA1YSeEgJK0FWVhFo3UDU">v1.0.0</span></span><!-- 2026-12-04（FF 线）停用：「检查环境」按钮与整条 GitHub 通道（按钮 + 自动检查/通知两枚开关）。
+     原因：Firefox 没有 Chromium 那种「开发人员模式」——临时载入的扩展重启即失效，日常使用只能经 AMO 签名安装、
+     由浏览器自动更新；因此「装法判断」「从 GitHub 另找新版」「本地版压缩包」在本线都没有意义。旧节点按惯例注释保留。
+     <button class="btn-mini" id="checkEnvBtn" type="button" title="检查当前浏览器与更新通道：用 User-Agent 判断浏览器；Firefox 不向扩展透露「商店安装还是开发人员模式」，所以这里只说明两条通道各自由谁负责" data-page-node-id="SF_ENV_CHECK_BTN">检查环境</button><span class="about-note env-tip" id="checkEnvTip" hidden data-page-node-id="SF_ENV_CHECK_TIP"></span></span><span class="upd-line" data-page-node-id="SF_UC_LINE_GH"><button class="btn-mini" id="checkUpdateBtn" type="button" title="向 GitHub Releases 查询最新版本号：优先直连 GitHub，超时改用公共代理，仍超时则查 Gitee 镜像" data-page-node-id="SF_UC_CHECK_BTN">从 GitHub 检查更新</button><span class="upd-toggles" data-page-node-id="SF_UPD_TG_GH"><label class="about-toggle" title="开启后扩展在后台每 6 小时向这条通道查一次新版本；关闭后只能用左侧按钮手动查。默认开启"><span class="about-toggle-txt">自动检查更新</span><span class="switch"><input type="checkbox" id="autoCheckGithub" data-page-node-id="SF_AUTO_GH_INPUT"><span class="slider"></span></span></label><label class="about-toggle" title="开启后，这条通道查到比当前更新的版本就在系统右下角弹一条通知；同一版本只提醒一次。默认关闭"><span class="about-toggle-txt">检查到更新时发送系统通知</span><span class="switch"><input type="checkbox" id="notifyGithub" data-page-node-id="SF_NOTIFY_GH_INPUT"><span class="slider"></span></span></label></span><span class="about-note update-tip" id="checkUpdateTip" hidden data-page-node-id="SF_UC_CHECK_TIP"></span></span> --><span class="upd-line" data-page-node-id="SF_UC_LINE_FF"><button class="btn-mini" id="checkUpdateFirefoxBtn" type="button" title="向 addons.mozilla.org 查询本扩展在 Firefox Add-ons 上的当前版本号（公开只读接口，不经过任何第三方）：AMO 安装的版本由浏览器自动更新" data-page-node-id="SF_UC_CHECK_FF">从 Firefox Add-ons 检查更新</button><span class="upd-toggles" data-page-node-id="SF_UPD_TG_FF"><label class="about-toggle" title="开启后扩展在后台每 6 小时向这条通道查一次新版本；关闭后只能用左侧按钮手动查。默认开启"><span class="about-toggle-txt">自动检查更新</span><span class="switch"><input type="checkbox" id="autoCheckFirefox" data-page-node-id="SF_AUTO_FF_INPUT"><span class="slider"></span></span></label><label class="about-toggle" title="开启后，这条通道查到比当前更新的版本就在系统右下角弹一条通知；同一版本只提醒一次。默认关闭"><span class="about-toggle-txt">检查到更新时发送系统通知</span><span class="switch"><input type="checkbox" id="notifyFirefox" data-page-node-id="SF_NOTIFY_FF_INPUT"><span class="slider"></span></span></label></span><span class="about-note update-tip" id="checkUpdateFirefoxTip" hidden data-page-node-id="SF_UC_FF_TIP"></span></span><span class="about-note auto-update-tip" id="autoUpdateTip" hidden data-page-node-id="SF_AUTO_VER_TIP"></span></span><!-- 2026-12-04（FF 线）：两条通道各占一行，每行右侧一组开关（自动检查更新 / 检查到更新时发送系统通知）；四枚开关默认全关，打开哪一条就只查哪一条（两条都是公开接口，取最高版本） --></div>
+          <!-- 扩展商店行（2026-11-26）：商店版是微软审核过的稳定版，但版本号必然落后于
+               GitHub Releases / 蓝奏云里的最新版（商店审核有滞后），所以两条通道并列给出。 -->
+          <div class="about-row" data-page-node-id="SF_EDGE_STORE_ROW"><span class="ak" data-page-node-id="SF_EDGE_STORE_AK">扩展商店</span><span class="av av-btns" data-page-node-id="SF_EDGE_STORE_WRAP"><span class="store-line" data-page-node-id="SF_STORE_LINE_AMO"><a class="btn-mini" id="amoStoreLink" href="https://addons.mozilla.org/zh-CN/firefox/addon/silverfoxblocker/" target="_blank" rel="noreferrer" title="在 Firefox Add-ons（AMO）中打开 SilverFoxBlocker 的详情页" data-page-node-id="SF_AMO_STORE_LINK">前往 Firefox Add-ons 扩展商店</a><span class="about-note" data-page-node-id="SF_AMO_STORE_NOTE">商店发布的是经过 Mozilla 审核的稳定版，可在 Firefox 里一键安装，并由 AMO 自动推送更新。</span></span></span></div>
           <div class="about-row" data-page-node-id="fk21QpHx5xnayIpYBJ9Pik"><span class="ak" data-page-node-id="JbbL5e2HWqX5LYCJ8QWO1G">隐私政策</span><span class="av" data-page-node-id="ewLZB8QUme2ckphjySGFDn"><a href="https://github.com/bbjj12345/SilverFoxBlockerforFireFox/blob/main/PRIVACY.md" target="_blank" rel="noreferrer" data-page-node-id="2JDU7smH0eGm2Bl4mg9DuW">github.com/bbjj12345/SilverFoxBlockerforFireFox/blob/main/PRIVACY.md</a><span class="mirror-line" data-page-node-id="SF_PRIVACY_GITEE_LINE"><a href="https://gitee.com/bbjj12345/SilverFoxBlockerforFireFox/blob/main/PRIVACY.md" target="_blank" rel="noreferrer" title="Gitee 镜像：内容与 GitHub 上的 PRIVACY.md 相同，只是域名不同" data-page-node-id="SF_PRIVACY_GITEE">gitee.com/bbjj12345/SilverFoxBlockerforFireFox/blob/main/PRIVACY.md</a></span></span></div>
           <div class="about-row" data-page-node-id="ZlA8G7QHjra4Ijrc81pZPq"><span class="ak" data-page-node-id="tM4qhnfyTX2IAV1dUYCjEp">项目仓库</span><span class="av" data-page-node-id="MlOWp3serjw4b3xhPnYT6c"><a href="https://github.com/bbjj12345/SilverFoxBlockerforFireFox" target="_blank" rel="noreferrer" data-page-node-id="9PdYDUpYdaZAR3gH1hmKTg">github.com/bbjj12345/SilverFoxBlockerforFireFox</a><span class="mirror-line" data-page-node-id="SF_REPO_GITEE_LINE"><a href="https://gitee.com/bbjj12345/SilverFoxBlockerforFireFox" target="_blank" rel="noreferrer" title="Gitee 镜像：内容与 GitHub 仓库同步，只是域名不同（国内直连更快）" data-page-node-id="SF_REPO_GITEE">gitee.com/bbjj12345/SilverFoxBlockerforFireFox</a></span></span></div>
-                      <!--
-            ★ 2026-11-30（Firefox 线禁用）：「版本更新」整行（GitHub / Gitee / 蓝奏云三个入口）已停用。
-            原实现如下，整段注释保留（未删除），恢复时去掉本注释块的首尾标记即可。
-<div class="about-row" data-page-node-id="SF_UC_ROW_VER"><span class="ak" data-page-node-id="SF_UC_AK_VER">版本更新</span><span class="av av-btns"><a class="btn-mini" id="manualCheckUpdate" href="https://github.com/bbjj12345/SilverFoxBlockerforFireFox/releases/latest" target="_blank" rel="noreferrer" title="直连 github.com 不通时会自动改用公共镜像；镜像也不通时改用右侧「前往 Gitee 查看更新」" data-page-node-id="SF_UC_GH">前往 GitHub 查看更新</a><a class="btn-mini" id="giteeUpdate" href="https://gitee.com/bbjj12345/SilverFoxBlockerforFireFox/releases/latest" target="_blank" rel="noreferrer" title="Gitee 镜像（国内直连，内容与 GitHub Release 同步）；GitHub 打不开时用这个" data-page-node-id="SF_UC_GITEE">前往 Gitee 查看更新</a><a class="btn-mini" id="lanzouUpdate" href="https://wwavz.lanzout.com/b01giikddg" target="_blank" rel="noreferrer" title="蓝奏云提取码：fzy7 —— 点击后自动复制到剪贴板，再在新标签页按提示粘贴" data-page-node-id="SF_UC_LZ">前往蓝奏云查看更新</a><span class="about-note" id="lanzouPwdTip" data-page-node-id="SF_UC_LZ_TIP">蓝奏云提取码：fzy7（点击按钮自动复制到剪贴板）</span><span class="about-note gh-channel-tip" id="ghChannelTip" hidden data-page-node-id="SF_GH_CHANNEL_TIP"></span></span></div>
-            -->
-          <div class="about-row" data-page-node-id="SF_UC_ROW_CLOUD"><span class="ak" data-page-node-id="SF_UC_AK_CLOUD">云端名单更新</span><span class="av av-btns"><button class="btn-mini" id="cloudPullList" type="button" title="优先 GitHub：云端接口（Worker 内部 GitHub→Gitee）→ GitHub 直连 → Gitee 镜像，逐级重试" data-page-node-id="SF_CLOUD_LST">从云端更新名单</button><span class="about-note" data-page-node-id="SF_CLOUD_TIP">云端名单可作为拦截危险网站的重要补充依据，建议每天更新一次；白名单里的「官网映射」（correct_sites）也会一并同步，供拦截浮层的「访问正确的页面」按钮使用</span></span><!-- 2026-11-28：自动更新开关（默认开）。开启后后台每天自动同步一次，不再依赖手动点按钮 -->
+<!-- 2026-12-04（FF 线）停用：「本地版」整行（GitHub / Gitee / 蓝奏云三个下载入口与提取码提示）。
+     Firefox 没有开发人员模式，用户装的就是 AMO 签名版，更新由浏览器负责；给出压缩包只会误导手动替换。
+               <div class="about-row" data-page-node-id="SF_UC_ROW_VER"><span class="ak" data-page-node-id="SF_UC_AK_VER">本地版</span><span class="av av-btns"><a class="btn-mini" id="manualCheckUpdate" href="https://github.com/bbjj12345/SilverFoxBlockerforFireFox/releases/latest" target="_blank" rel="noreferrer" title="直连 github.com 不通时会自动改用公共镜像；镜像也不通时，经代理查询最新版本号；仍不行可改用右侧「前往 Gitee 查看更新」" data-page-node-id="SF_UC_GH">前往 GitHub 查看更新</a><a class="btn-mini" id="giteeUpdate" href="https://gitee.com/bbjj12345/SilverFoxBlockerforFireFox/releases/latest" target="_blank" rel="noreferrer" title="Gitee 镜像（国内直连，内容与 GitHub Release 同步）；GitHub 打不开时用这个" data-page-node-id="SF_UC_GITEE">前往 Gitee 查看更新</a><a class="btn-mini" id="lanzouUpdate" href="https://wwavz.lanzout.com/b01gigjayb" target="_blank" rel="noreferrer" title="蓝奏云提取码：2hxh —— 点击后自动复制到剪贴板，再在新标签页按提示粘贴" data-page-node-id="SF_UC_LZ">前往蓝奏云查看更新</a><span class="about-note" id="lanzouPwdTip" data-page-node-id="SF_UC_LZ_TIP">蓝奏云提取码：2hxh（点击按钮自动复制到剪贴板）</span><span class="about-note channel-note" id="localChannelNote" data-page-node-id="SF_LOCAL_NOTE">对于使用「开发人员模式」加载本扩展的用户，请下载最新版本的压缩包，解压缩后手动替换全量文件。</span><span class="about-note gh-channel-tip" id="ghChannelTip" hidden data-page-node-id="SF_GH_CHANNEL_TIP"></span></span></div> -->
+          <div class="about-row" data-page-node-id="SF_UC_ROW_STORE"><span class="ak" data-page-node-id="SF_UC_AK_STORE">商店版</span><span class="av"><span class="about-note channel-note" id="storeChannelNote" data-page-node-id="SF_STORE_NOTE">对于通过扩展商店安装本扩展的用户，Firefox 会定期向 AMO 检查并下载最新版，无需进行额外操作。如果 AMO 发布了新版本、但本地用的还是旧版本，请耐心等待；也可以删除当前扩展，重新从商店安装最新版本。</span></span></div>
+          <div class="about-row" data-page-node-id="SF_UC_ROW_CLOUD"><span class="ak" data-page-node-id="SF_UC_AK_CLOUD">云端名单更新</span><span class="av av-btns"><button class="btn-mini" id="cloudPullList" type="button" title="优先 GitHub：云端接口（Worker 内部 GitHub→Gitee）→ GitHub 直连 → 公共代理（gh-proxy / ghfast / ghproxy.net 等）→ Gitee 镜像，逐级重试" data-page-node-id="SF_CLOUD_LST">从云端更新名单</button><span class="about-note" data-page-node-id="SF_CLOUD_TIP">云端名单可作为拦截危险网站的重要补充依据，建议每天更新一次；白名单里的「官网映射」（correct_sites）也会一并同步，供拦截浮层的「访问正确的页面」按钮使用</span></span><!-- 2026-11-28：自动更新开关（默认开）。开启后后台每天自动同步一次，不再依赖手动点按钮 -->
           <label class="about-toggle" title="开启后扩展在后台每天自动从云端同步一次黑白名单（走云端接口，失败自动跳过并在下个周期重试）；关闭后只能点左侧「从云端更新名单」手动同步" data-page-node-id="SF_AUTO_CLOUD_TOGGLE"><span class="about-toggle-txt" data-page-node-id="SF_AUTO_CLOUD_TXT">自动更新</span><span class="switch" data-page-node-id="SF_AUTO_CLOUD_SWITCH"><input type="checkbox" id="autoCloudUpdate" data-page-node-id="SF_AUTO_CLOUD_INPUT"><span class="slider" data-page-node-id="SF_AUTO_CLOUD_SLIDER"></span></span></label></div>
           <!-- 云端名单同步状态：由 ui/options.js 的 refreshCloudListStatus() 回填，
                展示「黑白各多少条 / 上次同步时间」，避免同步完看不出是否真的生效。 -->
@@ -751,7 +731,7 @@
                以前只在控制台 console.warn 里出现，等于对用户静默；这里把原文 + 原因直接列出来，
                让用户/作者能照着自己改名单。默认隐藏，无丢弃时不占位。 -->
           <div class="about-row" id="cloudDropRow" data-page-node-id="SF_CLOUD_DROP_ROW" style="display:none"><span class="ak">未生效条目</span><span class="av" id="cloudDropDetail" data-page-node-id="SF_CLOUD_DROP" style="font-weight:400;opacity:.75;word-break:break-all"></span></div>
-          <div class="about-row" data-page-node-id="SF_CLOUD_WILD_ROW"><span class="ak">通配支持</span><span class="av" style="font-weight:400;opacity:.75"><b>云端黑名单、云端白名单</b>，以及「规则与名单」里的<b>三份自定义名单（白名单 / 黑名单 / 例外）</b>都支持通配符 <code>*</code> 与 <code>?</code>（如 <code>*web.cdn-deepseek.com</code>）。写法：<code>*</code> 匹配同一级域名内的任意字符（<code>*web.cdn-deepseek.com</code> 可命中 729web/893web），<code>*.foo.com</code> 等价于 <code>foo.com</code>；不支持跨级通配。<b>顶级域通配</b>目前只对<b>云端黑名单</b>开放（<code>*-deepseek-*.*</code> 这类），并要求「除 TLD 外至少保留 4 个字面字符」，<code>*.*</code> / <code>*a*.*</code> / <code>foo.*</code> 仍会被丢弃；TLD 位的 <code>*</code> 同时覆盖多级后缀（<code>com.cn</code> / <code>co.uk</code>），所以 <code>*.*deepseek-*.*</code> 能拦 <code>app.vip-deepseek-offical.com.cn</code>；云端白名单、云端例外、内置名单、三份自定义名单维持禁止。<br>另支持<b>路径条目</b>（云端黑白名单都可用）：写 <code>wwavz.lanzout.com/b01giikddg</code> 表示只对该链接及其子路径生效（前缀须落在 <code>/</code> 边界，<code>/b01giikddg2</code> 不命中），只比对 pathname、忽略 <code>?</code> 与 <code>#</code>；<b>路径条目也不限条数</b>。<br><b>官网映射</b>（<code>correct_sites</code>，只服务「访问正确的页面」按钮）不支持通配：官网必须是一个确定的主机名，写 <code>*</code> 或 <code>?</code> 会被丢弃。<br><b>三层例外</b>（2026-11-23）：云端例外 &gt; 云端黑名单 &gt; 扩展内置例外 &gt; 扩展内置黑名单 &gt; 自定义例外 &gt; 自定义黑名单 &gt; 三档白名单。例外同样支持精确 / 后缀 / 通配 / 路径（云端例外），但<b>不能通配顶级域</b>——它是放行侧，一条写宽的例外等于给半个互联网免检。<br>2026-11-18 起，一条映射可以写<b>多个站点</b>（<code>sites</code> 数组，单条最多 8 个），也支持<b>链接级页面</b>（带路径的地址，如 GitHub Releases）与每个站点的自定义文案：拦截后统一先进说明页，由说明页把这些入口逐条列出。</span></div>
+          <div class="about-row" data-page-node-id="SF_CLOUD_WILD_ROW"><span class="ak">通配支持</span><span class="av" style="font-weight:400;opacity:.75"><b>云端黑名单、云端白名单</b>，以及「规则与名单」里的<b>三份自定义名单（白名单 / 黑名单 / 例外）</b>都支持通配符 <code>*</code> 与 <code>?</code>（如 <code>*web.cdn-deepseek.com</code>）。写法：<code>*</code> 匹配同一级域名内的任意字符（<code>*web.cdn-deepseek.com</code> 可命中 729web/893web），<code>*.foo.com</code> 等价于 <code>foo.com</code>；不支持跨级通配。<b>顶级域通配</b>目前只对<b>云端黑名单</b>开放（<code>*-deepseek-*.*</code> 这类），并要求「除 TLD 外至少保留 4 个字面字符」，<code>*.*</code> / <code>*a*.*</code> / <code>foo.*</code> 仍会被丢弃；TLD 位的 <code>*</code> 同时覆盖多级后缀（<code>com.cn</code> / <code>co.uk</code>），所以 <code>*.*deepseek-*.*</code> 能拦 <code>app.vip-deepseek-offical.com.cn</code>；云端白名单、云端例外、内置名单、三份自定义名单维持禁止。<br>另支持<b>路径条目</b>（云端黑白名单都可用）：写 <code>wwavz.lanzout.com/b01gigjayb</code> 表示只对该链接及其子路径生效（前缀须落在 <code>/</code> 边界，<code>/b01gigjayb2</code> 不命中），只比对 pathname、忽略 <code>?</code> 与 <code>#</code>；<b>路径条目也不限条数</b>。<br><b>官网映射</b>（<code>correct_sites</code>，只服务「访问正确的页面」按钮）不支持通配：官网必须是一个确定的主机名，写 <code>*</code> 或 <code>?</code> 会被丢弃。<br><b>三层例外</b>（2026-11-23）：云端例外 &gt; 云端黑名单 &gt; 扩展内置例外 &gt; 扩展内置黑名单 &gt; 自定义例外 &gt; 自定义黑名单 &gt; 三档白名单。例外同样支持精确 / 后缀 / 通配 / 路径（云端例外），但<b>不能通配顶级域</b>——它是放行侧，一条写宽的例外等于给半个互联网免检。<br>2026-11-18 起，一条映射可以写<b>多个站点</b>（<code>sites</code> 数组，单条最多 8 个），也支持<b>链接级页面</b>（带路径的地址，如 GitHub Releases）与每个站点的自定义文案：拦截后统一先进说明页，由说明页把这些入口逐条列出。</span></div>
         </div>
 
         <!-- 反馈与建议：两个通道 —— 打开预填的 GitHub Issues 新建页，或经自建 Worker 代发邮件到作者邮箱。
@@ -877,7 +857,7 @@
        autoUpdateTip（「后台自动检查（时间）发现新版本…」），两套说法、都没有下载入口，
        用户还得自己找到「版本更新」行才知道去哪下。
        合并后：文案统一由 options.js 的 sfAnnounceNewVersion() 写，「立即更新」不打开新标签页，
-       而是在本页切到「关于」并高亮「版本更新」行（GitHub / Gitee / 蓝奏云三个入口都在那里）。 -->
+       而是在本页切到「关于」并高亮「扩展商店」行（v2.17.12 起本线唯一的更新入口是 AMO；原落点「本地版」已下线）。 -->
   <!-- 「正在检查更新……」伪横幅 + 挡板（2026-11-29 晚）
        目的不是装饰：设置页一打开就先把鼠标操作按住 0.5~2.2 秒，等这一轮的检查结论回来，
        再决定弹不弹「发现新版本」。否则用户刚点进某个输入框开始打字，弹窗正好砸进来抢焦点。
@@ -911,13 +891,11 @@
   <script src="../rules/analyzer.js?v=20261124"></script>
   <script src="../rules/liststore.js"></script>
   <script src="../crypto-helper.js"></script>
-  <script src="feedback-config.js?v=20261127"></script>
-  <!-- ★ 2026-11-23：明暗模式控制器需先于 options.js 执行（applyAppearance 会读取 isLight） -->
-  <script src="theme-mode.js?v=20261123"></script>
-  <!-- ★ 2026-11-30：界面语言（中/英）。字典 i18n-en.js 必须先在 i18n.js 之前加载；
-       i18n.js 自己读 storage.sync.uiLang，默认 zh，切换后强制刷新本页。 -->
-  <script src="i18n-en.js?v=20261130"></script>
-  <script src="i18n.js?v=20261130"></script>
-  <script src="options.js?v=20261130"></script>
+  <!-- ★ 5.16：i18n / theme-mode / feedback-config 改成 ESM 模块，只由 options.js import。
+       以前这里靠「标签顺序」保证依赖先后（顺序写错不报错，只是整页中文）；
+       现在依赖在图里，写错直接 Module not found。
+       上面四个（iocs / analyzer / liststore / crypto-helper）**保持经典脚本**：
+       它们还在给内容脚本与后台复用，改成 ESM 会牵动三条产线。 -->
+  <script type="module" src="options.js?v=20261204f"></script>
 </body>
 </html>

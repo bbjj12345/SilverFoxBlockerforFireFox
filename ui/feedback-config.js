@@ -7,9 +7,11 @@
  * ★ endpoint 用「字符码数组」存储，避免你的域名以明文出现在扩展源码中；
  *   运行时由 SFB_FEEDBACK.decode() 拼接还原成真实 URL。
  *
- * 生成 endpointCodes 的方法（浏览器控制台执行）：
- *   SFB_makeCodes('https://你的worker子域.workers.dev/send')
- * 把得到的数组粘贴到下面的 endpointCodes。
+ * 生成 endpointCodes / secretCodes 的方法（浏览器控制台或 node 里执行即可，不需要扩展提供函数）：
+ *   String.fromCharCode(...[...'https://你的worker子域.workers.dev/send'].map(c => c.charCodeAt(0)))
+ * 把得到的数组粘贴到下面的 endpointCodes / secretCodes。
+ *   ★ 5.16 起本文件是 ESM 模块，原来那个全局 SFB_makeCodes 已删除（R-7 禁止挂全局）；
+ *     上面这条一行式与它逐字等价，且在任何控制台里都能跑。
  *
  * ---- 2026-11-27 新增：反馈签名密钥（HMAC-SHA256）----
  * 背景：反馈接口原先靠 Cloudflare Worker 的 Origin 白名单挡人，而「加载已解压」的扩展 ID
@@ -33,19 +35,15 @@
  *   → 验证通过后把 token 拼进请求体、重新签名再发一次。
  *   开关与细节见 README「开启人机验证（Turnstile）」一节，代码见 options.js 的 sfbSendFeedback。
  * ========================================================================== */
-(function () {
-  function decodeCodes(arr) {
-    if (!arr || !arr.length) return '';
-    return arr.map(function (c) { return String.fromCharCode(c); }).join('');
-  }
-  window.SFB_FEEDBACK = {
+function decodeCodes(arr) {
+  if (!arr || !arr.length) return '';
+  return arr.map(function (c) { return String.fromCharCode(c); }).join('');
+}
+
+export const SFB_FEEDBACK = {
     enabled: true,             // ★ Worker 已部署并就绪
     endpointCodes: [104,116,116,112,115,58,47,47,97,112,105,46,115,105,108,118,101,114,102,111,120,98,108,111,99,107,101,114,46,100,112,100,110,115,46,111,114,103], // 反馈 Worker 端点（字符码存储，避免明文域名）
     // HMAC 共享密钥（字符码存储）。当前密文对应 Worker 端 SECRET_DATA，改一处必须两端同改。
     secretCodes: [100,101,102,51,50,98,54,101,50,101,50,52,54,51,54,98,99,101,50,49,101,101,102,97,101,52,101,97,53,48,53,99,53,54,49,54,48,50,53,51,48,102,52,102,50,101,101,48,97,98,57,56,51,51,49,98,49,55,50,98,49,55,49,97],
-    decode: decodeCodes
-  };
-  window.SFB_makeCodes = function (s) {
-    return Array.from(String(s)).map(function (c) { return c.charCodeAt(0); });
-  };
-})();
+  decode: decodeCodes
+};

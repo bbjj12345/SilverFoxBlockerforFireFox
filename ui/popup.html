@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="popup.css?v=20261130">
+  <link rel="stylesheet" href="popup.css?v=20261204e">
   <title>SilverFoxBlocker</title>
 </head>
 <body>
@@ -14,6 +14,7 @@
       <div class="perm-gate-t">网站访问权限未授予，检测与拦截不会生效。</div>
       <button type="button" class="perm-gate-btn" id="permGrant">重新授权</button>
     </div>
+
     <header class="head sf-rise" style="--d:0">
       <div class="brand">
         <img class="logo" src="../icons/icon128.png" alt="SilverFoxBlocker">
@@ -63,11 +64,8 @@
       <button type="button" class="mode-btn" data-mode="system-invert" aria-pressed="false">反转系统</button>
     </div>
   </div>
-  <script src="theme-mode.js?v=20261123"></script>
-  <!-- ★ 2026-11-30：弹窗跟随设置页的语言选择（同一份 storage.sync.uiLang）。
-       顺序不能反：词典 → 引擎 → 业务脚本。 -->
-  <script src="i18n-en.js?v=20261130"></script>
-  <script src="i18n.js?v=20261130"></script>
-  <script src="popup.js?v=20261130"></script>
+  <!-- ★ 5.16：弹窗改成 ESM。i18n 与 theme-mode 都由 popup.js import ——
+       theme-mode 是副作用导入（底部四个颜色按钮靠它的 init 接管点击）。 -->
+  <script type="module" src="popup.js?v=20261204e"></script>
 </body>
 </html>

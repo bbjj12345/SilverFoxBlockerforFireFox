@@ -1,7 +1,8 @@
 // 界面英文词典（由 tools/i18n_build.py 从 tools/i18n_src_*.tsv 生成，勿手改）
 // 键 = 界面里的中文原文；值 = 英文。匹配方式见 ui/i18n.js：整串精确匹配。
-// 共 788 条；对应真实字符串 931 条，未覆盖 142 条。
-window.SF_I18N_EN = {
+// 本文件是 ESM 模块：只有 ui/i18n.js 一处 import 它（R-7 禁止挂 window.SF_*）。
+// 共 801 条；对应真实字符串 958 条，未覆盖 151 条。
+export const SF_I18N_EN = {
   "(空)": "(empty)",
   "* 匹配同一级域名内的任意字符（不跨 .），? 匹配单个字符；`*.foo.com` 等价于 `foo.com`。": "* matches any characters within one domain label (it does not cross “.”), ? matches a single character; `*.foo.com` is equivalent to `foo.com`.",
   "/ 内联脚本里的绝对地址 / meta refresh），只收": "absolute addresses and inline scripts and meta refresh),",
@@ -19,7 +20,6 @@ window.SF_I18N_EN = {
   "DOM 极简、emoji 异常，疑似批量复制/AI 生成站（前端渲染未完成的页面已豁免）": "Minimal DOM and unusual emoji use — looks bulk-copied or AI-generated (pages still being rendered client-side are exempt)",
   "DOM 极简、无主流框架、外部资源极少、脚本打包异常，疑似手搓/模板站（前端渲染未完成的页面已豁免）": "Minimal DOM, no mainstream framework, almost no external assets and oddly bundled scripts — looks hand-rolled or templated (pages still being rendered client-side are exempt)",
   "Firefox 专用线": "Firefox edition",
-  "GitHub 反代": "GitHub reverse proxy",
   "GitHub 直连": "GitHub direct",
   "GitHub 镜像": "GitHub mirror",
   "Gitee 镜像": "Gitee mirror",
@@ -48,7 +48,6 @@ window.SF_I18N_EN = {
   "bgithub 镜像": "bgithub mirror",
   "debugger 死循环、禁用右键、拦截 F12 等阻止用户审查页面的脚本；需本页有下载入口或域名仿冒才计分": "Scripts that fight inspection (debugger loops, blocked context menu, F12 interception); scored only when the page offers a download entry or impersonates a domain",
   "gh-proxy.com 代理": "gh-proxy.com proxy",
-  "jsDelivr 镜像": "jsDelivr mirror",
   "kkgithub 镜像": "kkgithub mirror",
   "localhost / 127.0.0.1 本地回环地址，跳过银狐检测": "localhost / 127.0.0.1 loopback address; Silver Fox detection skipped",
   "—— 构建标识（扩展自动附加，不可关闭）——": "—— Build identifier (added automatically by the extension; cannot be turned off) ——",
@@ -64,7 +63,7 @@ window.SF_I18N_EN = {
   "「相关」小节是同一产品的其他官方发行版（如社区增强版），同样是官方入口。": "The “Related” section lists other official releases of the same product (such as a community edition); they are official entries too.",
   "「相关」小节是同一产品的其他官方版本（如社区增强版、国际版），同样是官方入口。": "The “Related” section lists other official versions of the same product (such as a community or international edition); they are official entries too.",
   "「立即更新」会自动保存本区块的开关状态": "\"Update now\" first saves the switches of this section",
-  "「立即更新」会跳到本页「关于 → 版本更新」，在那里选择下载渠道。": "\"Update now\" jumps to \"About → Version update\" on this page, where you choose a download channel.",
+  "「立即更新」会跳到本页「关于 → 本地版」，在那里选择下载渠道。": "“Update now” jumps to About → Standalone build on this page, where you pick a download channel.",
   "「访问正确的页面」依据扩展内置的品牌官网表与云端白名单的官网补录工作。": "“Open the correct page” relies on the extension's built-in brand-site table and the official sites added to the cloud allowlist.",
   "」的官方页面": "” — official page",
   "」这类跳转端点（真实分发域藏在 302 里、页面上看不到），扩展会在后台用一个不可见标签页跑一次该跳转，把最终落到的域名也记进来（只取域名，文件当场取消，不落地）。": "\" (the real distribution domain hides behind a 302 and is invisible on the page), the extension runs that redirect once in an invisible background tab and records the domain it finally lands on — domain only; the file is cancelled on the spot and never written.",
@@ -127,10 +126,11 @@ window.SF_I18N_EN = {
   "人机验证没能完成（多为网络打不开验证组件），已改用「免验证通道」发送；该通道每天次数很少。": "Human verification could not be completed (the widget usually cannot load), so the no-verification channel was used; it allows only a few sends per day.",
   "仅在打开 GitHub 网页时使用公共镜像，不涉及浏览记录或名单数据": "Public mirrors are used only when opening GitHub pages; browsing history and list data are not involved",
   "仍会被丢弃；TLD 位的": "are still rejected; a",
+  "从 Firefox Add-ons 检查更新": "Check on Firefox Add-ons",
   "从云端更新名单": "Sync the list from the cloud",
   "代码工程化低": "Low engineering effort",
   "以上地址来自扩展内置表与云端补录。点开前请再核对一次地址栏的域名，与这里完全一致才是官方站点。": "These addresses come from the built-in table and cloud additions. Before opening one, check the address bar again — only an exact match is the official site.",
-  "优先 GitHub：云端接口（Worker 内部 GitHub→Gitee）→ GitHub 直连 → Gitee 镜像，逐级重试": "GitHub first: cloud API (GitHub→Gitee inside the Worker) → direct GitHub → Gitee mirror, retried level by level",
+  "优先 GitHub：云端接口（Worker 内部 GitHub→Gitee）→ GitHub 直连 → 公共代理（gh-proxy / ghfast / ghproxy.net 等）→ Gitee 镜像，逐级重试": "GitHub first: cloud endpoint (the Worker resolves GitHub→Gitee internally) → direct GitHub → public proxies (gh-proxy / ghfast / ghproxy.net etc.) → Gitee mirror, retried level by level",
   "会被丢弃。": "are rejected.",
   "伪造更新提示": "Fake update prompt",
   "低质量/AI生成痕迹": "Low-quality / AI-generated",
@@ -262,6 +262,9 @@ window.SF_I18N_EN = {
   "品牌仿冒安装包": "Brand-impersonating installer",
   "品牌冒充并声明官方身份": "Brand impersonation with official claims",
   "品牌软件下载站": "Brand software download site",
+  "商店发布的是经过 Mozilla 审核的稳定版，可在 Firefox 里一键安装，并由 AMO 自动推送更新。": "The store build is the stable version reviewed by Mozilla: one-click install in Firefox, with updates pushed by AMO.",
+  "商店版": "Store build",
+  "商店里没有更新的版本，当前已是最新。": "The store has no newer version — you are up to date.",
   "回到 SilverFoxBlocker 扩展的设置页，添加 FoxAPI Key，保存设置即可。": "Go back to the SilverFoxBlocker settings page, add the FoxAPI key and save.",
   "回到 SilverFoxBlocker 扩展的设置页，添加 GSB API Key，保存设置即可。": "Go back to the SilverFoxBlocker settings page, add the GSB API key and save.",
   "回到 SilverFoxBlocker 扩展的设置页，添加 VT API Key，保存设置即可。": "Go back to the SilverFoxBlocker settings page, add the VT API key and save.",
@@ -306,6 +309,7 @@ window.SF_I18N_EN = {
   "官网白名单扩容至千余条法人站点，下载站与论坛社区免于误报": "Official-site allowlist expanded to over a thousand corporate sites; download portals and forums no longer trip it",
   "密文": "Ciphertext",
   "对": "For a page",
+  "对于通过扩展商店安装本扩展的用户，Firefox 会定期向 AMO 检查并下载最新版，无需进行额外操作。如果 AMO 发布了新版本、但本地用的还是旧版本，请耐心等待；也可以删除当前扩展，重新从商店安装最新版本。": "If you installed this extension from the store, Firefox checks AMO for a newer build periodically and downloads it — nothing else to do. If a new version is on AMO but you are still on an older one, give it some time, or remove the extension and install the latest build from the store again.",
   "导入将覆盖当前「自定义信任域名白名单 / 自定义风险关键词 / 自定义恶意域名黑名单 / 自定义黑名单例外」四项内容，确定导入吗？": "Importing replaces all four of your current custom lists (trusted-domain allowlist, risk keywords, malicious-domain blocklist, blocklist exceptions). Import now?",
   "导入配置 (JSON)": "Import configuration (JSON)",
   "导出配置 (JSON)": "Export configuration (JSON)",
@@ -331,13 +335,18 @@ window.SF_I18N_EN = {
   "建议先查看目录树，熟悉网盘的结构。文件具体位置以目录树为准。 使用分享的工具前，先查看 Readme.txt 和其他 .txt 格式的文档，这可以帮你建立对该工具最基本的认识。 如果有任何不明白、想深入研究的，可以自己上网查询或向 AI 提问。 如果实在看不懂说明，则这款工具不适合你，不要乱动。": "Start with the directory tree to learn the drive's layout; it is authoritative for where files are. Before running any shared tool, read Readme.txt and the other .txt documents — they give you the minimum understanding you need. If something is unclear, look it up or ask an AI. If the instructions still make no sense to you, the tool is not for you; leave it alone.",
   "建议设置：API 限制只允许访问 Safe Browsing API；应用限制若走后端调用可限制服务器 IP，不要把这个 Key 放到浏览器扩展前端代码里。": "Recommended: restrict the API to Safe Browsing only; if you call it from a backend, restrict the application to the server IP. Never put this key in front-end extension code.",
   "建议顺序：先用 SoftcnKiller 清掉流氓软件与捆绑安装，再用 AdwCleaner 扫描广告软件、工具栏与主页劫持；处理完重启一次。删除前逐项确认扫描结果，避免误删需要的软件。": "Suggested order: use SoftcnKiller first to remove bundleware, then AdwCleaner for adware, toolbars and home-page hijacking; restart once when done. Check each result before deleting so you do not remove software you need.",
+  "开启后扩展在后台每 6 小时向这条通道查一次新版本；关闭后只能用左侧按钮手动查。默认开启": "On: the extension checks this channel for a new version every 6 hours in the background. Off: only the button on the left checks. ON by default.",
   "开启后扩展在后台每天自动从云端同步一次黑白名单（走云端接口，失败自动跳过并在下个周期重试）；关闭后只能点左侧「从云端更新名单」手动同步": "When on, the extension syncs the block and allow lists from the cloud once a day in the background (via the cloud endpoint; failures are skipped and retried next cycle). When off, you must use Update lists from cloud on the left.",
   "开启后，将关闭所有界面动画（过渡、弹跳、悬停光晕等）。": "Turning this on disables all interface animations (transitions, bounces, hover glows and so on).",
+  "开启后，这条通道查到比当前更新的版本就在系统右下角弹一条通知；同一版本只提醒一次。默认关闭": "When on, a newer version found through this channel raises a system notification; each version is announced only once. Default: off.",
   "开放（": "are allowed (",
   "弹出警告浮层": "Show a warning overlay",
   "当前域名与品牌同名，但注册在另一个后缀下（跨注册局抢注），是仿冒站的典型形态。": "This domain matches the brand name but is registered under a different suffix (cross-registry squatting), a typical fake-site pattern.",
   "当前域名的字母与该品牌高度重合（顺序被调换，或插入了个别字母），是仿冒站常见的绕检测写法，很可能不是官方网站。": "This domain uses the same letters as the brand (reordered, or with a letter inserted) — a common way fake sites dodge detection. It is very likely not the official site.",
   "当前域名的拼写与该品牌相近，疑似错拼或仿冒，很可能不是官方网站。": "This domain is spelled like the brand — a typo or an impersonation — and is very likely not the official site.",
+  "当前浏览器": "Current browser",
+  "当前浏览器：Mozilla Firefox · Firefox 不向扩展透露「商店安装还是开发人员模式」；从 AMO 安装的版本由浏览器自动更新，开发人员模式请用「从 GitHub 检查更新」，或到下面「本地版」下载新包。": "Current browser: Mozilla Firefox · Firefox does not tell extensions whether they came from the store or from a developer build; store installs update themselves, and developer builds should use \"Check on GitHub\" or download a new package from \"Local build\" below.",
+  "当前浏览器：Mozilla Firefox · 通过自带更新源安装（manifest 带 update_url），更新由浏览器负责；两条通道的开关都不会被本按钮改动。": "Current browser: Mozilla Firefox · installed through the built-in update source (the manifest carries update_url), so updates are handled by the browser; this button never changes either channel switch.",
   "当前版本": "Current version",
   "当前环境不支持 WebCrypto，无法解密快照": "WebCrypto is not available here, so the snapshot cannot be decrypted",
   "当前环境不支持 crypto.subtle，无法为反馈签名": "crypto.subtle is not available here, so the feedback cannot be signed",
@@ -442,6 +451,7 @@ window.SF_I18N_EN = {
   "未知原因": "Unknown reason",
   "未知错误": "Unknown error",
   "未能打开 GitHub，请手动访问 https://github.com/bbjj12345/SilverFoxBlocker/issues 提交。": "GitHub could not be opened — please visit https://github.com/bbjj12345/SilverFoxBlocker/issues manually to submit.",
+  "未能打开 Gitee，请手动访问 https://gitee.com/bbjj12345/SilverFoxBlocker/issues 提交。": "Gitee could not be opened — please visit https://gitee.com/bbjj12345/SilverFoxBlocker/issues manually to submit.",
   "未记录域名": "No domain recorded",
   "未配置 API Key：请先在 ui/options.js 填入 SF_CLOUD_API_KEY": "API key not configured: fill in SF_CLOUD_API_KEY in ui/options.js first",
   "本地/内部页面": "Local / internal page",
@@ -463,9 +473,11 @@ window.SF_I18N_EN = {
   "查找你的 VirusTotal API 密钥": "Find your VirusTotal API key",
   "查看完整防护统计→": "View full statistics →",
   "查询失败：GitHub、公共代理与 Gitee 镜像均不可达，请稍后重试，或点「前往 Gitee 查看更新」手动查看。": "Lookup failed: GitHub, the public proxy and the Gitee mirror are all unreachable. Try again later, or press \"Check for updates on Gitee\".",
+  "查询失败：addons.mozilla.org 不可达或返回异常，请稍后重试。": "Check failed: addons.mozilla.org is unreachable or returned an error. Please try again later.",
   "桶.区域.平台": "bucket.region.platform",
   "桶级": "bucket level",
   "检查中…": "Checking…",
+  "检查到更新时发送系统通知": "Send a system notification when an update is found",
   "检测与拦截": "Detection and blocking",
   "检测到旧格式 Key（未加密），请重新输入以重新加密保存。": "An old-format (unencrypted) key was detected. Please enter it again so it can be saved encrypted.",
   "检测拦截": "Detection and blocking",
@@ -478,6 +490,7 @@ window.SF_I18N_EN = {
   "正在保存开关设置并抓取 PhishDestroy 名单（约 14 万条，首次略慢）…": "Saving the switches and fetching the PhishDestroy list (about 140k entries; the first fetch is slower)…",
   "正在保存开关设置并连接下载源…": "Saving switches and connecting to the download source…",
   "正在分析当前页面…": "Analysing this page…",
+  "正在向 Firefox Add-ons 查询…": "Asking Firefox Add-ons…",
   "正在查询最新版本…": "Looking up the latest version…",
   "正在检查更新……": "Checking for updates…",
   "正在获取最新直链…": "Fetching the latest direct link…",
@@ -518,7 +531,7 @@ window.SF_I18N_EN = {
   "独立评分的检测项，可逐项开启或关闭": "Independently scored signals; each can be switched on or off",
   "用于清理先入的流氓软件与捆绑安装行为：随其它软件静默装上的推广程序、弹窗广告、浏览器主页与搜索引擎被篡改、以及难以卸载的预装软件。下载入口是蓝奏云分享页，点击后会在新标签页打开，按页面提示下载即可（本分享链接无需提取码）。": "Removes unwanted software that came in first: silent bundleware, pop-up adware, hijacked browser home pages and search engines, and preinstalled software that is hard to uninstall. The download entry is a Lanzou share page; the button opens it in a new tab and you download from there (this share link needs no access code).",
   "用来拯救「被自己填错的黑名单误伤」的站点，写得比黑名单更具体即可。优先级：云端例外 > 云端黑名单 > 扩展内置例外 > 扩展内置黑名单 >": "Use it to rescue a site your own blocklist hit by mistake; just make the entry more specific than the blocklist one. Priority: cloud exceptions > cloud blocklist > built-in exceptions > built-in blocklist >",
-  "由后台自动检查发现（每 6 小时一次，浏览器启动时若已过期会补查一次）；「立即更新」会跳到本页「关于 → 版本更新」。": "Found by the automatic background check (every 6 hours, plus one extra check at browser start if overdue); \"Update now\" jumps to \"About → Version update\" on this page.",
+  "由后台自动检查发现（每 6 小时一次，浏览器启动时若已过期会补查一次）；「立即更新」会跳到本页「关于 → 本地版」。": "Found by the background check (every 6 hours; re-run on browser start if overdue). “Update now” jumps to About → Standalone build on this page.",
   "界面明暗模式": "Light / dark appearance",
   "登录 Google Cloud Console": "Sign in to Google Cloud Console",
   "白名单": "Allowlist",
@@ -573,6 +586,7 @@ window.SF_I18N_EN = {
   "脚本集中下载地址": "Central download URL in script",
   "自动学习的下载黑名单": "Auto-learned download blocklist",
   "自动更新": "Automatic update",
+  "自动检查更新": "Check for updates automatically",
   "自动禁用下载/跳转链接": "Disable download and redirect links automatically",
   "自动获取失败，已使用备用直链开始下载": "Automatic fetch failed — started downloading from the backup direct link",
   "自定义主题": "Custom theme",
@@ -593,10 +607,10 @@ window.SF_I18N_EN = {
   "若验证框一直出不来，说明服务端开启了「必须验证」的严格模式，无法降级发送；": "If the verification box never appears, the server is in strict \"verification required\" mode, so sending cannot be downgraded;",
   "获取失败，已使用备用直链开始下载": "Fetch failed — started downloading from the backup direct link",
   "蓝奏云分享页": "Lanzou share page",
+  "蓝奏云提取码 2hxh 已复制，去蓝奏云页面粘贴即可": "Lanzou Cloud code 2hxh copied — paste it on the Lanzou Cloud page",
   "蓝奏云提取码 fijy 已复制，去蓝奏云页面粘贴即可": "Lanzou Cloud code fijy copied — paste it on the Lanzou Cloud page",
-  "蓝奏云提取码 fzy7 已复制，去蓝奏云页面粘贴即可": "Copied access code fzy7 — paste it on the Lanzou page",
+  "蓝奏云提取码：2hxh（点击按钮自动复制到剪贴板）": "Lanzou access code: 2hxh (the button copies it to the clipboard)",
   "蓝奏云提取码：fijy（点击按钮自动复制到剪贴板）": "Lanzou access code: fijy (the button copies it to the clipboard)",
-  "蓝奏云提取码：fzy7（点击按钮自动复制到剪贴板）": "Lanzou access code: fzy7 (click the button to copy it)",
   "表示只对该链接及其子路径生效（前缀须落在": "applies only to that link and its sub-paths (the prefix must fall on a",
   "被拦下的下载不会自动重试，需要重新点击一次": "blocked downloads are not retried automatically — you have to click once more",
   "被服务端拒绝：该来源未被允许，或该接口已关闭": "Rejected by the server: this origin is not allowed, or the endpoint has been closed",
@@ -739,7 +753,7 @@ window.SF_I18N_EN = {
   "黑名单": "Blocklist",
   "黑暗": "Dark",
   "（2026-11-23）：云端例外 > 云端黑名单 > 扩展内置例外 > 扩展内置黑名单 > 自定义例外 > 自定义黑名单 > 三档白名单。例外同样支持精确 / 后缀 / 通配 / 路径（云端例外），但": "(2026-11-23): cloud exceptions > cloud blocklist > built-in exceptions > built-in blocklist > custom exceptions > custom blocklist > the three allowlists. Exceptions also support exact / suffix / wildcard / path matching (for cloud exceptions), but",
-  "（Chromium 线）": "(Chromium edition)",
+  "（Firefox 线）": "(Firefox line)",
   "（云端黑白名单都可用）：写": "(available for both cloud lists): writing",
   "（以上反馈来自扩展内置「反馈与建议」）": "\n\n(The feedback above comes from the extension's built-in Feedback & suggestions)",
   "（共": " (",
@@ -793,7 +807,7 @@ window.SF_I18N_EN = {
 };
 
 // 动态拼接的整句（数字/域名插在中间），用规则匹配，避免把半句也译掉。
-window.SF_I18N_RULES = [
+export const SF_I18N_RULES = [
   [/^共 (\d+) 条$/, "Total: $1"],
   [/^共 (\d+) 条域名$/, "Total: $1 domains"],
   [/^拦截 (\d+) 次$/, "Blocked $1 times"],
@@ -822,16 +836,18 @@ window.SF_I18N_RULES = [
   [/^作者 (.+)$/, "Author $1"],
   [/^合作者 (.+)$/, "Contributor $1"],
   // 社区名单的「本地名单已更新：<时间>（共 N 条域名）」
-  [/^本地名单已更新：(.+?)（共 (\d+) 条域名）；上次更新出错：(.+)$/, "Local list updated: $1 ($2 domains); last error: $3"],
+  [/^本地名单已更新：(.+?)（共 (\d+) 条域名）；上次更新出错：\s*(.+)$/, "Local list updated: $1 ($2 domains); last error: $3"],
+  [/^本地名单已更新：(.+?)；上次更新出错：\s*(.+)$/, "Local list updated: $1; last error: $2"],
   [/^本地名单已更新：(.+?)（共 (\d+) 条域名）$/, "Local list updated: $1 ($2 domains)"],
   [/^本地名单已更新：(.+)$/, "Local list updated: $1"],
+  [/^本地名单尚未更新；上次更新失败：\s*(.+)$/, "The local lists have not been updated yet; last failure: $1"],
   // 通配策略说明里唯一带数字的一句（wildHelpLines 生成，数字插在句子中间）
   [/^顶级域可通配（`\*-brand-\*\.\*`），但除 TLD 外至少有一个标签需保留 (\d+) 个字面字符，否则丢弃。$/, "Top-level wildcards are allowed (`*-brand-*.*`), but at least one label other than the TLD must keep $1 literal characters, otherwise the entry is discarded."],
 ];
 
 // 拼接片段：options.js 里用 + 拼起来的半句。i18n.js 的 compose() 只在
 // 「片段 + 余下部分」都能译出时才拼接，任何一半译不出就整条保留中文。
-window.SF_I18N_FRAGS = {
+export const SF_I18N_FRAGS = {
   "的 API Key 本次加密失败，未保存。请重试；如反复失败请检查浏览器是否支持 Web Crypto（chrome-extension:// 页面默认可用）。": " — this API key could not be encrypted and was not saved. Retry; if it keeps failing, check that the browser supports Web Crypto (available by default on chrome-extension:// pages).",
   "，可点右侧「前往 Gitee 查看更新」或「前往蓝奏云查看更新」下载。": "; use View update on Gitee or View update on Lanzou on the right to download.",
   "，⚠ 本次 FoxAPI Key 加密失败，未写入明文（已留空）": ", ⚠ the FoxAPI key could not be encrypted this time; no plaintext was written (left empty)",
