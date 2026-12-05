@@ -21,6 +21,9 @@ const SF_IS_FIREFOX_UI = (function () {
 })();
 /* 2026-12-04（Firefox 适配）：host 权限撤销后的恢复条（两个页面共用一份实现）。 */
 import { mountPermGate } from './perm-gate.js';
+/* 2026-12-05（FF 线）：首次安装后的「先确认一下安装方式」提示。
+   它要在设置页一打开就弹、与停在哪个分区无关，所以是独立模块（端口注入，不 import 兄弟模块）。 */
+import { createEnvPrompt } from './options/env-prompt.js';
 
 /* ===== 5.32：邮件反馈链路 → ui/options/about/feedback.js =====
  * 原先这里是 642 行的四层实现（失败诊断 / HMAC 签名 / Turnstile / 唯一发送出口）。
@@ -47,42 +50,13 @@ import {
   sfbSendFeedback
 } from './options/about/feedback.js';
 
-// 360 系统急救箱官方下载直链。现为「备用直链」：点击按钮时会自动抓取
-// 官网/软件宝库的最新 64 位独立版直链；仅当自动抓取失败时才回退到此处。
-const RESCUE_DOWNLOAD_URL = 'https://dl.360safe.com/360c0mpkill_5.1.64.1289-0701.zip';
 
-// 360 系统急救箱 WinPE 版（64 位）官方直链：与 KVRT / AdwCleaner 一样是「固定文件名地址」，
-// 360 更新时原地替换文件，所以这条本身永远指向最新版，不需要探测版本号（官网 guide 页给的
-// 就是这一条：down.360safe.com/SuperKillerWinPE64.zip；32 位版是 SuperKillerWinPE.zip）。
-// 用途：系统已被破坏到无法正常启动时，在 WinPE 环境里解压运行 SuperKillerWinPE.exe 查杀。
-const RESCUE_360_PE_URL = 'https://down.360safe.com/SuperKillerWinPE64.zip';
+/* 2026-12-05（FF 线）：工具清单（URL 常量 + SF_RESCUE_TOOLS 表）已搬到
+   ui/options/rescue/tools.js —— 它是零逻辑的纯数据模块，壳只 import 一次。
+   为什么搬：外壳行数预算，且「其他急救工具」子页要复用同一张表。
+   原实现（本文件内的 const 块）见备份 .bak_for_FireFox/20261205_2228_ff_port_21912/ui/options.js。 */
+import { SF_RESCUE_TOOLS, RESCUE_360_PE_URL } from './options/rescue/tools.js';
 
-// 火绒专杀工具（无签名版）官方下载直链（备用种子）。点击按钮时会自动探测火绒 CDN 的最新无签名版；
-// 该工具可解除银狐木马对常规杀毒软件的打开限制；因无签名，Windows Defender 与安全下载检测会拦截——属正常现象，用户放行即可。
-// 有签名版同样会被银狐类病毒拦截，故只提供无签名版。自动抓取失败时才回退到此种子直链。
-const HRKILL_DOWNLOAD_URL = 'https://down7.huorong.cn/hrkill/hrkill_unsign-1.0.0.200.exe';
-
-// Kaspersky Virus Removal Tool（KVRT）官方直链：固定地址、始终指向最新版，
-// 所以不需要像 360 / 火绒那样去探测版本号（桌面 KVRT 目录里的 update_by_aria2.bat
-// 抓的也是这一条）。每次点击都是「重新下载最新版」。
-const KVRT_DOWNLOAD_URL = 'https://devbuilds.s.kaspersky-labs.com/kvrt/latest/full/kvrt.exe';
-
-// AdwCleaner 官方 release 直链：与 KVRT 一样是「固定地址、始终指向最新版」，
-// 所以不需要探测版本号，每次点击都是重新下载最新版。该地址取自
-// D:\Users\18926\Desktop\AdwCleaner\update_by_aria2.bat 的 DOWNLOAD_URL。
-// ⚠️ URL 末段是 "adwcleaner?channel=release"，不能直接拿来当文件名：
-//    必须用 filename:'adwcleaner.exe'（脚本里 aria2 的 -o 参数也是这个名字）。
-const ADWCLEANER_DOWNLOAD_URL = 'https://adwcleaner.malwarebytes.com/adwcleaner?channel=release';
-
-// 急救 / 清除工具的 DOM 映射，供下载与复制直链共用。
-// direct:true = 直链固定，点按钮直接下载，不经后台探测（见 sfRescueDownload）。
-// filename（可选）= chrome.downloads 保存时使用的文件名，URL 末段不是文件名时必须指定。
-const SF_RESCUE_TOOLS = {
-  '360': { btn: 'rescueBtn', url: 'rescueUrl', fallback: RESCUE_DOWNLOAD_URL, store: 'rescue360Url', direct: false },
-  hrkill: { btn: 'hrkillBtn', url: 'hrkillUrl', fallback: HRKILL_DOWNLOAD_URL, store: 'hrkillUrl', direct: false },
-  kvrt: { btn: 'kvrtBtn', url: 'kvrtUrl', fallback: KVRT_DOWNLOAD_URL, store: 'kvrtUrl', direct: true },
-  adwcleaner: { btn: 'adwBtn', url: 'adwUrl', fallback: ADWCLEANER_DOWNLOAD_URL, store: 'adwcleanerUrl', direct: true, filename: 'adwcleaner.exe' }
-};
 
 // （银狐系统解锁工具已停止维护并下架，此处不再提供下载入口。）
 
@@ -606,7 +580,7 @@ const NAV_OLD = [
   { targets: ['behavior'], label: '拦截行为',title: '拦截行为', desc: '命中风险时如何提醒与处置',   icon: 'shield' },
   { targets: ['rules'],   label: '规则与名单',title: '规则与名单', desc: '信任域名、自定义关键词与黑名单', icon: 'doc' },
   { targets: ['stats'],   label: '防护统计', title: '防护统计', desc: '已拦截风险与下载次数',       icon: 'chart' },
-  { targets: ['tools'],   label: '急救与工具', title: '急救与工具', desc: '目前提供「银狐急救工具」和「流氓软件清除工具」', icon: 'cross' },
+  { targets: ['tools'],   label: '急救与工具', title: '急救与工具', desc: '目前提供「银狐急救工具」「流氓软件清除工具」「应急处置方案参考」「其他急救工具」「在线分析平台」与「反勒索平台」', icon: 'cross' },
   { targets: ['about'],   label: '关于',     title: '关于',     desc: '版本信息与说明',             icon: 'info' }
 ];
 // 新版（8 项分组导航，默认）：同类合并、语义归类
@@ -620,7 +594,7 @@ const NAV_NEW_GROUPS = [
   },
   {
     label: '工具', items: [
-      { targets: ['tools'], label: '急救与工具', title: '急救与工具', desc: '目前提供「银狐急救工具」和「流氓软件清除工具」', icon: 'cross' }
+      { targets: ['tools'], label: '急救与工具', title: '急救与工具', desc: '目前提供「银狐急救工具」「流氓软件清除工具」「应急处置方案参考」「其他急救工具」「在线分析平台」与「反勒索平台」', icon: 'cross' }
     ]
   },
   {
@@ -1123,8 +1097,9 @@ function setupSubNav() {
       pushEntry(hubSec ? hubSec.id : 'rules', secTitle.textContent, secDesc.textContent);
       document.querySelectorAll('.sec').forEach((s) => s.classList.remove('active'));
       activateSection(sub);
-      const t = card.dataset.subTitle || ((card.querySelector('.rc-t') || {}).textContent || '');
-      const d = card.dataset.subDesc || ((card.querySelector('.rc-d') || {}).textContent || '');
+      /* 2026-12-05：子页标题按当前语言查表 —— 否则英文界面点进子页会突然变回中文。 */
+      const t = SFI18N.t(card.dataset.subTitle || ((card.querySelector('.rc-t') || {}).textContent || ''));
+      const d = SFI18N.t(card.dataset.subDesc || ((card.querySelector('.rc-d') || {}).textContent || ''));
       secTitle.textContent = t;
       secDesc.textContent = d;
       if (backBtn) backBtn.hidden = false;
@@ -1475,6 +1450,28 @@ function escapeHtml(s) {
 }
 async function init() {
   // 首次引导（OOBE）初始化设置向导已移除：直接加载设置页
+
+  /* 2026-12-05（FF 线）：首次安装提示（先确认安装方式）。
+     放在最前面、且不 await 任何设置读取 —— 它只依赖 storage.local 的一个布尔键，
+     设置读失败时也应该照常出现。 */
+  try {
+    createEnvPrompt({
+      $: $,
+      readPending: function (cb) {
+        try {
+          PF.storage.local.get({ sfEnvPromptPending: false }, function (o) {
+            cb(!!(o && o.sfEnvPromptPending === true));
+          });
+        } catch (e) { cb(false); }
+      },
+      clearPending: function () {
+        try { PF.storage.local.set({ sfEnvPromptPending: false }); } catch (e) {}
+      },
+      openAboutEnv: function () { UPDATER.goAboutEnvRow(); }
+    }).init();
+  } catch (e) {
+    console.error('[SilverFoxBlocker][设置页] 首次安装提示初始化失败（其余功能不受影响）：', e);
+  }
 
   // 动态写入版本号（取自 manifest，避免硬编码遗漏导致内部页面版本滞后）
   try {

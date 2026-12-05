@@ -679,7 +679,10 @@
       <!-- 急救与工具（父页面：工具中心，卡片 → 子页） -->
       <section class="sec" id="tools" data-page-node-id="toolsSec">
         <div class="card" data-page-node-id="toolsCard">
-          <div class="rule-cards">
+          <!-- 2026-12-05：四张卡片按「两行两列」排（rule-cards--pair），四块同宽同高。
+               前两张是下钻子页；第三张是 <a>，直接在新标签页打开生成好的方案目录；
+               第四张也是下钻子页，复用「银狐急救」的框架。 -->
+          <div class="rule-cards rule-cards--pair">
             <button class="rule-card" data-sub="rescue" data-sub-title="银狐急救" data-sub-desc="感染银狐木马后的工具下载与查杀引导" type="button">
               <span class="rc-ico">
                 <svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 8v8M8 12h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
@@ -694,11 +697,802 @@
               <span class="rc-t" data-page-node-id="SF_TOOLS_ADW_T">流氓软件清除</span>
               <span class="rc-d" data-page-node-id="SF_TOOLS_ADW_D">清除先入的流氓软件和捆绑安装行为</span>
             </button>
+            <!-- 应急处置方案参考：不弹子页，直接新标签页打开 ui/plans/index.html。
+                 那一页与每篇方案都是 tools/plans_build.py 从同名 .txt 生成的，
+                 加内容只需放 txt 再跑脚本 —— 本页与选项页代码都不用动。
+                 英文版是生成期产出的另一份静态页（扩展页上浏览器翻译不启用）：
+                 英文界面下由 ui/i18n.js 的 applyLangHrefs 把 href 换成 data-href-en 那条。 -->
+            <a class="rule-card" id="toolsPlansCard" href="plans/index.html" data-href-en="plans/index.en.html" target="_blank" rel="noreferrer" title="在新标签页打开应急处置方案目录：每个方案一页，页面之间可以相互跳转" data-page-node-id="SF_TOOLS_PLANS_CARD">
+              <span class="rc-ico" data-page-node-id="SF_TOOLS_PLANS_ICO">
+                <svg viewBox="0 0 24 24" data-page-node-id="SF_TOOLS_PLANS_SVG"><path d="M7 3h7l4 4v14H7V3Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M14 3v4h4M10 12h6M10 16h6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="rc-t" data-page-node-id="SF_TOOLS_PLANS_T">应急处置方案参考</span>
+              <span class="rc-d" data-page-node-id="SF_TOOLS_PLANS_D">按场景整理的处置步骤，页面之间可相互跳转</span>
+            </a>
+            <!-- 其他急救工具：下钻子页，结构与「银狐急救」完全一致（卡片 + 直链 + 下载按钮） -->
+            <button class="rule-card" data-sub="mertools" data-sub-title="其他急救工具" data-sub-desc="银狐急救之外的常用查杀与修复工具" type="button" data-page-node-id="SF_TOOLS_MORE_CARD">
+              <span class="rc-ico" data-page-node-id="SF_TOOLS_MORE_ICO">
+                <svg viewBox="0 0 24 24" data-page-node-id="SF_TOOLS_MORE_SVG"><path d="M4 9h16v10H4V9Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 9V6h6v3M4 13h16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <span class="rc-t" data-page-node-id="SF_TOOLS_MORE_T">其他急救工具</span>
+              <span class="rc-d" data-page-node-id="SF_TOOLS_MORE_D">银狐急救之外的常用查杀与修复工具</span>
+            </button>
+            <button class="rule-card" data-sub="onlinescan" data-sub-title="在线分析平台" data-sub-desc="把可疑文件或链接交给多引擎与沙箱在线研判" type="button" data-page-node-id="SF_TOOLS_SCAN_CARD">
+              <span class="rc-ico" data-page-node-id="SF_TOOLS_SCAN_CARD_ICO">
+                <svg viewBox="0 0 24 24" data-page-node-id="SF_TOOLS_SCAN_SVG"><circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M15.6 15.6 20 20M11 8.2a2.8 2.8 0 0 1 2.8 2.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </span>
+              <span class="rc-t" data-page-node-id="SF_TOOLS_SCAN_CARD_T">在线分析平台</span>
+              <span class="rc-d" data-page-node-id="SF_TOOLS_SCAN_CARD_D">把可疑文件或链接交给多引擎与沙箱在线研判</span>
+            </button>
+            <button class="rule-card" data-sub="ransomware" data-sub-title="反勒索平台" data-sub-desc="按勒索家族查解密工具与处置线索" type="button" data-page-node-id="SF_TOOLS_RW_CARD">
+              <span class="rc-ico" data-page-node-id="SF_TOOLS_RW_CARD_ICO">
+                <svg viewBox="0 0 24 24" data-page-node-id="SF_TOOLS_RW_SVG"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14v2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+              </span>
+              <span class="rc-t" data-page-node-id="SF_TOOLS_RW_CARD_T">反勒索平台</span>
+              <span class="rc-d" data-page-node-id="SF_TOOLS_RW_CARD_D">按勒索家族查解密工具与处置线索</span>
+            </button>
           </div>
         </div>
       </section>
 
 
+
+      <!-- 其他急救工具（2026-12-05）：与「银狐急救」共用同一套框架与逻辑 ——
+           卡片结构（.rescue-hero / .rescue-linkcard）、下载 / 复制直链 / 后台探测最新版
+           全部由 ui/options/rescue/index.js 提供，本页只放节点。
+           下一轮加一件工具（四步，别处不用改）：
+             ① ui/options/rescue/tools.js 的 SF_RESCUE_TOOLS 加一行 { btn, url, fallback, store, direct? }；
+             ② 下面按「说明卡 + 直链卡」复制一组，id 与上一步对上；
+             ③ 需要固定直链的直接写 href，需要探测最新版的用 <button>；
+             ④ 正文与 title 的中文都补一条英文译文（tools/i18n_extra.json），再跑
+                python tools/i18n_build.py —— 本页不再用 data-i18n-skip 锁中文。
+           空位不占页面：没有工具时只显示这张说明卡。
+           2026-12-05：正文不再用 data-i18n-skip —— 十件工具的说明都有英文词条，
+           切到 English Version 后本页整块是英文（门禁在 tools/test-tools-hub.js）。 -->
+      <section class="sec" id="mertools" data-page-node-id="SF_MORETOOLS_SEC">
+        <div class="card" data-page-node-id="SF_MORETOOLS_INTRO">
+          <p class="sec-desc" data-page-node-id="SF_MORETOOLS_DESC">这里收录「银狐急救」之外的常用急救工具：先是做启动盘用的镜像与工具，再是按需扫描的杀毒工具。每件工具都沿用「银狐急救」的卡片结构——说明、优点与不足，右侧是官方下载入口；能给出固定直链的，下面另附一条可手动复制的直链。</p>
+        </div>
+
+        <!-- 启动盘类：Ventoy / FirPE 官方只给下载页（安装包随版本变），所以右侧是外链而不是下载按钮 -->
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_MT_VENTOY_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_MT_VENTOY_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_MT_VENTOY_SVG"><path d="M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z" stroke="#8fb6ff" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 12h6M12 9v6" stroke="#8fb6ff" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>Ventoy</h2>
+            <p>介绍：一个完全不同类型的工具——它不是杀毒软件，而是启动盘制作工具。传统方式一个 U 盘只能“烧录”一个系统镜像；Ventoy 安装后，U 盘可以像普通 U 盘一样直接拷贝多个 ISO 文件，启动时通过菜单选择要运行的镜像。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>一盘多系统：一个 U 盘里可以同时放 Dr.Web LiveDisk、Kaspersky Rescue Disk、FirPE、Windows 安装镜像、Linux 发行版等，开机随便选，极大方便了 IT 维护。</li>
+              <li>无需反复烧录：想换镜像时，直接把 ISO 拷进去或删掉即可，不用格式化或重新烧录。</li>
+              <li>升级不丢数据：升级 Ventoy 版本时，U 盘里的 ISO 文件全都保留。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>Secure Boot 需额外操作：在开启 Secure Boot 的电脑上首次启动，需要手动导入证书（MOK），对小白有一定门槛；部分品牌机若 Secure Boot 锁死，可能无法使用。</li>
+              <li>不适用于单次简单任务：如果只是给一台电脑重装一次系统，用 Rufus 传统烧录可能更直接，Ventoy 的优势体现不出来。</li>
+              <li>本质是引导器：它本身不含任何杀毒或 PE 功能，需要自己准备 ISO 文件。</li>
+            </ul>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="mtVentoyLink" href="https://www.ventoy.net/en/download.html" target="_blank" rel="noreferrer" title="打开 Ventoy 官网下载页：安装包随版本更新，页面上的才是最新版" data-page-node-id="SF_MT_VENTOY_LINK">前往官网下载</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_MT_FIRPE_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_MT_FIRPE_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_MT_FIRPE_SVG"><path d="M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z" stroke="#8fb6ff" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 12h6M12 9v6" stroke="#8fb6ff" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>FirPE</h2>
+            <p>介绍：一款由国内开发者（高中生）维护的纯净 Windows PE 启动盘工具。支持 BIOS 与 UEFI 双启动，内置 EasyRC 一键重装等实用工具，且支持在 PE 环境下联网。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>纯净无捆绑：承诺无广告、无劫持、无收费，界面干净，适合反感商业 PE 捆绑软件的用户。</li>
+              <li>支持联网：这是它相比微 PE 等工具的一大优势。在 PE 里可以上网下载驱动、系统镜像，或使用远程协助。</li>
+              <li>集成 EasyRC：内置的一键重装工具对新手极其友好，跟着提示就能装系统。</li>
+              <li>开源可查：遵循 MPL 2.0 协议，源码公开，透明度高。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>新版对老硬件不友好：V2.x 版本基于较新的 Windows 11 内核，不支持缺少 SSE 4.2 指令集的老 CPU（约 2010 年前的老电脑），老机器需选用 V1.9.2 兼容版。</li>
+              <li>功能相对专一：相比 HotPE 等竞品，其在线模块生态不够丰富，主要定位还是装系统和基础维护。</li>
+            </ul>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="mtFirpeLink" href="https://firpe.cn/page-247" target="_blank" rel="noreferrer" title="打开 FirPE 官网下载页：安装包随版本更新，页面上的才是最新版" data-page-node-id="SF_MT_FIRPE_LINK">前往官网下载</a>
+        </div>
+
+        <!-- 镜像类：官方给的是固定文件地址，点按钮直接下载 -->
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_MT_KRD_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_MT_KRD_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_MT_KRD_SVG"><path d="M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z" stroke="#8ef0c0" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="11" r="2.4" stroke="#8ef0c0" stroke-width="1.5"/><path d="m14 13 2.2 2.2" stroke="#8ef0c0" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>Kaspersky Rescue Disk</h2>
+            <p>介绍：卡巴斯基的免费可启动救援盘，基于 Gentoo Linux。当系统被严重感染无法启动时，从 U 盘或光盘引导，在离线环境下用卡巴斯基引擎扫描并清除威胁。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>顶级引擎离线查杀：卡巴斯基的查杀能力在业内属于第一梯队，离线运行能清除那些在 Windows 下无法删除的顽固病毒。</li>
+              <li>图形界面友好：提供图形模式，操作体验接近 Windows 下的杀毒软件，比纯命令行救援盘易用。</li>
+              <li>高级用户可手动修复：内置工具允许有经验的用户手动恢复被破坏的系统文件。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>版本较老：目前官方主推的仍是 2018 版（基于当时的引擎和 Linux 内核），对新硬件的兼容性可能不如新出的 PE。</li>
+              <li>会修改系统文件：官方明确提示使用前建议备份，因为它会改动操作系统文件。</li>
+              <li>对内存有要求：内存低于 1GB 时可能无法正常运行。</li>
+            </ul>
+          </div>
+          <button class="btn btn-rescue btn-rescue-mt" id="mtKrdBtn" type="button" data-page-node-id="SF_MT_KRD_BTN">下载镜像</button>
+        </div>
+        <div class="card rescue-linkcard" data-page-node-id="SF_MT_KRD_LINKCARD">
+          <p class="sec-desc" data-page-node-id="SF_MT_KRD_DESC">官方下载直链（ISO 镜像，可手动复制备用；下载后用 Ventoy 或 Rufus 写入 U 盘）：</p>
+          <div class="rescue-url" id="mtKrdUrl" title="点击复制" data-page-node-id="SF_MT_KRD_URL">加载中…</div>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_MT_LIVEDISK_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_MT_LIVEDISK_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_MT_LIVEDISK_SVG"><path d="M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z" stroke="#8ef0c0" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="11" r="2.4" stroke="#8ef0c0" stroke-width="1.5"/><path d="m14 13 2.2 2.2" stroke="#8ef0c0" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>Dr.Web LiveDisk</h2>
+            <p>介绍：基于 Linux 的可启动救援盘，内置 Dr.Web CureIt! 扫描器以及文件管理器、注册表编辑器、浏览器等工具。当 Windows 因病毒感染无法正常启动时，用它引导电脑进行离线杀毒和数据抢救。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>离线查杀彻底：在 Windows 未加载的环境下运行，病毒无法隐藏或对抗，清除更干净。</li>
+              <li>附带数据救援功能：即使系统崩溃，也能通过其图形界面把重要文件拷贝到 U 盘或上传网盘。</li>
+              <li>支持联网更新：启动后可连接网络更新病毒库，保证查杀能力。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>制作稍繁琐：需要下载镜像并用工具写入 U 盘，不如 CureIt! 直接双击方便。</li>
+              <li>硬件兼容性风险：基于 Linux，极个别特殊硬件（如某些 RAID 卡）可能无法识别硬盘。</li>
+            </ul>
+          </div>
+          <button class="btn btn-rescue btn-rescue-mt" id="mtLiveDiskBtn" type="button" data-page-node-id="SF_MT_LIVEDISK_BTN">下载镜像</button>
+        </div>
+        <div class="card rescue-linkcard" data-page-node-id="SF_MT_LIVEDISK_LINKCARD">
+          <p class="sec-desc" data-page-node-id="SF_MT_LIVEDISK_DESC">官方下载直链（ISO 镜像，可手动复制备用；下载后用 Ventoy 或 Rufus 写入 U 盘）：</p>
+          <div class="rescue-url" id="mtLiveDiskUrl" title="点击复制" data-page-node-id="SF_MT_LIVEDISK_URL">加载中…</div>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_MT_QAX_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_MT_QAX_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_MT_QAX_SVG"><path d="M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z" stroke="#ffb86b" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 12.5 11 14.5 15.2 10" stroke="#ffb86b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>奇安信顽固病毒专杀工具</h2>
+            <p>介绍：奇安信反病毒团队开发的轻量化扫描工具，针对已知恶意程序和顽固木马、破坏性病毒进行清除与修复。集成本地、云、AI 三种引擎，并具备“防感染模式”以应对杀软被病毒禁用的情况。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>专治“杀软打不开”：驱动级防感染模式可绕过被 Rootkit 破坏的用户态服务，强制接管系统资源进行查杀。</li>
+              <li>多引擎协同：本地引擎保证断网可用（适合内网），云引擎应对最新变种，AI 引擎检测未知或隐藏行为。</li>
+              <li>针对性强：对勒索病毒家族（如 Gandcrab）及有对抗能力的病毒有专门处置措施。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>老系统支持有限：Windows XP SP3 以下版本“防感染模式”不生效，极老旧的工控机或 XP 机器可能需要配合 PE 使用。</li>
+              <li>主要面向已知/顽固病毒：作为专杀工具，它不能替代全功能杀毒软件，更适合作为应急响应中的一环。</li>
+            </ul>
+            <div class="tip tip-warn"><strong>解压缩密码：</strong>Focus7ooL!</div>
+          </div>
+          <button class="btn btn-rescue btn-rescue-mt" id="mtQaxBtn" type="button" data-page-node-id="SF_MT_QAX_BTN">下载工具</button>
+        </div>
+        <div class="card rescue-linkcard" data-page-node-id="SF_MT_QAX_LINKCARD">
+          <p class="sec-desc" data-page-node-id="SF_MT_QAX_DESC">官方下载直链（ZIP 压缩包，解压密码见上方，可手动复制备用）：</p>
+          <div class="rescue-url" id="mtQaxUrl" title="点击复制" data-page-node-id="SF_MT_QAX_URL">加载中…</div>
+        </div>
+
+        <!-- Dr.Web CureIt!：官方只给「申请下载」页面，没有固定文件地址 -->
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_MT_CUREIT_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_MT_CUREIT_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_MT_CUREIT_SVG"><path d="M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z" stroke="#ffb86b" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 12.5 11 14.5 15.2 10" stroke="#ffb86b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>Dr.Web CureIt!</h2>
+            <p>介绍：大蜘蛛（Dr.Web）出品的一款免费、便携式按需扫描器。它无需安装，下载后即可运行，利用 Dr.Web 的扫描引擎对系统进行一次性查杀，主要用于辅助杀毒或怀疑中毒时的快速排查。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>便携免安装：直接在可疑机器上运行，不会对宿主系统做永久性修改，适合帮他人电脑做检查。</li>
+              <li>规避恶意软件干扰：运行时文件名随机化，能在一定程度上防止被活跃病毒针对性拦截或终止。</li>
+              <li>引擎完整：虽然免费，但搭载了 Dr.Web 完整的扫描引擎，查杀能力有保障。</li>
+              <li>有详细日志：自动生成日志，方便事后复查或恢复误删项。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>无实时防护：仅是一次性扫描工具，不能替代常驻杀毒软件。</li>
+              <li>病毒库非实时更新：作为便携工具，它不包含常驻的更新模块，每次使用需重新下载最新版本以获取新库。</li>
+              <li>对活跃 Rootkit 可能力不从心：若病毒已在系统内核层活跃，在 Windows 内运行可能无法彻底清除。</li>
+            </ul>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="mtCureItLink" href="https://free.drweb.cn/download+cureit+free/" target="_blank" rel="noreferrer" title="打开 Dr.Web 官方下载页：每次使用都建议重新下载最新版" data-page-node-id="SF_MT_CUREIT_LINK">前往官网下载</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_MT_ESET_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_MT_ESET_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_MT_ESET_SVG"><path d="M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z" stroke="#ffb86b" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 12.5 11 14.5 15.2 10" stroke="#ffb86b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>ESET Online Scanner</h2>
+            <p>介绍：ESET Online Scanner 是一款易于使用的免费工具，可与任何现有病毒防护软件一起运行。需要联网才能使用。它支持每月执行定期自动检查，以查找感染内容和可疑应用程序。</p>
+            <details class="mt-more">
+              <summary>展开查看完整使用步骤</summary>
+              <p class="mt-h">要求</p>
+              <ul class="mt-list">
+                <li>Windows 操作系统</li>
+                <li>400 MB 可用磁盘空间</li>
+              </ul>
+              <p class="mt-h">入门</p>
+              <ol class="mt-list">
+                <li>通过单击一次性扫描按钮，从 ESET 网站下载 ESET Online Scanner。</li>
+                <li>双击下载的 .exe 文件，以运行该应用程序。</li>
+                <li>选择应用程序语言。</li>
+                <li>单击入门，然后确认用户访问控制窗口中的同意提示。</li>
+                <li>在使用条款屏幕中，如果同意使用条款，则单击接受。在接受使用条款后，将在桌面上创建 ESET Online Scanner 的快捷方式。</li>
+                <li>选择是否加入客户体验改进计划以及是否启用检测反馈系统。单击继续。</li>
+                <li>选择扫描类型：
+                  <ul class="mt-sublist">
+                    <li>完全扫描是对整个计算机进行深度检测。最多可能需要几个小时，具体取决于存储的数据量。“完全扫描”可帮助您确保计算机上没有恶意软件。</li>
+                    <li>快速扫描使用与“完全扫描”相同的技术，但仅专注于其中可能隐藏恶意软件的文件。当仅需要快速检查计算机时，它会非常有用。</li>
+                    <li>自定义扫描 – 允许您选择特定文件位置和修改其他扫描设置。</li>
+                  </ul>
+                </li>
+                <li>选择是否启用潜在不受欢迎的应用程序检测。如果已选择自定义扫描，则可以调整高级设置：
+                  <ul class="mt-sublist">
+                    <li>检测可疑应用程序 – 可疑应用程序包括使用加壳程序或保护程序压缩的程序。恶意软件作者经常利用这些保护程序来逃避检测。</li>
+                    <li>检测潜在不安全的应用程序 – 潜在不安全的应用程序是合法工具（通常为商业工具），例如远程管理或密码破解工具，但可能被用于恶意目的。</li>
+                    <li>扫描压缩文件 – 压缩文件还可能包含不构成直接风险的检测。</li>
+                  </ul>
+                </li>
+                <li>单击开始扫描。完成下载检测模块更新后，扫描开始。扫描进度通过进度条显示，同时显示正在扫描的文件的路径和标题。可以随时暂停或取消扫描。</li>
+                <li>扫描完成后，可单击保存扫描日志以便后期查看结果。如果发现相关检测，请单击查看详细结果。还可以恢复隔离的文件。单击继续。</li>
+                <li>您可以启用定期扫描和更改定期扫描计划。单击继续。</li>
+                <li>在感谢您使用 ESET Online Scanner 屏幕中，可以为该应用程序评分并留下反馈。可以选择关闭时删除应用程序数据复选框，以从系统中卸载 ESET Online Scanner。单击继续（如果您对应用程序进行了评级），或者单击关闭而不提供反馈。</li>
+                <li>如果单击了继续，欢迎留下您的反馈信息。单击在简短调查中告诉我们更多关于您对 ESET 的想法，这将直接带您进入调查；或单击提交并关闭。</li>
+                <li>在收件箱扫描结果屏幕中，您可以键入电子邮件地址以接收扫描结果。单击提交即可将扫描结果发送到您的电子邮件地址，或单击关闭应用程序以结束使用 ESET Online Scanner。</li>
+              </ol>
+              <p class="mt-h">扫描报告与隔离区</p>
+              <ul class="mt-list">
+                <li>隔离区的主要功能是安全地存储受感染的文件。您可以在已解决的检测下查看所有已成功清理的威胁和潜在不受欢迎的应用程序；某些检测到的对象无法在扫描期间清理，它们保留在未解决的检测下。<strong>必须重新启动计算机才能清除未解决的检测。</strong></li>
+                <li>查看隔离文件：完成初始扫描；如果找到受感染的文件，依次单击查看详细结果。要稍后显示“隔离区”，请重新运行该应用程序，然后单击欢迎回到 ESET Online Scanner 屏幕上的隔离区磁贴。</li>
+                <li>恢复隔离文件：单击恢复已清理的文件，选择要恢复的文件，然后单击恢复文件（再确认一次恢复文件）。</li>
+                <li>删除隔离文件：无法删除单个隔离文件。要删除所有隔离文件，请卸载 ESET Online Scanner，然后再次运行它。</li>
+              </ul>
+            </details>
+          </div>
+          <button class="btn btn-rescue btn-rescue-mt" id="mtEsetBtn" type="button" data-page-node-id="SF_MT_ESET_BTN">下载工具</button>
+        </div>
+        <div class="card rescue-linkcard" data-page-node-id="SF_MT_ESET_LINKCARD">
+          <p class="sec-desc" data-page-node-id="SF_MT_ESET_DESC">官方下载直链（在线安装程序，运行时需要联网下载病毒库，可手动复制备用）：</p>
+          <div class="rescue-url" id="mtEsetUrl" title="点击复制" data-page-node-id="SF_MT_ESET_URL">加载中…</div>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_MT_FSECURE_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_MT_FSECURE_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_MT_FSECURE_SVG"><path d="M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z" stroke="#ffb86b" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 12.5 11 14.5 15.2 10" stroke="#ffb86b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>F-Secure Online Scanner</h2>
+            <p>介绍：F-Secure 提供的免费在线扫描器。下载一个很小的可执行文件运行即可，无需安装，用于快速检查电脑是否感染病毒、木马或间谍软件。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>极简操作：下载 → 双击 → 扫描，几乎没有多余选项，适合小白用户。</li>
+              <li>可与现有杀软共存：设计上允许在已安装其他杀毒软件的电脑上运行，作为补充扫描。</li>
+              <li>轻量：文件体积极小，不占用多少磁盘空间。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>自动化处理，用户无选择权：扫描到威胁后会自动删除，用户无法选择隔离或忽略，存在误删风险，且没有设置菜单。</li>
+              <li>仅限在线：需要联网下载病毒库和组件。</li>
+              <li>功能单一：没有实时防护，仅作一次性扫描。</li>
+            </ul>
+          </div>
+          <button class="btn btn-rescue btn-rescue-mt" id="mtFsecureBtn" type="button" data-page-node-id="SF_MT_FSECURE_BTN">下载工具</button>
+        </div>
+        <div class="card rescue-linkcard" data-page-node-id="SF_MT_FSECURE_LINKCARD">
+          <p class="sec-desc" data-page-node-id="SF_MT_FSECURE_DESC">官方下载直链（在线扫描器，运行时会自动下载病毒库，可手动复制备用）：</p>
+          <div class="rescue-url" id="mtFsecureUrl" title="点击复制" data-page-node-id="SF_MT_FSECURE_URL">加载中…</div>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_MT_HITMAN_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_MT_HITMAN_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_MT_HITMAN_SVG"><path d="M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z" stroke="#ffb86b" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 12.5 11 14.5 15.2 10" stroke="#ffb86b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>HitmanPro</h2>
+            <p>介绍：HitmanPro 是一款来自荷兰的多引擎云反病毒扫描器，需要联网使用。其开发商 SurfRight 已于 2015 年底被 Sophos 收购。软件提供免费扫描功能，但病毒清除需要付费或处于试用期内。作为一款辅助安全工具，HitmanPro 体积小巧，无需安装即可运行，并能与用户现有的杀毒软件协同工作而无冲突。它利用来自多个安全实验室的云端威胁库进行扫描，并采用行为分析技术以检测传统签名库可能遗漏的零日威胁。软件提供快速扫描与深度扫描模式，能够检测并清除病毒、木马、勒索软件、rootkit、间谍软件等多种恶意软件，并修复被恶意软件篡改的系统设置。</p>
+            <div class="tip tip-warn"><strong>注意：</strong>扫描免费，<strong>清除需要付费或处于试用期内</strong>。</div>
+          </div>
+          <button class="btn btn-rescue btn-rescue-mt" id="mtHitmanBtn" type="button" data-page-node-id="SF_MT_HITMAN_BTN">下载工具</button>
+        </div>
+        <div class="card rescue-linkcard" data-page-node-id="SF_MT_HITMAN_LINKCARD">
+          <p class="sec-desc" data-page-node-id="SF_MT_HITMAN_DESC">官方下载直链（64 位版本，可手动复制备用）：</p>
+          <div class="rescue-url" id="mtHitmanUrl" title="点击复制" data-page-node-id="SF_MT_HITMAN_URL">加载中…</div>
+        </div>
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_MT_EEK_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_MT_EEK_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_MT_EEK_SVG"><path d="M12 3 4 6v6c0 5 3.4 8.5 8 9 4.6-.5 8-4 8-9V6l-8-3Z" stroke="#ffb86b" stroke-width="1.5" stroke-linejoin="round"/><path d="M9 12.5 11 14.5 15.2 10" stroke="#ffb86b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>Emsisoft Emergency Kit</h2>
+            <p>介绍：Emsisoft 出品的便携式恶意软件清除工具包，包含图形界面的 Emergency Kit Scanner 和命令行扫描器。采用双引擎技术，可作为“第二意见”扫描器使用。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>双引擎查杀：结合了 Emsisoft 自身引擎和 Bitdefender 引擎（视版本而定），对木马、间谍软件、PUP 的检出率较高。</li>
+              <li>完全便携：解压即用，可放在 U 盘里随身携带，适合技术人员。</li>
+              <li>提供命令行版：方便脚本自动化或批量处理。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>仅限 Windows 环境：它运行在 Windows 之内，如果病毒已阻止程序启动，则无法运行。此时需借助 PE 或救援盘。</li>
+              <li>免费授权仅限私人使用：商业或营利性环境使用需核实授权条款。</li>
+              <li>无实时防护：只是按需扫描器。</li>
+            </ul>
+          </div>
+          <button class="btn btn-rescue btn-rescue-mt" id="mtEekBtn" type="button" data-page-node-id="SF_MT_EEK_BTN">下载工具</button>
+        </div>
+        <div class="card rescue-linkcard" data-page-node-id="SF_MT_EEK_LINKCARD">
+          <p class="sec-desc" data-page-node-id="SF_MT_EEK_DESC">官方下载直链（便携版安装包，可手动复制备用）：</p>
+          <div class="rescue-url" id="mtEekUrl" title="点击复制" data-page-node-id="SF_MT_EEK_URL">加载中…</div>
+        </div>
+      </section>
+
+      <!-- 在线分析平台（2026-12-05）：与「其他急救工具」同一套卡片结构（.rescue-hero / .mt-h / .mt-list），
+           区别只有一处：这些平台没有文件下载，右侧是普通外链，点了在新标签页打开官网。
+           因此本段不含任何脚本、不进 SF_RESCUE_TOOLS —— 删掉它，其余功能不受影响。 -->
+      <section class="sec" id="onlinescan" data-page-node-id="SF_ONLINESCAN_SEC">
+        <div class="card" data-page-node-id="SF_ONLINESCAN_INTRO">
+          <p class="sec-desc" data-page-node-id="SF_ONLINESCAN_DESC">这里收录常用的在线文件分析与沙箱平台：先用多引擎扫描做初筛，再按需送进交互式沙箱看行为。每件都沿用「银狐急救」的卡片结构——说明、优点与不足、登录要求，右侧按钮直接在新标签页打开官网。</p>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_OS_VT_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_OS_VT_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_OS_VT_SVG"><circle cx="11" cy="11" r="6.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M15.6 15.6 20 20M11 8.2a2.8 2.8 0 0 1 2.8 2.8" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>VirusTotal</h2>
+            <p>介绍：谷歌旗下的多引擎在线病毒扫描平台，集成了数十家杀毒引擎，同时提供基础沙箱行为分析。它是安全从业者最常用的样本初筛工具。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>引擎数量多、检测速度快；支持上传最大 650MB 的文件（受密码保护压缩包限制 3MB）；附带关系图和社区情报，可快速查看文件信誉。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>存在一定误报，需结合多源情报判断；部分详细引擎报告可能需要特定网络环境才能查看；新手面对海量信息容易无从下手。</li>
+            </ul>
+            <p class="mt-h">登录要求</p>
+            <p>基础扫描无需登录，匿名即可上传和分析。但 API 调用、大文件上传及高级功能需要注册账号。</p>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="vtLink" href="https://www.virustotal.com/gui/home/upload" target="_blank" rel="noreferrer" title="在新标签页打开 VirusTotal 官网" data-page-node-id="SF_OS_VT_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_OS_THREATBOOK_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_OS_THREATBOOK_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_OS_THREATBOOK_SVG"><circle cx="11" cy="11" r="6.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M15.6 15.6 20 20M11 8.2a2.8 2.8 0 0 1 2.8 2.8" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>微步云沙箱</h2>
+            <p>介绍：微步在线旗下的文件威胁分析平台，支持 Windows/Linux 常见文件类型及 URL 分析，基于云端自动化动态分析。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>检测速度快，报告详细且中文本地化好；登录后支持最大 300MB 文件；对国内流行病毒和样本有较好的覆盖。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>免登录状态下仅提供有限次数的查询和部分报告展示；部分高级功能需企业认证或付费。</li>
+            </ul>
+            <p class="mt-h">登录要求</p>
+            <p>非强制，但强烈建议登录。官方隐私政策明确，用户可选择不注册/登录使用，但仅获得有限服务和部分报告。注册需手机号或邮箱验证。</p>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="threatbookLink" href="https://s.threatbook.com/" target="_blank" rel="noreferrer" title="在新标签页打开 微步云沙箱 官网" data-page-node-id="SF_OS_THREATBOOK_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_OS_ANYRUN_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_OS_ANYRUN_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_OS_ANYRUN_SVG"><circle cx="11" cy="11" r="6.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M15.6 15.6 20 20M11 8.2a2.8 2.8 0 0 1 2.8 2.8" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>ANY.RUN</h2>
+            <p>介绍：交互式在线沙箱，允许用户实时操作虚拟机内的恶意软件运行环境，并记录所有行为。免费社区版即可体验实时交互。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>交互性是最大亮点，可手动点击、输入，绕过反沙箱检测；行为记录直观（进程树、网络连接、注册表改动）；支持 Windows、Linux、Android 多种环境。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>免费社区版限制严格：虚拟机运行超时仅 60 秒（可申请加时），最大文件 10MB；社区版样本默认公开，不可用于内部敏感样本分析；高级恶意软件可能识别 ANY.RUN 环境。</li>
+            </ul>
+            <p class="mt-h">登录要求</p>
+            <p>必须注册账号。免费版即需登录使用。</p>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="anyrunLink" href="https://app.any.run/" target="_blank" rel="noreferrer" title="在新标签页打开 ANY.RUN 官网" data-page-node-id="SF_OS_ANYRUN_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_OS_OPENTIP_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_OS_OPENTIP_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_OS_OPENTIP_SVG"><circle cx="11" cy="11" r="6.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M15.6 15.6 20 20M11 8.2a2.8 2.8 0 0 1 2.8 2.8" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>卡巴斯基威胁情报门户</h2>
+            <p>介绍：卡巴斯基开放的威胁情报门户，提供文件、URL、IP、哈希的信誉查询，并集成了卡巴斯基的云沙箱能力。注册后可获得比匿名更多的功能。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>背靠卡巴斯基顶级威胁情报和引擎；注册用户可获得更完整的报告和云沙箱分析；支持 API 集成到分析流程中。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>匿名访问功能有限，深度报告和私有提交需注册；部分高级威胁情报内容指向付费版 Threat Intelligence Portal。</li>
+            </ul>
+            <p class="mt-h">登录要求</p>
+            <p>非强制，但注册收益明显。匿名可使用基础查询，注册（卡巴斯基账号）后可解锁更多功能如私有提交。</p>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="opentipLink" href="https://opentip.kaspersky.com/" target="_blank" rel="noreferrer" title="在新标签页打开 卡巴斯基威胁情报门户 官网" data-page-node-id="SF_OS_OPENTIP_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_OS_VIRSCAN_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_OS_VIRSCAN_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_OS_VIRSCAN_SVG"><circle cx="11" cy="11" r="6.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M15.6 15.6 20 20M11 8.2a2.8 2.8 0 0 1 2.8 2.8" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>VirScan</h2>
+            <p>介绍：国内老牌多引擎在线病毒扫描平台，集成数十家杀毒引擎，支持文件上传检测。用户协议声明仅限个人非商业用途。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>无需登录即可使用，门槛极低；支持最大 100MB 文件；中文界面友好。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>引擎数量少于 VirusTotal，病毒库和引擎版本相对落后；检测时间相对较长；部分沙箱分析功能需登录才能使用；网站界面较陈旧。</li>
+            </ul>
+            <p class="mt-h">登录要求</p>
+            <p>基础多引擎扫描无需登录。但 VirScan 集成的第三方沙箱分析功能，需事先注册并登录账号方可使用。</p>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="virscanLink" href="https://www.virscan.org/" target="_blank" rel="noreferrer" title="在新标签页打开 VirScan 官网" data-page-node-id="SF_OS_VIRSCAN_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_OS_JOTTI_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_OS_JOTTI_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_OS_JOTTI_SVG"><circle cx="11" cy="11" r="6.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M15.6 15.6 20 20M11 8.2a2.8 2.8 0 0 1 2.8 2.8" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>Jotti's Malware Scan</h2>
+            <p>介绍：一个非常简洁的免费在线多引擎文件扫描服务，无需注册即可使用，运营历史超过 20 年。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>完全免费且匿名，无需任何账号；界面极简，操作零门槛；支持一次上传最多 5 个文件，单文件上限 250MB。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>仅提供多引擎扫描结果，没有行为分析或沙箱功能；引擎数量相对有限；网站功能多年未有大更新。</li>
+            </ul>
+            <p class="mt-h">登录要求</p>
+            <p>完全无需登录，匿名使用。</p>
+            <p class="mt-links">
+              <a href="https://virusscan.jotti.org/zh-CN/scan-file" target="_blank" rel="noreferrer">中文版</a><span class="mt-sep">·</span><a href="https://virusscan.jotti.org/en-US/scan-file" target="_blank" rel="noreferrer">英文版</a>
+            </p>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="jottiLink" href="https://virusscan.jotti.org/zh-CN/scan-file" target="_blank" rel="noreferrer" title="在新标签页打开 Jotti's Malware Scan 官网" data-page-node-id="SF_OS_JOTTI_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_OS_QAXSB_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_OS_QAXSB_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_OS_QAXSB_SVG"><circle cx="11" cy="11" r="6.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M15.6 15.6 20 20M11 8.2a2.8 2.8 0 0 1 2.8 2.8" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>奇安信情报沙箱</h2>
+            <p>介绍：奇安信旗下的在线沙箱分析平台，提供文件动态行为分析、网络行为检测和威胁情报关联。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>背靠奇安信威胁情报数据，对国内 APT 和黑产样本有较好覆盖；报告包含行为逻辑和外连信息；与奇安信产品线可联动。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>检测时间较长；部分深度功能可能面向企业客户。</li>
+            </ul>
+            <p class="mt-h">登录要求</p>
+            <p>允许匿名提交，但需要注册奇安信账号方可使用完整功能。</p>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="qaxsbLink" href="https://sandbox.ti.qianxin.com/sandbox/page" target="_blank" rel="noreferrer" title="在新标签页打开 奇安信情报沙箱 官网" data-page-node-id="SF_OS_QAXSB_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_OS_SB360_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_OS_SB360_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_OS_SB360_SVG"><circle cx="11" cy="11" r="6.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M15.6 15.6 20 20M11 8.2a2.8 2.8 0 0 1 2.8 2.8" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>360沙箱云</h2>
+            <p>介绍：360 旗下的在线沙箱分析平台，提供文件动态分析、行为检测和威胁情报查询。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>对国内流行木马、病毒有较好的检出能力；检测速度较快；报告包含行为逻辑图。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>公开的免费版存在限制；引擎/沙箱能力细节披露较少；报告深度可能不及专业付费沙箱。</li>
+            </ul>
+            <p class="mt-h">登录要求</p>
+            <p>需要注册 360 账号。</p>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="sb360Link" href="https://ata.360.net/" target="_blank" rel="noreferrer" title="在新标签页打开 360沙箱云 官网" data-page-node-id="SF_OS_SB360_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_OS_SANGFOR_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_OS_SANGFOR_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_OS_SANGFOR_SVG"><circle cx="11" cy="11" r="6.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M15.6 15.6 20 20M11 8.2a2.8 2.8 0 0 1 2.8 2.8" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>深信服云沙箱</h2>
+            <p>介绍：深信服旗下的在线沙箱分析平台，提供文件动态行为分析、网络流量检测和威胁情报关联。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>网络分析能力较好；与深信服安全设备（如 NGAF、SIP）可形成联动；支持动态检测。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>检测速度较慢；免费版的文件大小和分析次数限制不够透明；报告风格偏向企业级用户。</li>
+            </ul>
+            <p class="mt-h">登录要求</p>
+            <p>推测需要注册深信服社区账号。</p>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="sangforLink" href="https://ti.sangfor.com.cn/sandbox-dashboard" target="_blank" rel="noreferrer" title="在新标签页打开 深信服云沙箱 官网" data-page-node-id="SF_OS_SANGFOR_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_OS_DBAPP_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_OS_DBAPP_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_OS_DBAPP_SVG"><circle cx="11" cy="11" r="6.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M15.6 15.6 20 20M11 8.2a2.8 2.8 0 0 1 2.8 2.8" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>安恒云沙箱</h2>
+            <p>介绍：安恒信息旗下的在线沙箱平台，提供恶意文件动态分析、行为检测和威胁情报。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>动态检测效果尚可；任务可选公开或不公开，灵活性较好；与安恒安全产品体系可联动。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>检测速度较慢；引擎数量和检测深度与头部平台有差距；公开资料较少，功能细节不透明。</li>
+            </ul>
+            <p class="mt-h">登录要求</p>
+            <p>需要注册安恒账号。</p>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="dbappLink" href="https://ti.dbappsecurity.com.cn/cloud-sandbox" target="_blank" rel="noreferrer" title="在新标签页打开 安恒云沙箱 官网" data-page-node-id="SF_OS_DBAPP_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_OS_HYBRID_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_OS_HYBRID_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_OS_HYBRID_SVG"><circle cx="11" cy="11" r="6.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M15.6 15.6 20 20M11 8.2a2.8 2.8 0 0 1 2.8 2.8" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>Hybrid Analysis</h2>
+            <p>介绍：CrowdStrike 旗下的免费在线恶意软件分析服务，结合多引擎扫描和 Falcon 沙箱的动态行为分析。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>免费且功能较为完整，提供动态行为报告、网络 IOC、MITRE ATT&amp;CK 映射等；社区样本库丰富，可搜索历史报告；支持多种文件类型。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>单文件上限 250MB；分析队列有时较长，等待时间较久；部分高级功能（如私有分析）需付费；界面信息密度高，新手学习成本较大。</li>
+            </ul>
+            <p class="mt-h">登录要求</p>
+            <p>通常需要注册账号才能提交样本和查看完整报告。公开信息未提及强制两步验证。</p>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="hybridLink" href="https://hybrid-analysis.com/" target="_blank" rel="noreferrer" title="在新标签页打开 Hybrid Analysis 官网" data-page-node-id="SF_OS_HYBRID_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_OS_CVERC_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_OS_CVERC_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_OS_CVERC_SVG"><circle cx="11" cy="11" r="6.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M15.6 15.6 20 20M11 8.2a2.8 2.8 0 0 1 2.8 2.8" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>国家计算机病毒协同分析平台</h2>
+            <p>介绍：国内官方背景的病毒样本协同分析平台，由国家计算机病毒应急处理中心等相关机构运营。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>官方权威性，适合涉及国内网络安全事件的样本报送和协同分析；与国内执法和应急体系衔接。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>功能细节相对粗糙；单文件大小限制 300MB；分析能力较弱；更适合企业或机构在应急流程中对接。</li>
+            </ul>
+            <p class="mt-h">登录要求</p>
+            <p>需要注册账号。</p>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="cvercLink" href="https://virus.cverc.org.cn/#/entirety/upload" target="_blank" rel="noreferrer" title="在新标签页打开 国家计算机病毒协同分析平台 官网" data-page-node-id="SF_OS_CVERC_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_OS_OPSWAT_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_OS_OPSWAT_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_OS_OPSWAT_SVG"><circle cx="11" cy="11" r="6.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M15.6 15.6 20 20M11 8.2a2.8 2.8 0 0 1 2.8 2.8" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>OPSWAT MetaDefender Cloud</h2>
+            <p>介绍：OPSWAT 旗下的多引擎扫描与文件安全分析云平台，除病毒扫描外，还强调深度内容 disarm 与重建（Deep CDR）和多重扫描技术，常用于文件上传安全场景。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>多引擎扫描 + Deep CDR（剥离文件中的潜在恶意内容）是差异化优势；适合企业评估文件上传通道的安全性；提供 API 便于集成。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>免费版有每日扫描次数和文件大小限制；沙箱行为分析深度可能不如专业交互式沙箱；更偏向企业级文件安全网关场景，纯手工分析体验一般。</li>
+            </ul>
+            <p class="mt-h">登录要求</p>
+            <p>需要注册账号（通常使用邮箱）才能使用 API 和完整扫描功能。要求两步验证。</p>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="opswatLink" href="https://metadefender.com/analyze" target="_blank" rel="noreferrer" title="在新标签页打开 OPSWAT MetaDefender Cloud 官网" data-page-node-id="SF_OS_OPSWAT_BTN">打开官网</a>
+        </div>
+
+      </section>
+
+      <!-- 反勒索平台（2026-12-05）：与「其他急救工具」同一套卡片结构（.rescue-hero / .mt-h / .mt-list），
+           区别只有一处：这些平台没有文件下载，右侧是普通外链，点了在新标签页打开官网。
+           因此本段不含任何脚本、不进 SF_RESCUE_TOOLS —— 删掉它，其余功能不受影响。 -->
+      <section class="sec" id="ransomware" data-page-node-id="SF_RANSOMWARE_SEC">
+        <div class="card" data-page-node-id="SF_RANSOMWARE_INTRO">
+          <p class="sec-desc" data-page-node-id="SF_RANSOMWARE_DESC">中招勒索后，先确认是哪个家族，再找对应的解密工具。这里收录解密工具库与勒索家族查询入口，同样沿用卡片结构。记住：不要支付赎金。</p>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_RW_NMR_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_RW_NMR_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_RW_NMR_SVG"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14v2.5" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>NoMoreRansom</h2>
+            <p>介绍：由欧洲刑警组织、荷兰警方与多家安全公司联合发起的非营利项目，是一个汇集各类勒索病毒解密工具的中央仓库。网站提供中文界面，可按勒索软件名称查找对应的解密工具，同时提供勒索病毒的基础科普和预防建议。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>权威性与覆盖面兼具，是执法机构与私营企业合作的标杆项目；收录的解密工具来源可靠，且持续更新；中文界面对国内用户友好。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>并非所有勒索病毒都有解密方案，网站本身也明确提示“目前并不是每种类型都有相应的解决方案”；部分工具可能仅适用于特定版本，需仔细核对说明。</li>
+            </ul>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="nmrLink" href="https://www.nomoreransom.org/zh/index.html" target="_blank" rel="noreferrer" title="在新标签页打开 NoMoreRansom 官网" data-page-node-id="SF_RW_NMR_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_RW_IDR_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_RW_IDR_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_RW_IDR_SVG"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14v2.5" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>ID Ransomware</h2>
+            <p>介绍：一个专注于识别勒索病毒类型的免费服务，而非直接解密。用户上传勒索信或加密文件样本，平台通过比对签名数据库（目前已收录 1192 种勒索软件）判断是哪个家族，并告知是否存在已知的解密可能。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>识别能力强，数据库覆盖广；操作极简，上传勒索信或加密文件即可；完全免费，无需注册。对于尚不清楚自己中了什么毒的用户，这是定位问题的第一步。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>只做识别，不做解密，网站明确声明“不提供自动恢复”；上传文件可能被共享给可信分析师用于研究，不能保证 100% 保密，涉及敏感数据的样本需谨慎；对于新型或变种勒索软件，可能无法识别。</li>
+            </ul>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="idrLink" href="https://id-ransomware.malwarehunterteam.com/" target="_blank" rel="noreferrer" title="在新标签页打开 ID Ransomware 官网" data-page-node-id="SF_RW_IDR_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_RW_VENUS_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_RW_VENUS_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_RW_VENUS_SVG"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14v2.5" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>VenusEye勒索病毒搜索引擎</h2>
+            <p>介绍：启明星辰旗下 VenusEye 威胁情报中心提供的勒索病毒查询服务，支持超 300 种勒索病毒家族。输入病毒名、加密文件后缀、黑客邮箱，或直接上传加密文件/勒索提示文件，即可查询病毒详情和相关处置建议。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>背靠启明星辰威胁情报数据，国内样本覆盖较好；查询方式灵活，支持后缀、邮箱等多种线索；与 VenusEye 威胁情报体系联动，可获取更丰富的上下文信息。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>公开资料中关于免费查询的具体限制（如每日次数、文件大小）不够透明；相比 ID Ransomware 的 1192 种，家族覆盖数量较少；部分深度处置建议可能需企业级情报服务支持。</li>
+            </ul>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="venusLink" href="https://lesuo.venuseye.com.cn/" target="_blank" rel="noreferrer" title="在新标签页打开 VenusEye勒索病毒搜索引擎 官网" data-page-node-id="SF_RW_VENUS_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_RW_RW360_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_RW_RW360_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_RW_RW360_SVG"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14v2.5" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>360勒索病毒搜索引擎</h2>
+            <p>介绍：360 公司于 2017 年推出的勒索病毒查询服务，支持检索超 800 种常见勒索病毒。用户可输入病毒名、后缀等信息查找病毒详情，并可配合集成在 360 安全卫士中的“解密大师”使用。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>与 360 解密大师深度集成，查询后可直接调用解密工具；国内用户基数大，对流行样本响应较快；个人用户免费使用。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>解密工具绑定 360 安全卫士，无法作为独立便携工具使用；公开的家族覆盖数量（800+）虽多，但对于非 360 生态用户可能不够友好。</li>
+            </ul>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="rw360Link" href="https://lesuobingdu.360.cn/" target="_blank" rel="noreferrer" title="在新标签页打开 360勒索病毒搜索引擎 官网" data-page-node-id="SF_RW_RW360_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_RW_RWQAX_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_RW_RWQAX_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_RW_RWQAX_SVG"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14v2.5" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>奇安信勒索病毒搜索引擎</h2>
+            <p>介绍：奇安信推出的勒索病毒查询与解密入口。支持输入病毒名、家族名、加密后缀、勒索邮箱、勒索信名，或上传加密文件，查找病毒详情和解密工具。网站同时提供“天擎勒索解密工具”的下载，宣称支持解密 100 多种勒索病毒。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>查询维度较全面，覆盖文件名、后缀、邮箱、勒索信等多种线索；提供独立的解密工具包（QAXSkylar_Decryptor），不强制绑定终端产品；背靠奇安信威胁情报数据。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>解密工具宣称支持的家族数量（100+）相对有限；独立工具包的更新频率和覆盖范围需以官网实际为准；部分深度功能可能面向奇安信企业客户。</li>
+            </ul>
+            <p class="mt-links">
+              <a href="https://dl.qianxin.com/tools/QAXSkylar_Decryptor_1.0.0.1011_win.zip" target="_blank" rel="noreferrer">天擎勒索解密工具下载</a>
+            </p>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="rwqaxLink" href="https://lesuobingdu.qianxin.com/" target="_blank" rel="noreferrer" title="在新标签页打开 奇安信勒索病毒搜索引擎 官网" data-page-node-id="SF_RW_RWQAX_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_RW_AVAST_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_RW_AVAST_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_RW_AVAST_SVG"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14v2.5" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>Avast免费勒索软件解密工具</h2>
+            <p>介绍：Avast 提供的免费解密工具合集，按勒索软件名称分类列出，每个工具配有感染特征说明（如文件后缀变化、勒索信名称），用户可根据这些标志判断并下载对应解密器。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>分类清晰，指引具体，每个条目都说明了如何识别该勒索软件（例如文件被改为何种后缀、勒索信文件名是什么），对新手友好；完全免费，覆盖了 AES_NI、Babuk、Bart、Globe 等多个家族。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>工具仅限 Windows 平台，Mac 用户需借助 WINE/CrossOver 等仿真层才能运行部分解密器；覆盖的家族数量有限，更新速度可能不及专业解密工具库；部分工具仅支持特定变种（如 CryptoMix 仅支持“离线密钥”加密的文件）。</li>
+            </ul>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="avastLink" href="https://www.avast.com/zh-cn/ransomware-decryption-tools#pc" target="_blank" rel="noreferrer" title="在新标签页打开 Avast免费勒索软件解密工具 官网" data-page-node-id="SF_RW_AVAST_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_RW_EMSISOFT_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_RW_EMSISOFT_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_RW_EMSISOFT_SVG"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14v2.5" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>Emsisoft Free Ransomware Decryption Tools</h2>
+            <p>介绍：Emsisoft 提供的免费解密工具集合，页面按勒索软件家族逐一列出，每个工具都附有详细的版本号、更新时间、适用条件（如需要文件对、需要 ID 等）以及下载链接。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>说明极为详尽，每个解密器的适用条件、所需材料（如加密文件+原始文件对）、特殊注意事项都写得很清楚，能最大程度避免误用；覆盖家族较广，从 777、Al-Namrood 到 AstraLocker、Avaddon 等均有收录；工具独立可下载。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>官方技术支持仅限付费产品客户，免费用户只能自行尝试；部分工具需要用户提供加密/未加密文件对才能工作，如果原始文件已丢失则无法使用；工具可能仅适用于特定版本，勒索软件更新后可能失效。</li>
+            </ul>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="emsisoftLink" href="https://www.emsisoft.com/en/ransomware-decryption/" target="_blank" rel="noreferrer" title="在新标签页打开 Emsisoft Free Ransomware Decryption Tools 官网" data-page-node-id="SF_RW_EMSISOFT_BTN">打开官网</a>
+        </div>
+
+        <div class="card rescue-hero rescue-hero-mt" data-page-node-id="SF_RW_KASPERSKY_HERO">
+          <div class="rescue-ico rescue-ico-mt" data-page-node-id="SF_RW_KASPERSKY_ICO">
+            <svg viewBox="0 0 24 24" fill="none" data-page-node-id="SF_RW_KASPERSKY_SVG"><rect x="5" y="10.5" width="14" height="9.5" rx="2.2" stroke="#8fb6ff" stroke-width="1.6"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5M12 14v2.5" stroke="#8fb6ff" stroke-width="1.6" stroke-linecap="round"/></svg>
+          </div>
+          <div class="rescue-txt">
+            <h2>卡巴斯基免费勒索软件解密器</h2>
+            <p>介绍：卡巴斯基的 No Ransom 项目提供一系列免费解密工具，包括 Rakhni Decryptor、Rannoh Decryptor、Shade Decryptor、Xorist Decryptor 等，分别针对特定勒索软件家族。企业版入口为 noransom.kaspersky.com，个人版通过 support.kaspersky.com/utility 获取。</p>
+            <p class="mt-h">优点</p>
+            <ul class="mt-list">
+              <li>背靠卡巴斯基的恶意软件研究能力，解密工具质量较高；部分工具由卡巴斯基与执法机构合作开发（如 CoinVault 解密器与荷兰警方合作）；Rakhni Decryptor 等工具覆盖了多个家族（TeslaCrypt、Chimera、Crysis 等）及其变种。</li>
+            </ul>
+            <p class="mt-h">不足</p>
+            <ul class="mt-list">
+              <li>工具列表相对精简，覆盖的家族数量不如 NoMoreRansom 或 Emsisoft 广泛；部分工具更新频率较低（如 Wildfire Decryptor 最后更新于 2016 年）；官方技术支持仅面向卡巴斯基付费产品客户，免费用户遇到问题只能参考 FAQ。</li>
+            </ul>
+            <p class="mt-links">
+              <a href="https://noransom.kaspersky.com/zh/" target="_blank" rel="noreferrer">企业版入口</a><span class="mt-sep">·</span><a href="https://support.kaspersky.com/utility" target="_blank" rel="noreferrer">个人版入口</a>
+            </p>
+          </div>
+          <a class="btn btn-rescue btn-rescue-mt" id="kasperskyLink" href="https://noransom.kaspersky.com/zh/" target="_blank" rel="noreferrer" title="在新标签页打开 卡巴斯基免费勒索软件解密器 官网" data-page-node-id="SF_RW_KASPERSKY_BTN">打开官网</a>
+        </div>
+
+
+        <div class="card" data-page-node-id="SF_RANSOMWARE_REMIND">
+          <p class="sec-desc" data-page-node-id="SF_RANSOMWARE_REMIND_TXT">提醒：不要向攻击者支付赎金，支付并不能保证恢复数据，且会助长犯罪。</p>
+        </div>
+      </section>
 
       <!-- 子页面：外观主题（下钻，与规则与名单同款进入/返回逻辑） -->
       <!-- 关于 -->
@@ -818,6 +1612,26 @@
        加一串裸 <li>，刷新后才消失。原结构见 .bak/20261125_toast/options.html，需要恢复时拷回。
        注意：这里不能用 HTML 注释符把它整体包起来 —— 原块内部已有一层注释，嵌套会让外层提前闭合。 -->
 
+  <!-- 首次安装提示（2026-12-05，FF 线）：Firefox 上有「AMO 安装」与「about:debugging 临时加载」
+       两种装法，前者由浏览器自动更新、后者重启即消失。首次安装时问一句，并把人送到
+       「关于 → 版本」那一行（版本号与 Firefox Add-ons 通道都在那里）。
+       只在后台 onInstalled 的 reason === 'install' 时弹一次；点确定或取消都会清掉 pending。
+       文案与 Chromium 线不同是刻意的：那边讲商店版 vs 开发人员模式，这边讲 AMO vs 临时加载。 -->
+  <div class="modal-overlay" id="envPromptModal" role="dialog" aria-modal="true" aria-labelledby="envPromptTitle">
+    <div class="modal env-modal">
+      <div class="modal-ico">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#7db4ff" stroke-width="1.6"/><path d="M12 8v5M12 16h.01" stroke="#7db4ff" stroke-width="2" stroke-linecap="round"/></svg>
+      </div>
+      <h3 id="envPromptTitle">先确认一下安装方式</h3>
+      <p>从 Firefox 附加组件（AMO）安装的版本由浏览器自动更新；通过 about:debugging 临时加载的版本，重启浏览器后就会消失，需要重新加载一次。</p>
+      <p>点「确定」前往「关于」页，那里能看到当前版本与 Firefox Add-ons 更新通道。</p>
+      <div class="modal-actions">
+        <button class="btn env-secondary" id="envPromptCancel" type="button">取消</button>
+        <button class="btn btn-primary" id="envPromptOk" type="button">确定</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 减小/减弱动画效果：开启确认弹窗 -->
   <div class="modal-overlay" id="rmModal" data-page-node-id="ozqE0DfPaly2KXLGegzEVa">
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rmTitle" data-page-node-id="AA6ygSWqo2xJOYHjCA7084">
@@ -896,6 +1710,6 @@
        现在依赖在图里，写错直接 Module not found。
        上面四个（iocs / analyzer / liststore / crypto-helper）**保持经典脚本**：
        它们还在给内容脚本与后台复用，改成 ESM 会牵动三条产线。 -->
-  <script type="module" src="options.js?v=20261204f"></script>
+  <script type="module" src="options.js?v=20261205a"></script>
 </body>
 </html>
