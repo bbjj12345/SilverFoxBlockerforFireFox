@@ -2,9 +2,9 @@
 
 **语言 / Language:** 简体中文（本页）· [English ↓](#english)
 
-Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v2.19.12**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
+Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v2.19.13**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
 
-**检测、评分、名单比对与拦截全部在本地完成**，不依赖在线服务即可工作。默认开启的 RDAP 域名年龄查询只发送**注册域名**，ICP 备案核验在本线**默认关闭**（开启后同样只发域名）；云端黑 / 白名单（默认每 24 小时自动同步一次，可关，也可只手动点击）、威胁情报 API、社区黑名单（默认关闭，需你主动开启）都是可选的增强项。当前版本包含 37 维加权检测引擎、六类名单（云端 / 内置 / 自定义 × 黑白）与三层“例外”放行层、下载与自动下载拦截、云端名单手动同步（Worker 侧 GitHub 优先、Gitee 回落）、可选四家威胁情报与五份社区黑名单、六款急救工具下载引导（含自制 SilverFoxCleaner）、21 篇中英双语的应急处置方案与 10 件其他急救工具，界面明暗四档（黑暗 / 明亮 / 跟随系统 / 反转系统），以及 GitHub / Firefox Add-ons（AMO）/ Gitee / 蓝奏云四个更新入口。
+**检测、评分、名单比对与拦截全部在本地完成**，不依赖在线服务即可工作。默认开启的 RDAP 域名年龄查询只发送**注册域名**，ICP 备案核验在本线**默认关闭**（开启后同样只发域名）；云端黑 / 白名单（默认每 24 小时自动同步一次，可关，也可只手动点击）、威胁情报 API、社区黑名单（默认关闭，需你主动开启）都是可选的增强项。当前版本包含 37 维加权检测引擎、六类名单（云端 / 内置 / 自定义 × 黑白）与三层“例外”放行层、下载与自动下载拦截、云端名单手动同步（Worker 侧 GitHub 优先、Gitee 回落）、可选四家威胁情报与五份社区黑名单、六款急救工具下载引导（含自制 SilverFoxCleaner）、21 篇中英双语的应急处置方案与 12 件其他急救工具，界面明暗四档（黑暗 / 明亮 / 跟随系统 / 反转系统），以及 GitHub / Firefox Add-ons（AMO）/ Gitee / 蓝奏云四个更新入口。
 
 **无需账号、无遥测、无广告**：不保存、不上传浏览历史（只在评分时读当前这一页的 URL 与 DOM），不注入参数，不加载任何远程代码。
 
@@ -21,7 +21,29 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v2.19.12
 
 ---
 
-## 🆕 本次更新（v2.19.12）：急救与工具扩成四张卡，方案库与工具清单中英双语
+## 🆕 本次更新（v2.19.13）：工具页每行都有说明 / 方案页跟随扩展明暗
+
+**中文**
+
+本线与 Chromium 线同步改动：
+
+- **「急救与工具」的四个中框，左侧真的写上了说明**：每一行都讲清「什么情况点这里、该读哪一篇方案」——急救工具（读第 9、10 篇；只是怀疑感染就读第 17 篇）、流氓软件清除（第 13 篇）、在线分析（可疑文件交给多引擎）、反勒索（不要关机、不要装新杀毒、已有杀毒别扫描、别轻易付赎金）。文字位从「空占位」改成固定宽（188～232px）的竖排块（一行小标题 + 1～2 段正文），四行同宽；并排断点从 1100px 提到 1500px，窄屏仍退回上下排。
+- **「应急处置方案参考」的说明写在方框与卡片之间**：新增 `.hub-aside` 把「说明文字 + 方案卡」包成一组，整组靠右、顶边与第一行平齐；方案卡照旧是纯 `<a>` 外链卡、不在方框里。
+- **银狐急救的卡片顺序调回来了**：火绒恶性木马专杀 → Kaspersky Virus Removal Tool → SilverFoxCleaner → 360 系统急救箱（两张 360 直链卡跟着它一起走）。
+- **「应急处置方案参考」现在跟随扩展的明暗**：这几个静态页原来跟的是**系统**深浅（`prefers-color-scheme`），扩展选了暗黑、文档页却亮着。现在每页多一个 `theme.js`（这套页唯一的脚本，`<head>` 里同步加载，首帧就定色），按扩展的 `colorMode` 上色（黑暗 / 明亮 / 跟随系统 / 反转系统都照算）。页首另有一枚 `☾ 暗黑 / ☀ 明亮` 开关，**只改这一组静态页**（写 `localStorage.sfPlansTheme`），不碰扩展设置；打印仍一律白底。
+- 版本号同步到 **v2.19.13**。**不新增权限、不新增第三方、不新增网络请求**；新增的本地存储只有方案页自己的 `sfPlansTheme`。
+
+**English**
+
+Both lines move together:
+
+- **Every row of "Rescue & tools" now explains itself** — when to click it and which playbook to read (9/10, or 17 if you only suspect an infection; 13 for adware; online analysis for suspicious files; the ransomware no-shutdown / no-new-antivirus / no-payment rules). The label slot became a fixed-width column (188-232 px) with a small heading and one or two paragraphs, so the four rows stay the same width. The side-by-side breakpoint moved from 1100 px to 1500 px.
+- **The "Emergency playbooks" note now sits between the box and the card**, in a new `.hub-aside` wrapper pushed to the far right and level with the first row. The card is still a plain `<a>` outside the box.
+- **The rescue cards are back in their original order**: Huorong trojan killer → Kaspersky Virus Removal Tool → SilverFoxCleaner → 360 System Rescue Box, with its two direct-link cards.
+- **The playbooks now follow the extension's light/dark setting** instead of the operating system's. One `theme.js` per page (the only script there, loaded synchronously in `<head>`) colors it from `colorMode`, covering dark / light / follow-system / inverted-system; the `☾ Dark / ☀ Light` button in the header changes these static pages only (it writes `localStorage.sfPlansTheme`) and never the extension setting. Printing stays white.
+- Version bumped to **v2.19.13**. No new permissions, third parties or network requests; the only new stored value is the playbooks' own `sfPlansTheme`.
+
+## 🕘 上一版（v2.19.12）：急救与工具扩成四张卡，方案库与工具清单中英双语
 
 **中文**
 
@@ -29,11 +51,11 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v2.19.12
 
 - **「急救与工具」从两张卡扩成四张**：在「银狐急救」「流氓软件清除」下方新增「应急处置方案参考」与「其他急救工具」，两行两列、四块同宽同高；窄屏自动退回一列。
 - **应急处置方案参考（新）**：21 篇按场景整理的处置步骤，每篇一页、页面之间可互跳；全部由 `ui/plans/*.txt` 经 `tools/plans_build.py` 生成自包含静态页（内嵌样式、零脚本、零外链）。**每篇都有英文版**（`xxx.en.txt` → `xxx.en.html`，另有 `index.en.html` 目录）——扩展页在 `moz-extension://` 下同样不启用浏览器内置翻译，所以英文版必须是生成期产出的另一份页面，不能指望用户自己翻。
-- **其他急救工具（新）**：10 件——Ventoy、FirPE、Kaspersky Rescue Disk、Dr.Web LiveDisk、奇安信顽固病毒专杀、Dr.Web CureIt!、ESET Online Scanner、F-Secure Online Scanner、HitmanPro、Emsisoft Emergency Kit。沿用「银狐急救」的卡片结构、下载与复制直链逻辑（清单单一来源在 `ui/options/rescue/tools.js`）：7 件有官方固定直链，点按钮即下载；Ventoy / FirPE / Dr.Web CureIt! 官方只给下载页，走普通外链。**整页文案（含 ESET 使用步骤）随语言开关切换中英文**。
+- **其他急救工具（新）**：12 件——Ventoy、FirPE、Kaspersky Rescue Disk、Dr.Web LiveDisk、奇安信顽固病毒专杀、Dr.Web CureIt!、ESET Online Scanner、F-Secure Online Scanner、HitmanPro、Emsisoft Emergency Kit、Microsoft Safety Scanner、Trellix Stinger。沿用「银狐急救」的卡片结构、下载与复制直链逻辑（清单单一来源在 `ui/options/rescue/tools.js`）：7 件有官方固定直链，点按钮即下载；Microsoft Safety Scanner 点按钮时后台先读微软下载页、再把 LinkId 跳转跟到带版本号的直链，然后从 `definitionupdates.microsoft.com` 下载（32 位是同版本换 `arch=x86`，两条直链都明文显示、可一键复制）；Trellix Stinger 直接下载 `downloadcenter.trellix.com` 的固定文件（64 位默认，32 位同为明文直链）；只有 Ventoy / FirPE / Dr.Web CureIt! 走普通外链。**整页文案（含 ESET 使用步骤）随语言开关切换中英文**。
 - **首次安装时问一句装法**：首次安装（`reason === 'install'`）后第一次打开设置页，弹一条「先确认一下安装方式」——从 AMO 安装的版本由浏览器自动更新，通过 about:debugging 临时加载的版本重启即消失；点「确定」跳到「关于」并把版本行闪两下，点「取消」或 Esc 只关窗。一辈子只弹一次。
 - **关于页的分隔线改成虚线**：实线太像表格，虚线读作「分段」；亮色主题下同样是深色虚线。
-- **再加两张入口卡：在线分析平台 / 反勒索平台**：前者收录 13 个多引擎扫描与沙箱服务平台（VirusTotal、微步云沙箱、ANY.RUN、卡巴 OpenTIP、VirScan、Jotti、奇安信 / 360 / 深信服 / 安恒云沙箱、Hybrid Analysis、国家计算机病毒协同分析平台、OPSWAT MetaDefender），后者收录 8 个勒索家族查询与解密工具库（NoMoreRansom、ID Ransomware、VenusEye、360 / 奇安信勒索搜索、Avast / Emsisoft / 卡巴解密器）。两页沿用「其他急救工具」的卡片结构（介绍 / 优点 / 不足 / 登录要求），右侧按钮在新标签页打开官网；**纯静态外链、零脚本、不进下载表**。文案中英双语，末尾另有「不要支付赎金」提醒。
-- **隐私面没有变化**：不新增权限（仍是 7 项 API + `<all_urls>`）、不新增第三方、不新增上送字段。新增的下载目标只有这 10 件工具的官方域名，且**只在你点按钮时请求**；新增的本地键只有一个布尔 `storage.local.sfEnvPromptPending`。
+- **再加两张入口卡：在线分析平台 / 反勒索平台**：前者收录 14 个多引擎扫描与沙箱服务平台（含个人开发者维护的 BrewTotal）（VirusTotal、微步云沙箱、ANY.RUN、卡巴 OpenTIP、VirScan、Jotti、奇安信 / 360 / 深信服 / 安恒云沙箱、Hybrid Analysis、国家计算机病毒协同分析平台、OPSWAT MetaDefender），后者收录 9 个勒索家族查询与解密工具库（NoMoreRansom、ID Ransomware、VenusEye、360 / 奇安信勒索搜索、Avast / Emsisoft / 卡巴解密器、Bitdefender Labs）。两页沿用「其他急救工具」的卡片结构（介绍 / 优点 / 不足 / 登录要求），右侧按钮在新标签页打开官网；**纯静态外链、零脚本、不进下载表**。文案中英双语，末尾另有「不要支付赎金」提醒。
+- **隐私面没有变化**：不新增权限（仍是 7 项 API + `<all_urls>`）、不新增第三方、不新增上送字段。新增的下载目标只有这 12 件工具的官方域名，且**只在你点按钮时请求**；新增的本地键只有一个布尔 `storage.local.sfEnvPromptPending`。
 
 **English**
 
@@ -44,7 +66,7 @@ This release ports the Chromium line's pre-freeze UI work to this line (same beh
 - **Other rescue tools (new)**: ten tools — Ventoy, FirPE, Kaspersky Rescue Disk, Dr.Web LiveDisk, Qianxin, Dr.Web CureIt!, ESET Online Scanner, F-Secure Online Scanner, HitmanPro and Emsisoft Emergency Kit. They reuse the Silver Fox card, download and copy-link logic (one catalogue in `ui/options/rescue/tools.js`): seven have fixed official links and download on click, while Ventoy, FirPE and CureIt! only offer a download page and open as ordinary external links. **The whole section switches between Chinese and English with the language setting**, ESET's step-by-step instructions included.
 - **A one-time install-method prompt**: after a fresh install (`reason === 'install'`), the first settings visit asks how the add-on was installed — AMO builds update themselves, while a temporary load via about:debugging disappears on restart. "OK" jumps to About and flashes the version row; "Cancel" or Esc just closes. It appears once, ever.
 - **About-page separators are now dashed**: solid lines read like a table, dashed ones like section breaks; light theme uses a dark dash.
-- **Two more entry cards: "Online analysis" and "Ransomware help".** The first lists 13 multi-engine scanning and sandbox services (VirusTotal, ThreatBook, ANY.RUN, Kaspersky OpenTIP, VirScan, Jotti, Qianxin / 360 / Sangfor / DBAPPSecurity sandboxes, Hybrid Analysis, the national collaborative platform, OPSWAT MetaDefender); the second lists 8 ransomware family lookups and decryptor libraries (NoMoreRansom, ID Ransomware, VenusEye, 360 and Qianxin search, the Avast / Emsisoft / Kaspersky decryptors). Both reuse the "Other rescue tools" card layout (overview, pros, cons, sign-in requirements) and the button opens the official site in a new tab. They are **plain static links with no script and no download-table entry**, bilingual, with a "do not pay the ransom" reminder at the end.
+- **Two more entry cards: "Online analysis" and "Ransomware help".** The first lists 14 multi-engine scanning and sandbox services, BrewTotal included (VirusTotal, ThreatBook, ANY.RUN, Kaspersky OpenTIP, VirScan, Jotti, Qianxin / 360 / Sangfor / DBAPPSecurity sandboxes, Hybrid Analysis, the national collaborative platform, OPSWAT MetaDefender); the second lists 8 ransomware family lookups and decryptor libraries (NoMoreRansom, ID Ransomware, VenusEye, 360 and Qianxin search, the Avast / Emsisoft / Kaspersky decryptors). Both reuse the "Other rescue tools" card layout (overview, pros, cons, sign-in requirements) and the button opens the official site in a new tab. They are **plain static links with no script and no download-table entry**, bilingual, with a "do not pay the ransom" reminder at the end.
 - **No privacy-relevant change**: no new permission (still 7 APIs + `<all_urls>`), no new third party, no new uploaded field. The only new download targets are the ten tools' official hosts, requested **only when you click**; the only new stored value is a boolean `storage.local.sfEnvPromptPending`.
 
 ## 🆕 本次更新（v2.17.12）：更新检查只问 Firefox Add-ons
@@ -91,8 +113,8 @@ v1.17.12 removed the in-extension update checker because installs on this line m
 | **社区黑名单（可选）** | OpenPhish、PhishDestroy、HaGeZi TIF、uBlock Origin - Badware risks、Dandelion Sprout 五份，每日自动更新，本地比对；后三份用布隆过滤器位图 | 关闭 | 是（开启后） |
 | **银狐急救** | 360 急救箱 / 火绒专杀 / KVRT / AdwCleaner / SoftcnKiller / **SilverFoxCleaner（自制银狐专杀，试验阶段）** 的官方下载与查杀顺序引导；hosts 修复、关闭内存完整性等分步说明 | 可用 | 是（点击时） |
 | **应急处置方案参考** | 21 篇按场景整理的处置步骤，**每篇都有英文版**；由本机 `ui/plans/*.txt` 生成同名自包含 `.html`（内嵌样式、零脚本），方案页之间用普通超链接互跳，格式见 `ui/plans/README.md` | 可用（随扩展内置） | 否（纯本地页面） |
-| **其他急救工具** | Ventoy、FirPE、Kaspersky Rescue Disk、Dr.Web LiveDisk、奇安信顽固病毒专杀、Dr.Web CureIt!、ESET / F-Secure Online Scanner、HitmanPro、Emsisoft Emergency Kit 共 10 件，复用「银狐急救」的卡片与下载 / 复制直链逻辑（清单单一来源在 `ui/options/rescue/tools.js`）；**整页支持中英双语** | 可用 | 是（点击时下载或打开官网） || **其他急救工具** | Ventoy、FirPE、Kaspersky Rescue Disk、Dr.Web LiveDisk、奇安信顽固病毒专杀、Dr.Web CureIt!、ESET / F-Secure Online Scanner、HitmanPro、Emsisoft Emergency Kit 共 10 件，复用「银狐急救」的卡片与下载 / 复制直链逻辑（清单单一来源在 `ui/options/rescue/tools.js`）；**整页支持中英双语** | 可用 | 是（点击时下载或打开官网） |
-| **在线分析平台 / 反勒索平台** | 13 个在线多引擎扫描与沙箱服务、8 个勒索家族查询与解密工具库，沿用「其他急救工具」的卡片结构（介绍 / 优点 / 不足 / 登录要求），右侧按钮只在新标签页打开官网；**纯静态外链、零脚本**，整页中英双语 | 可用 | 是（点击时打开官网） |
+| **其他急救工具** | Ventoy、FirPE、Kaspersky Rescue Disk、Dr.Web LiveDisk、奇安信顽固病毒专杀、Dr.Web CureIt!、ESET / F-Secure Online Scanner、HitmanPro、Emsisoft Emergency Kit、Microsoft Safety Scanner、Trellix Stinger 共 12 件，复用「银狐急救」的卡片与下载 / 复制直链逻辑（清单单一来源在 `ui/options/rescue/tools.js`）；**整页支持中英双语** | 可用 | 是（点击时下载或打开官网） || **其他急救工具** | Ventoy、FirPE、Kaspersky Rescue Disk、Dr.Web LiveDisk、奇安信顽固病毒专杀、Dr.Web CureIt!、ESET / F-Secure Online Scanner、HitmanPro、Emsisoft Emergency Kit 共 10 件，复用「银狐急救」的卡片与下载 / 复制直链逻辑（清单单一来源在 `ui/options/rescue/tools.js`）；**整页支持中英双语** | 可用 | 是（点击时下载或打开官网） |
+| **在线分析平台 / 反勒索平台** | 14 个在线多引擎扫描与沙箱服务、9 个勒索家族查询与解密工具库，沿用「其他急救工具」的卡片结构（介绍 / 优点 / 不足 / 登录要求），右侧按钮只在新标签页打开官网；**纯静态外链、零脚本**，整页中英双语 | 可用 | 是（点击时打开官网） |
 | **统计与界面** | 拦截/告警计数、近期记录、逐站评分；**黑暗 / 明亮 / 跟随系统 / 反转系统**四种明暗模式 + 5 套配色（classic / gold / neon / mist / space，另有隐藏彩蛋）+ 自定义主题导入、自定义背景、字号缩放；规则与名单可导出为 JSON 或导入他人分享的配置 | 开启 | 否 |
 | **反馈与上报** | GitHub / Gitee Issue 预填、邮件反馈（经自建 Worker）、把自定义名单发给作者 | 需手动点击 | 是（点击时） |
 | **版本更新**〔v2.17.12：只问 Firefox Add-ons〕 | 版本行一枚按钮「从 Firefox Add-ons 检查更新」，读 AMO 公开接口的 `current_version.version`；右侧两枚开关「自动检查更新」（**默认开**，每 6 小时查一次）与「检查到更新时发送系统通知」（默认关，同一版本只提醒一次）。查到新版本弹「发现新版本」窗；「扩展商店」一行给出 AMO 详情页。「从 GitHub 检查更新」「检查环境」「本地版」在本线已下线（Firefox 没有开发人员模式，无法手动替换安装包）。 | 自动检查默认开、通知默认关 | 是（每 6 小时查一次 AMO 版本号） |
@@ -422,7 +444,7 @@ SilverFoxBlocker/
    ```bash
    python tools/build_release.py
    ```
-   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v2.19.12.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
+   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v2.19.13.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
 
    只压**运行时**文件（`manifest.json` 必须在压缩包根目录，不能再套一层文件夹）。下列目录是开发/后端产物，**不要**打进包：`tools/`（打包脚本、网页加密工具）、`Cloud/`（密文快照）、`worker/` + `wrangler.toml`（Cloudflare Worker 后端）、`.bak_*` 与 `.bak/`、`.bg_*.js`、`.workbuddy/`。
    打包后核对：根目录第一层应只有 `manifest.json`、`background.js`、`crypto-helper.js`、`sponsors.json`、`content/`、`rules/`、`ui/`、`icons/`、`fonts/`、`_locales/`、`LICENSE`、`README.md`、`PRIVACY.md`。
@@ -460,7 +482,7 @@ SilverFoxBlocker/
 | 2 | `uapis.cn`（ICP 备案查询；`cn.apihz.cn` 自 2026-11-29 起停用） | 未命中名单，且：页面出现备案号需验真伪 / `.cn` 域名未找到备案号 / 已检出域名仿冒 | 域名；Chromium 默认开、可在设置 → 检测维度关闭；**Firefox 默认关** |
 | 3 | 当前页面已引用的资源 | 下载发现层解析脚本跳转、`.txt` 藏链、meta refresh、iframe 时 | 无（只在页面上下文内按需读取，不发往作者服务器、不带跨域凭据） |
 | 3b | 该**已判危**页面自己的同源跳转端点（以及它 302 到的新域名） | 页面判危、下载入口被禁用后自动触发；每页 ≤2 个、5 秒超时、1 分钟去重 | 无新增第三方：等价于你自己点一下那个链接；不附带参数、标识或本地数据，只观察最终落点；可在「拦截行为 → 运行时取链探测」关闭 |
-| 3d | 「其他急救工具」10 件的官方域名：`rescuedisk.s.kaspersky-labs.com` / `cdn-download.drweb.com` / `dl.qianxin.com` / `download.eset.com` / `download.sp.f-secure.com` / `download.sophos.com` / `dl.emsisoft.com`（7 件固定直链，直接下载）；`www.ventoy.net` / `firpe.cn` / `free.drweb.cn`（3 件只有下载页，只打开官网） | 你点对应卡片的按钮时 | 无（GET 官方文件或打开官网，不带参数、标识或本地数据；扩展不执行、不读取下载到的文件） |
+| 3d | 「其他急救工具」12 件的官方域名：`rescuedisk.s.kaspersky-labs.com` / `cdn-download.drweb.com` / `dl.qianxin.com` / `download.eset.com` / `download.sp.f-secure.com` / `download.sophos.com` / `dl.emsisoft.com`（7 件固定直链，直接下载）；Microsoft Safety Scanner 点击时先读 `learn.microsoft.com` 的下载说明页、跟一次 `go.microsoft.com` 的 LinkId 跳转，再从 `definitionupdates.microsoft.com` 下载；Trellix Stinger 直接下载 `downloadcenter.trellix.com`（64 / 32 位均为明文直链）；`www.ventoy.net` / `firpe.cn` / `free.drweb.cn`（3 件只有下载页，只打开官网） | 你点对应卡片的按钮时 | 无（GET 官方文件或打开官网，不带参数、标识或本地数据；扩展不执行、不读取下载到的文件） |
 | 3c | `addons.mozilla.org/api/v5/addons/addon/silverfoxblocker/`（AMO 公开 API） | 「自动检查更新」**默认开启**：每 6 小时一次；或你点「从 Firefox Add-ons 检查更新」 | 无。GET 公开 JSON 里的 `current_version.version`，10s 超时、无鉴权、无 Cookie、无请求体；不下载安装包、不上传任何本地数据。Mozilla 侧能看到请求 IP 与时间 |
 
 ### 可选增强（默认关闭）
