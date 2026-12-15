@@ -2,7 +2,7 @@
 
 **语言 / Language:** 简体中文（本页）· [English ↓](#english)
 
-Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v2.20.13**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
+Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v2.20.14**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
 
 **检测、评分、名单比对与拦截全部在本地完成**，不依赖在线服务即可工作。默认开启的 RDAP 域名年龄查询只发送**注册域名**，ICP 备案核验在本线**默认关闭**（开启后同样只发域名）；云端黑 / 白名单（默认每 24 小时自动同步一次，可关，也可只手动点击）、威胁情报 API、社区黑名单（默认关闭，需你主动开启）都是可选的增强项。当前版本包含 37 维加权检测引擎、六类名单（云端 / 内置 / 自定义 × 黑白）与三层“例外”放行层、下载与自动下载拦截、云端名单手动同步（Worker 侧 GitHub 优先、Gitee 回落）、可选四家威胁情报与五份社区黑名单、六款急救工具下载引导（含自制 SilverFoxCleaner）、21 篇中英双语的应急处置方案与 12 件其他急救工具，界面明暗四档（黑暗 / 明亮 / 跟随系统 / 反转系统），以及 GitHub / Firefox Add-ons（AMO）/ Gitee / 蓝奏云四个更新入口。
 
@@ -21,7 +21,7 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v2.20.13
 
 ---
 
-## 🆕 本次更新（v2.20.13）：30 秒没选就真的取消 / 备案号只对 .cn 说话 / Auto-cancel after 30 s, ICP filing only for .cn
+## 🆕 本次更新（v2.20.14）：30 秒没选就真的取消 / 备案号只对 .cn 说话 / Auto-cancel after 30 s, ICP filing only for .cn
 
 **中文**
 
@@ -33,7 +33,7 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v2.20.13
 - **非 .cn 的仿冒站那 18 分并入「域名仿冒」**（60 → 78）：不是把分数丢掉，而是换一条理由说同一件事。这样**总分逐点不变**（60 + 18 = 78），「仅域名仿冒、其他信号都弱」的页面仍落在危险线 72 之上，判定分档不漂；卡片上从两条理由变成一条，依据末尾补一句「（该域名未找到 ICP 备案佐证）」。
 - **权威备案查询也收窄**：只有「页面自己展示了备案号」「.cn 查不到备案标识」「**.cn 且已判仿冒**」三种情况才发起。境外站点不再把注册域发给国内备案接口白等 8–10 秒，也少一次第三方请求（本线 `icpApiVerify` 仍默认关闭，开启后才按这条口径发起）。
 - **设置页「检测与拦截」加了一段说明**：把「国内站点 / 国际站点」的判定差别写清楚（.cn 才要求备案、境外站不按备案计分、仿冒分值 78 是怎么来的、查询在什么情况下发起），各项维度的小字说明同步改写。
-- 版本号同步到 **v2.20.13**。**不新增权限、不新增第三方**。新增的本地存储只有一个会话键 `sfDlHolds`（`storage.session`：下载 id、到期时刻、来源域名与文件名，关浏览器即失效）；新增一个一次性 alarm 名字 `sfDlHoldExpire`；网络请求**只减不增**（境外站点不再触发备案查询）。
+- 版本号同步到 **v2.20.14**。**不新增权限、不新增第三方**。新增的本地存储只有一个会话键 `sfDlHolds`（`storage.session`：下载 id、到期时刻、来源域名与文件名，关浏览器即失效）；新增一个一次性 alarm 名字 `sfDlHoldExpire`；网络请求**只减不增**（境外站点不再触发备案查询）。
 
 **English**
 
@@ -45,7 +45,7 @@ Both lines move together:
 - **Those 18 points moved into "domain impersonation" (60 → 78) for non-.cn sites** — same fact, one reason instead of two. The **total score is unchanged point for point** (60 + 18 = 78), so pages flagged for impersonation alone still sit above the 72 danger line and no verdict tiers shift; the card now shows a single reason, with "(no ICP filing corroboration for this domain)" appended to the evidence.
 - **The authoritative filing lookup is narrower too**: it now runs only when the page shows a filing number, when a .cn site shows no filing marker, or when a **.cn** site is judged an impersonation. Overseas sites are no longer sent to a mainland filing API (saving the 8–10 s wait and one third-party request); on this line `icpApiVerify` is still off by default, so the lookup only happens after you switch it on.
 - **Settings → Detection & blocking gained a paragraph** explaining the domestic / international split (.cn-only filing checks, why overseas sites are not scored on filing, where the 78 comes from, and when the lookup runs); the per-dimension descriptions were rewritten to match.
-- Version bumped to **v2.20.13**. **No new permissions, no new third parties.** The only new stored value is a session key `sfDlHolds` (`storage.session`: download id, deadline, source host and filename — gone when the browser closes); one new one-shot alarm name `sfDlHoldExpire`; network requests only went **down** (overseas sites no longer trigger a filing lookup).
+- Version bumped to **v2.20.14**. **No new permissions, no new third parties.** The only new stored value is a session key `sfDlHolds` (`storage.session`: download id, deadline, source host and filename — gone when the browser closes); one new one-shot alarm name `sfDlHoldExpire`; network requests only went **down** (overseas sites no longer trigger a filing lookup).
 
 
 ## 🕘 上一版（v2.19.13）：工具页每行都有说明 / 方案页跟随扩展明暗
@@ -473,7 +473,7 @@ SilverFoxBlocker/
    ```bash
    python tools/build_release.py
    ```
-   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v2.20.13.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
+   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v2.20.14.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
 
    只压**运行时**文件（`manifest.json` 必须在压缩包根目录，不能再套一层文件夹）。下列目录是开发/后端产物，**不要**打进包：`tools/`（打包脚本、网页加密工具）、`Cloud/`（密文快照）、`worker/` + `wrangler.toml`（Cloudflare Worker 后端）、`.bak_*` 与 `.bak/`、`.bg_*.js`、`.workbuddy/`。
    打包后核对：根目录第一层应只有 `manifest.json`、`background.js`、`crypto-helper.js`、`sponsors.json`、`content/`、`rules/`、`ui/`、`icons/`、`fonts/`、`_locales/`、`LICENSE`、`README.md`、`PRIVACY.md`。
