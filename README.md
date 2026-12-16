@@ -2,9 +2,9 @@
 
 **语言 / Language:** 简体中文（本页）· [English ↓](#english)
 
-Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v2.20.14**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
+Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v2.20.15**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
 
-**检测、评分、名单比对与拦截全部在本地完成**，不依赖在线服务即可工作。默认开启的 RDAP 域名年龄查询只发送**注册域名**，ICP 备案核验在本线**默认关闭**（开启后同样只发域名）；云端黑 / 白名单（默认每 24 小时自动同步一次，可关，也可只手动点击）、威胁情报 API、社区黑名单（默认关闭，需你主动开启）都是可选的增强项。当前版本包含 37 维加权检测引擎、六类名单（云端 / 内置 / 自定义 × 黑白）与三层“例外”放行层、下载与自动下载拦截、云端名单手动同步（Worker 侧 GitHub 优先、Gitee 回落）、可选四家威胁情报与五份社区黑名单、六款急救工具下载引导（含自制 SilverFoxCleaner）、21 篇中英双语的应急处置方案与 12 件其他急救工具，界面明暗四档（黑暗 / 明亮 / 跟随系统 / 反转系统），以及 GitHub / Firefox Add-ons（AMO）/ Gitee / 蓝奏云四个更新入口。
+**检测、评分、名单比对与拦截全部在本地完成**，不依赖在线服务即可工作。默认开启的 RDAP 域名年龄查询只发送**注册域名**，ICP 备案核验在本线**默认关闭**（开启后同样只发域名）；云端黑 / 白名单（默认每 24 小时自动同步一次，可关，也可只手动点击）、威胁情报 API、社区黑名单（默认关闭，需你主动开启）都是可选的增强项。当前版本包含 37 维加权检测引擎、六类名单（云端 / 内置 / 自定义 × 黑白）与三层“例外”放行层、下载与自动下载拦截、云端名单手动同步（Worker 侧 GitHub 优先、Gitee 回落）、可选四家威胁情报与五份社区黑名单、六款急救工具下载引导（含自制 SilverFoxCleaner）、22 篇中英双语的应急处置方案、12 件其他急救工具与 8 件其他卸载工具，界面明暗四档（黑暗 / 明亮 / 跟随系统 / 反转系统），以及 GitHub / Firefox Add-ons（AMO）/ Gitee / 蓝奏云四个更新入口。
 
 **无需账号、无遥测、无广告**：不保存、不上传浏览历史（只在评分时读当前这一页的 URL 与 DOM），不注入参数，不加载任何远程代码。
 
@@ -21,7 +21,31 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v2.20.14
 
 ---
 
-## 🆕 本次更新（v2.20.14）：30 秒没选就真的取消 / 备案号只对 .cn 说话 / Auto-cancel after 30 s, ICP filing only for .cn
+## 🆕 本次更新（v2.20.15）：与 Chromium 线同步（云端名单认日期 / 方案页跟随主页面明暗 / 第 21 篇 / 其他卸载工具） / Synced with the Chromium line
+
+**中文**
+
+- **云端名单可以识别版本**：`whitelist.json` / `blacklist.json` 顶层新增 `version`（分发日期 `YYYY-MM-DD`）；Worker 解析后放进响应头 `X-List-Version` 下发，缓存记录也带上版本。设置页手动同步和后台自动同步完成后，都会在状态里显示名单日期（两份日期不同时分别显示白 / 黑日期）。
+- **旧名单 / 旧加密镜像拒绝写入**：扩展在本地元数据里记录上次同步的分发日期（`meta.white.version`、`meta.black.version`、`meta.dist`）。拉取候选通道时，若名单或加密镜像快照的日期早于上次更新日期，直接拒绝该通道并继续尝试后续通道；写入前再复核一次，不通过则整轮不写盘。后台自动同步同样带这道护栏，被拒绝时不写盘、不更新上次运行时间。
+- **响应头读取**：手动与自动路径都会读取 `X-Data-Source`、`X-List-Version`、`Last-Modified`、`X-Cache-Age`、`X-Data-Stale`；Worker 的 CORS 头已把这些响应头暴露给扩展。标了 `X-Data-Stale: 1` 的旧缓存响应直接拒绝，不再覆盖本地。`Cloud/*.enc` 重新加密生成（信封带上 `version`）。
+- **「应急处置方案参考」第 21 篇**：新增《浏览器首页被篡改请看我》（中英双语），方案总数到 22 篇。
+- **方案页默认跟随扩展主页面的颜色**：`theme-mode.js` 额外写下已解析结果镜像 `localStorage.sfColorResolved`（light / dark），方案页优先读它；本页明暗开关改为标签页级 `sessionStorage.sfPlansTheme`，打开时清掉旧版遗留的 `localStorage` 覆盖（它曾让页面永久停在暗黑）；监听 `storage` 事件并在切回标签页时补同步，主页面改色立即跟随。
+- **英文界面的判据说明不再残留中文**：判据文案唯一真源是 `src/i18n/catalog/facts.js`，但界面词典另存了一份按中文整串查表的副本，5 条更新过的判据说明没有同步。现以事实表为准全量对齐 `tools/i18n_analyzer.json` 并重建 `ui/i18n-en.js` / `content/i18n-content.js`，同时加入一致性门禁（以后改文案漏译文会直接报错）。
+- **「流氓软件清除工具」新增第二张卡「其他卸载工具」**（副标题「更加彻底地卸载软件、清除残留」）：顶部是杀毒软件残留清理脚本的警告；收录 Geek Uninstaller、Uninstall Tool、IObit Uninstaller、Revo Uninstaller、Revo Registry Cleaner、Total Uninstall、BCUninstaller、HiBit Uninstaller 共 8 款，右侧按钮统一「前往官网下载」。有两条官网的（Revo、Revo Registry Cleaner、Total Uninstall、BCUninstaller）按钮按文档指向指定链接，并在卡片下把两条官网链接都以明文列出（可点、可复制）。
+- 版本号同步到 **v2.20.15**。**不新增权限、不新增第三方、不新增网络请求、不新增上送字段**；新增的本地数据只有界面明暗镜像 `localStorage.sfColorResolved`、方案页开关改为 `sessionStorage`，以及名单元数据里的分发日期字段。
+
+**English**
+
+- **Cloud lists now carry a version.** `whitelist.json` and `blacklist.json` gain a top-level `version` (release date `YYYY-MM-DD`); the Worker passes it in the `X-List-Version` response header and keeps it in its cache record too. After a manual or automatic sync, the settings status line shows the list date (white and black dates shown separately when they differ).
+- **Older lists and older encrypted mirrors are refused.** The extension records the last synced release date locally (`meta.white.version`, `meta.black.version`, `meta.dist`). A candidate channel whose list or encrypted snapshot date is older than that is rejected and the next channel is tried; the check is repeated just before writing, and a failed check aborts the whole write. Background auto-sync applies the same guard and does not update its last-run time when rejected.
+- **Response headers are read.** Manual and automatic paths read `X-Data-Source`, `X-List-Version`, `Last-Modified`, `X-Cache-Age` and `X-Data-Stale`, and the Worker's CORS headers expose them to the extension. A cached response marked `X-Data-Stale: 1` is rejected instead of overwriting local data. `Cloud/*.enc` snapshots were regenerated with `version` in the envelope.
+- **Playbook 21 added**: "浏览器首页被篡改请看我" (browser homepage hijacking), in Chinese and English; 22 playbooks in total.
+- **Playbook pages now follow the extension's actual light/dark color.** `theme-mode.js` also writes the resolved mirror `localStorage.sfColorResolved` (light / dark) and the playbook pages read it first. The in-page toggle now writes tab-scoped `sessionStorage.sfPlansTheme`, stale `localStorage` overrides from the old version are cleared on open (they could leave a page stuck in dark forever), and a `storage` listener plus visibility re-sync makes the page follow as soon as the main page changes.
+- **No Chinese detection descriptions left in the English UI.** `src/i18n/catalog/facts.js` is the single source for detection wording, but the UI dictionary held a separate copy keyed by the Chinese text, and five updated descriptions were not mirrored. The analyzer dictionary was realigned from the facts table, `ui/i18n-en.js` and `content/i18n-content.js` were rebuilt, and a parity gate was added so a missing translation fails the test run.
+- **A second card, "Other uninstall tools", joins "Adware removal tools"** (subtitle: uninstall software more thoroughly and clean leftovers): a warning about antivirus cleanup scripts at the top, then eight tools — Geek Uninstaller, Uninstall Tool, IObit Uninstaller, Revo Uninstaller, Revo Registry Cleaner, Total Uninstall, BCUninstaller and HiBit Uninstaller — each with a "Download from official site" button. Where two official links exist (Revo, Revo Registry Cleaner, Total Uninstall, BCUninstaller), the button points to the link named in the document and both links are shown in plain text under the card.
+- Version bumped to **v2.20.15**. **No new permissions, no new third parties, no new network requests, no new uploaded fields.** The only new local data is the UI mirror `localStorage.sfColorResolved`, the tab-scoped playbook override in `sessionStorage`, and the release-date fields in list metadata.
+
+## 🕘 上一版（v2.20.14）：30 秒没选就真的取消 / 备案号只对 .cn 说话 / Auto-cancel after 30 s, ICP filing only for .cn
 
 **中文**
 
@@ -77,7 +101,7 @@ Both lines move together:
 本版把 Chromium 线冻结前的界面改动整体移植到本线（行为、版式、门禁口径一致），两线版本号自此对齐：
 
 - **「急救与工具」从两张卡扩成四张**：在「银狐急救」「流氓软件清除」下方新增「应急处置方案参考」与「其他急救工具」，两行两列、四块同宽同高；窄屏自动退回一列。
-- **应急处置方案参考（新）**：21 篇按场景整理的处置步骤，每篇一页、页面之间可互跳；全部由 `ui/plans/*.txt` 经 `tools/plans_build.py` 生成自包含静态页（内嵌样式、零脚本、零外链）。**每篇都有英文版**（`xxx.en.txt` → `xxx.en.html`，另有 `index.en.html` 目录）——扩展页在 `moz-extension://` 下同样不启用浏览器内置翻译，所以英文版必须是生成期产出的另一份页面，不能指望用户自己翻。
+- **应急处置方案参考（新）**：22 篇按场景整理的处置步骤，每篇一页、页面之间可互跳；全部由 `ui/plans/*.txt` 经 `tools/plans_build.py` 生成自包含静态页（内嵌样式、零脚本、零外链）。**每篇都有英文版**（`xxx.en.txt` → `xxx.en.html`，另有 `index.en.html` 目录）——扩展页在 `moz-extension://` 下同样不启用浏览器内置翻译，所以英文版必须是生成期产出的另一份页面，不能指望用户自己翻。
 - **其他急救工具（新）**：12 件——Ventoy、FirPE、Kaspersky Rescue Disk、Dr.Web LiveDisk、奇安信顽固病毒专杀、Dr.Web CureIt!、ESET Online Scanner、F-Secure Online Scanner、HitmanPro、Emsisoft Emergency Kit、Microsoft Safety Scanner、Trellix Stinger。沿用「银狐急救」的卡片结构、下载与复制直链逻辑（清单单一来源在 `ui/options/rescue/tools.js`）：7 件有官方固定直链，点按钮即下载；Microsoft Safety Scanner 点按钮时后台先读微软下载页、再把 LinkId 跳转跟到带版本号的直链，然后从 `definitionupdates.microsoft.com` 下载（32 位是同版本换 `arch=x86`，两条直链都明文显示、可一键复制）；Trellix Stinger 直接下载 `downloadcenter.trellix.com` 的固定文件（64 位默认，32 位同为明文直链）；只有 Ventoy / FirPE / Dr.Web CureIt! 走普通外链。**整页文案（含 ESET 使用步骤）随语言开关切换中英文**。
 - **首次安装时问一句装法**：首次安装（`reason === 'install'`）后第一次打开设置页，弹一条「先确认一下安装方式」——从 AMO 安装的版本由浏览器自动更新，通过 about:debugging 临时加载的版本重启即消失；点「确定」跳到「关于」并把版本行闪两下，点「取消」或 Esc 只关窗。一辈子只弹一次。
 - **关于页的分隔线改成虚线**：实线太像表格，虚线读作「分段」；亮色主题下同样是深色虚线。
@@ -139,7 +163,7 @@ v1.17.12 removed the in-extension update checker because installs on this line m
 | **威胁情报（可选）** | VirusTotal、URLhaus、NetAPI、Google Safe Browsing 四项，命中后横幅显示依据；VT 可展开逐引擎检出。另有 FoxAPI（银狐防护云端名单）：不显示横幅，仅作评分判据（未收录 +45 分） | 关闭 | 是（开启后） |
 | **社区黑名单（可选）** | OpenPhish、PhishDestroy、HaGeZi TIF、uBlock Origin - Badware risks、Dandelion Sprout 五份，每日自动更新，本地比对；后三份用布隆过滤器位图 | 关闭 | 是（开启后） |
 | **银狐急救** | 360 急救箱 / 火绒专杀 / KVRT / AdwCleaner / SoftcnKiller / **SilverFoxCleaner（自制银狐专杀，试验阶段）** 的官方下载与查杀顺序引导；hosts 修复、关闭内存完整性等分步说明 | 可用 | 是（点击时） |
-| **应急处置方案参考** | 21 篇按场景整理的处置步骤，**每篇都有英文版**；由本机 `ui/plans/*.txt` 生成同名自包含 `.html`（内嵌样式、零脚本），方案页之间用普通超链接互跳，格式见 `ui/plans/README.md` | 可用（随扩展内置） | 否（纯本地页面） |
+| **应急处置方案参考** | 22 篇按场景整理的处置步骤，**每篇都有英文版**；由本机 `ui/plans/*.txt` 生成同名自包含 `.html`（内嵌样式、零脚本），方案页之间用普通超链接互跳，格式见 `ui/plans/README.md` | 可用（随扩展内置） | 否（纯本地页面） |
 | **其他急救工具** | Ventoy、FirPE、Kaspersky Rescue Disk、Dr.Web LiveDisk、奇安信顽固病毒专杀、Dr.Web CureIt!、ESET / F-Secure Online Scanner、HitmanPro、Emsisoft Emergency Kit、Microsoft Safety Scanner、Trellix Stinger 共 12 件，复用「银狐急救」的卡片与下载 / 复制直链逻辑（清单单一来源在 `ui/options/rescue/tools.js`）；**整页支持中英双语** | 可用 | 是（点击时下载或打开官网） || **其他急救工具** | Ventoy、FirPE、Kaspersky Rescue Disk、Dr.Web LiveDisk、奇安信顽固病毒专杀、Dr.Web CureIt!、ESET / F-Secure Online Scanner、HitmanPro、Emsisoft Emergency Kit 共 10 件，复用「银狐急救」的卡片与下载 / 复制直链逻辑（清单单一来源在 `ui/options/rescue/tools.js`）；**整页支持中英双语** | 可用 | 是（点击时下载或打开官网） |
 | **在线分析平台 / 反勒索平台** | 14 个在线多引擎扫描与沙箱服务、9 个勒索家族查询与解密工具库，沿用「其他急救工具」的卡片结构（介绍 / 优点 / 不足 / 登录要求），右侧按钮只在新标签页打开官网；**纯静态外链、零脚本**，整页中英双语 | 可用 | 是（点击时打开官网） |
 | **统计与界面** | 拦截/告警计数、近期记录、逐站评分；**黑暗 / 明亮 / 跟随系统 / 反转系统**四种明暗模式 + 5 套配色（classic / gold / neon / mist / space，另有隐藏彩蛋）+ 自定义主题导入、自定义背景、字号缩放；规则与名单可导出为 JSON 或导入他人分享的配置 | 开启 | 否 |
@@ -473,7 +497,7 @@ SilverFoxBlocker/
    ```bash
    python tools/build_release.py
    ```
-   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v2.20.14.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
+   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v2.20.15.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
 
    只压**运行时**文件（`manifest.json` 必须在压缩包根目录，不能再套一层文件夹）。下列目录是开发/后端产物，**不要**打进包：`tools/`（打包脚本、网页加密工具）、`Cloud/`（密文快照）、`worker/` + `wrangler.toml`（Cloudflare Worker 后端）、`.bak_*` 与 `.bak/`、`.bg_*.js`、`.workbuddy/`。
    打包后核对：根目录第一层应只有 `manifest.json`、`background.js`、`crypto-helper.js`、`sponsors.json`、`content/`、`rules/`、`ui/`、`icons/`、`fonts/`、`_locales/`、`LICENSE`、`README.md`、`PRIVACY.md`。
