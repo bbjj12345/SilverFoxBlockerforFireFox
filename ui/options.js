@@ -1319,10 +1319,30 @@ function splitLines(s) {
   return String(s || '').split('\n').map((x) => x.trim()).filter(Boolean);
 }
 
-function showToast() {
+// 2026-12-11：原先无论调用方传什么，都只弹 #toast 里那句写死的「已保存 ✓」——
+// 下载失败 / 正在获取直链 全都被显示成「已保存」，等于在骗用户。现在：
+//   · 传了 msg 就用 msg（例如「已开始下载：msert.exe」「下载失败：…」）；
+//   · 没传（复制直链这类）仍用 #toast 里的默认文案；
+//   · 隐藏时把默认文案还回去，不污染下一次「保存设置」的提示。
+let _toastDefault = '';
+let _toastTimer = 0;
+let _toastDirty = false;
+function showToast(msg) {
   const t = $('toast');
+  if (!t) return;
+  /* 没改过文案时，DOM 里的就是默认文案 —— 每次现读一次，切语言后不会退回旧语言 */
+  if (!_toastDirty) _toastDefault = t.textContent;
+  const text = msg || _toastDefault;
+  if (t.textContent !== text) t.textContent = text;
+  _toastDirty = !!msg;
   t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 1600);
+  if (_toastTimer) clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => {
+    _toastTimer = 0;
+    t.classList.remove('show');
+    t.textContent = _toastDefault;
+    _toastDirty = false;
+  }, 1600);
 }
 
 function formatAbsTime(ts) {
