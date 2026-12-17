@@ -22,14 +22,15 @@ function t(name, cond, extra) {
 }
 
 const ROOT = path.join(__dirname, '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'ui', 'options.js'), 'utf8');
+/* 5.32：构建标识 / 发送出口整块搬到 ui/options/about/feedback.js —— 截取源跟着实现走。 */
+const SRC = fs.readFileSync(path.join(ROOT, 'ui', 'options', 'about', 'feedback.js'), 'utf8');
 const MANIFEST = JSON.parse(fs.readFileSync(path.join(ROOT, 'manifest.json'), 'utf8'));
 
 // ---- 截取真实代码段：从 SFB_BUILD 到 sfbSendFeedback 结束 ----
 const start = SRC.indexOf('var SFB_BUILD');
 const endMark = '/* 旧实现（2026-11-27 之前）：不带签名';
 const end = SRC.indexOf(endMark);
-t('能在 options.js 里定位到构建标识代码段', start >= 0 && end > start,
+t('能在 feedback.js 里定位到构建标识代码段', start >= 0 && end > start,
   `start=${start} end=${end}`);
 if (start < 0 || end < 0 || end <= start) {
   console.log('\n共 %d 通过 / %d 失败', pass, fail);
@@ -57,13 +58,19 @@ const expectedChannel = isFFBuild ? 'firefox' : 'chromium';
 const expectedLine = isFFBuild ? 'Firefox 专用线' : 'Chromium 专用线';
 
 let captured = null;
+/* 5.27：ui/options.js 的宿主调用改为经平台层产物 ui/host.js（import * as PF）。
+   这里按真实形态注入 PF；chrome 也留着 —— 少数注释/旧分支仍提到它，
+   但被测代码只读 PF。 */
+const HOSTFAKE = {
+  runtime: {
+    getURL: function () { return prefix; },
+    getManifest: function () { return MANIFEST; },
+    lastError: null
+  }
+};
 const ctx = {
-  chrome: {
-    runtime: {
-      getURL: function () { return prefix; },
-      getManifest: function () { return MANIFEST; }
-    }
-  },
+  PF: HOSTFAKE,
+  chrome: HOSTFAKE,
   // 真实的 sfbPostFeedback 在这里换成「记下 payload 就算成功」——本测试只关心客户端发了什么
   sfbPostFeedback: function (endpoint, payload) { captured = payload; return Promise.resolve({ ok: true }); },
   sfbTurnstileWait: function () { return Promise.reject(new Error('n/a')); },

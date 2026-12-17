@@ -3,7 +3,7 @@
 //
 // 两份真实代码互相咬合，测试里不另写实现：
 //   ① worker/index.js 的 verifyTurnstile / turnstileChallengeHtml（服务端）
-//   ② ui/options.js  的 sfbTurnstileWait / sfbSendFeedback（扩展端）
+//   ② ui/options/about/feedback.js 的 sfbTurnstileWait / sfbSendFeedback（扩展端；5.32 搬出）
 // 关键约束（任何一条被改坏，线上都是「反馈发不出去」）：
 //   · 服务端只在配了 TURNSTILE_SECRET_KEY 时才要求验证，未配则完全透明；
 //   · 缺 token → 403 TURNSTILE_REQUIRED（扩展据此弹验证框），不是 401、不是 500；
@@ -218,7 +218,7 @@ t('开关判定：secret 长度太短，视为没有配置', wCtx.turnstileEnabl
 })();
 
 // ============================================================================
-// ② 扩展端：从 ui/options.js 里按函数名切出真实实现，喂一个最小 DOM / window
+// ② 扩展端：从 ui/options/about/feedback.js 里按函数名切出真实实现（5.32 搬出），喂一个最小 DOM / window
 // ============================================================================
 // fromEnd：同名函数在「旧实现」注释块里也出现过时（sfbDescribeMailFailure 就是），
 //   取最后一次出现的那份，否则切到的是注释里的残骸。
@@ -235,7 +235,7 @@ function sliceFn(src, name, fromEnd) {
 }
 
 async function testExtension() {
-  const oSrc = fs.readFileSync(path.join(__dirname, '..', 'ui', 'options.js'), 'utf8');
+  const oSrc = fs.readFileSync(path.join(__dirname, '..', 'ui', 'options', 'about', 'feedback.js'), 'utf8');
   const names = ['sfbSignError', 'sfbFeedbackSecret', 'sfbBytesToHex', 'sfbHmacHex', 'sfbSignHeaders',
     'sfbPostFeedback', 'sfbTsError', 'sfbChallengeUrl', 'sfbTurnstileWait', 'sfbTsReasonText', 'sfbSendFeedback'];
   // 常量也要从源码里取（它是模块级 var，不在任何函数体内）
@@ -285,10 +285,13 @@ async function testExtension() {
       },
     },
   };
-  ctx.window.SFB_FEEDBACK = {
+  // 5.16/5.32：实现是 ESM，读的是 import 进来的 SFB_FEEDBACK（不再是 window.SFB_FEEDBACK），
+  //   所以替身要挂在沙箱全局上，而不是 window 上。
+  ctx.SFB_FEEDBACK = {
     decode: (a) => a.map((c) => String.fromCharCode(c)).join(''),
     secretCodes: Array.from(SECRET2).map((c) => c.charCodeAt(0)),
   };
+  ctx.window.SFB_FEEDBACK = ctx.SFB_FEEDBACK;   // 兼容片段里可能残留的 window. 读法
   ctx.globalThis = ctx;
   vm.createContext(ctx);
   vm.runInContext(code, ctx);
@@ -454,7 +457,7 @@ async function testExtension() {
 // ③ 失败文案：人机验证的几个错误码必须各说各的，不能被 403 的通用解释盖掉
 // ============================================================================
 function testCopy() {
-  const oSrc = fs.readFileSync(path.join(__dirname, '..', 'ui', 'options.js'), 'utf8');
+  const oSrc = fs.readFileSync(path.join(__dirname, '..', 'ui', 'options', 'about', 'feedback.js'), 'utf8');
   const hintLine = (oSrc.match(/var SFB_MAIL_HTTP_HINT = \{[\s\S]*?\n\};/) || [''])[0];
   const describe = sliceFn(oSrc, 'sfbDescribeMailFailure', true);
   if (!hintLine || !describe) { t('文案：能从源码里取到实现', false); return; }

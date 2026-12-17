@@ -50,6 +50,9 @@ Object.defineProperty(win, 'chrome', {
   }
 });
 
+/* 5.29：引擎已是构建产物，内部 import 平台层（读全局 chrome），
+   不再需要 rules/platform.js 的 SF_PLATFORM 兼容壳 —— 上面那份假 chrome 就是全部注入。 */
+
 win.eval(read('content/i18n-content.js'));
 win.eval(read('content/i18n-content-engine.js'));
 
@@ -192,7 +195,8 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   dt.textContent = '收起';
   await wait(60);
   t('情报横幅：点开详情后「收起」也跟着译', dt.textContent === 'Hide', dt.textContent);
-  t('内容层暴露当前语言给拼句用（__sfLang）', typeof win.__sfLang === 'function' && win.__sfLang() === 'en', typeof win.__sfLang);
+  // 5.29：语言代号归一为 zh_CN / en_US（engine 内部也只会返回规范代号）
+t('内容层暴露当前语言给拼句用（__sfLang）', typeof win.__sfLang === 'function' && win.__sfLang() === 'en_US', typeof win.__sfLang);
 
   // ---------- 底部 toast（2026-11-30 追加）：运行时拼文件名的那几条 ----------
   // 背景：这些 toast 是「固定句 + 文件名」拼出来的，整串在词典里查不到；其中红色那条
@@ -211,12 +215,18 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
   // 静态约束：这几条必须走 SFBI（生成时双语），不能退回「中文 + 词典整串」的写法
   const CJS = fs.readFileSync(path.join(__dirname, '..', 'content', 'content.js'), 'utf8');
+  /* 5.22 / 5.27：这两处「生成时双语」的实现已搬到模块里：
+       收件箱  src/app/content/inbox/index.js（端口名 bilingual）
+       云端横幅 src/app/content/cloud-update/notice.js（端口名 t）
+     静态不变量必须断言**实现所在的源码**，断言产物等于让打包器的改名决定断言的措辞。 */
+  const INBOX_SRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'content', 'inbox', 'index.js'), 'utf8');
+  const CLOUD_NOTICE_SRC = fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'content', 'cloud-update', 'notice.js'), 'utf8');
   t('静态：红色自动下载提示走 SFBI 生成时双语',
-    /showToast\(SFBI\(\s*'🛑 已拦截自动下载'/.test(CJS) && !/showToast\('🛑 已拦截自动下载'/.test(CJS));
+    /toast\(bilingual\(\s*'🛑 已拦截自动下载'/.test(INBOX_SRC) && !/toast\('🛑 已拦截自动下载'/.test(INBOX_SRC));
   t('静态：暂停回执 / 下载器接走提示走 SFBI',
-    /showToast\(SFBI\(\s*'⏳ 已暂停'/.test(CJS) && /'⚠️ ' \+ fZh \+ ' 未被拦截/.test(CJS));
+    /toast\(bilingual\(\s*'⏳ 已暂停'/.test(INBOX_SRC) && /'⚠️ ' \+ fZh \+ ' 未被拦截/.test(INBOX_SRC));
   t('静态：域名列表分隔符随语言（不留中文顿号）',
-    /join\(SFBI\('、', ', '\)\)/.test(CJS));
+    /join\(bilingual\('、', ', '\)\)/.test(INBOX_SRC));
 
   // ---------- warn 级提示条 + 云端名单更新横幅（2026-11-30 无头审计） ----------
   // warn 条是「…当前站点 <b>host</b> 存在可疑特征（风险分 N），请谨慎…」拼的，
@@ -232,9 +242,9 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   t('warn 提示条：整条渲染后零汉字', !CN.test(wt), wt);
   // 云端名单更新横幅：整块是运行时拼的，原来没有任何注入点 → 英文下标题/按钮/倒计时全中文
   t('静态：云端名单更新横幅走 SFBI（标题 / 倒计时 / 忽略按钮）',
-    /text\.textContent = SFBI\(\s*'云端名单已更新/.test(CJS)
-    && /SFBI\('确认 ' \+ cdLeft/.test(CJS)
-    && /SFBI\('忽略', 'Dismiss'\)/.test(CJS));
+    /text\.textContent = t\(\s*'云端名单已更新/.test(CLOUD_NOTICE_SRC)
+    && /t\('确认 ' \+ AUTO_SECONDS/.test(CLOUD_NOTICE_SRC)
+    && /t\('忽略', 'Dismiss'\)/.test(CLOUD_NOTICE_SRC));
 
   console.log('\n覆盖率：渲染后仍为中文的片段');
   const left = [bt, ot].join(' ').match(/[\u4e00-\u9fa5][^\s]*/g) || [];

@@ -34,8 +34,8 @@ const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
 const HTML = `<!doctype html><html><head><title>t</title></head><body>
   <div class="lang-switch" id="langSwitch">
-    <button type="button" class="mode-btn lang-btn" data-lang="zh" aria-pressed="true">中文版本</button>
-    <button type="button" class="mode-btn lang-btn" data-lang="en" aria-pressed="false">English Version</button>
+    <button type="button" class="mode-btn lang-btn" data-lang="zh_CN" aria-pressed="true">中文版本</button>
+    <button type="button" class="mode-btn lang-btn" data-lang="en_US" aria-pressed="false">English Version</button>
   </div>
   <div class="mode-switch" id="modeSwitch">
     <button type="button" class="mode-btn" data-mode="dark" aria-pressed="true">黑暗</button>
@@ -87,10 +87,12 @@ function makePage(store) {
   // 把 location 换成一个只计数的假对象（与 test-i18n-dom.js 同一套做法）。
   const fakeLocation = { reload: () => { rec.reloads++; }, href: 'https://silverfoxblocker.test/ui/options.html' };
 
-  win.eval(read('ui/i18n-en.js'));
-  win.eval(read('ui/theme-mode.js'));
+  // 5.16：两个模块都改成 ESM —— 用统一的打包加载器（不再 win.eval 经典脚本）。
+  //   theme-mode 在页面里是副作用导入（自 init），这里同样要求它执行一次。
+  const UI = require('./lib/ui-esm.js');
+  UI.loadIntoWindow(win, 'ui/theme-mode.js');
   const run = new Function('window', 'document', 'sessionStorage', 'localStorage', 'chrome', 'location',
-    'NodeFilter', 'MutationObserver', read('ui/i18n.js'));
+    'NodeFilter', 'MutationObserver', UI.asFunctionBody('ui/i18n.js'));
   run(win, win.document, win.sessionStorage, win.localStorage, {
     storage: { sync: (function () { return { get: (k, cb) => {
       const out = {};
@@ -115,19 +117,19 @@ function makePage(store) {
     doc.querySelector('.mode-btn[data-mode="light"]').getAttribute('aria-pressed') === 'true');
 
   const setsBefore = rec.sets.length;
-  const langBtn = doc.querySelector('#langSwitch [data-lang="en"]');
+  const langBtn = doc.querySelector('#langSwitch [data-lang="en_US"]');
   langBtn.click();
   await wait(40);
 
   const written = rec.sets.slice(setsBefore);
-  t('点语言按钮会写 uiLang', written.some((o) => o.uiLang === 'en'), JSON.stringify(written));
+  t('点语言按钮会写 uiLang', written.some((o) => o.uiLang === 'en_US'), JSON.stringify(written));
   t('点语言按钮不写 colorMode', !written.some((o) => 'colorMode' in o), JSON.stringify(written));
   t('点语言按钮后仍是浅色（没有被刷成黑暗）',
     root.classList.contains('theme-light') === true, root.className);
   t('storage 里的 colorMode 仍是 light', data.colorMode === 'light', data.colorMode);
   t('语言按钮的选中态由 i18n.js 维护（英文=按下，中文=未按下）',
-    doc.querySelector('#langSwitch [data-lang="en"]').getAttribute('aria-pressed') === 'true' &&
-    doc.querySelector('#langSwitch [data-lang="zh"]').getAttribute('aria-pressed') === 'false');
+    doc.querySelector('#langSwitch [data-lang="en_US"]').getAttribute('aria-pressed') === 'true' &&
+    doc.querySelector('#langSwitch [data-lang="zh_CN"]').getAttribute('aria-pressed') === 'false');
   // 语言按钮点下后自己会置 active（写盘与刷新之间的视觉反馈，见 i18n.js 的 setPressed），
   // 这里只断言颜色控制器没有把它当颜色按钮处理：颜色按钮的选中态必须是「明亮」而不是别的。
   t('颜色按钮的选中态仍是「明亮」（没被刷成黑暗）',
@@ -137,11 +139,11 @@ function makePage(store) {
   const page2 = makePage({ colorMode: 'light', uiLang: 'en' });
   await wait(40);
   const sets2 = page2.rec.sets.length;
-  page2.doc.querySelector('#langSwitch [data-lang="zh"]').click();
+  page2.doc.querySelector('#langSwitch [data-lang="zh_CN"]').click();
   await wait(40);
   const w2 = page2.rec.sets.slice(sets2);
   t('英文→中文：只写 uiLang，不写 colorMode',
-    w2.some((o) => o.uiLang === 'zh') && !w2.some((o) => 'colorMode' in o), JSON.stringify(w2));
+    w2.some((o) => o.uiLang === 'zh_CN') && !w2.some((o) => 'colorMode' in o), JSON.stringify(w2));
   t('英文→中文：页面仍是浅色', page2.doc.documentElement.classList.contains('theme-light') === true);
 
   // 颜色按钮本身仍然有效

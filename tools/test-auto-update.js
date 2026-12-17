@@ -23,6 +23,9 @@ const BG = path.join(ROOT, 'background.js');
 const OPT_JS = path.join(ROOT, 'ui', 'options.js');
 const OPT_HTML = path.join(ROOT, 'ui', 'options.html');
 const OPT_CSS = path.join(ROOT, 'ui', 'options.css');
+const BG_BUNDLE = path.join(ROOT, 'bg', 'background-main.js');
+const SRC_DOMAIN = path.join(ROOT, 'src', 'domain', 'autoupdate');
+const SRC_APP = path.join(ROOT, 'src', 'app', 'autoupdate');
 
 function slice(file, startMark, endMark) {
   const code = fs.readFileSync(file, 'utf8');
@@ -32,15 +35,16 @@ function slice(file, startMark, endMark) {
   return code.slice(start, end);
 }
 
+// 5.3：版本比较 / 名单识别已下沉到 domain/autoupdate，经 bg bundle 导出（SF_BG.AUTO_VERSION / AUTO_CLOUD_PURE）。
+// 不再从 background.js 抽函数体 —— 那样测的是旧位置，片段测试随源码移动而失效。
 function loadVerHelpers() {
-  const src = slice(BG, "const SF_AUTO_VER_ALARM = 'sfAutoCheckUpdateAlarm';", 'async function sfAutoFetchJson');
-  return new Function(src + '\nreturn { cmp: sfAutoCmpVersion, norm: sfAutoNormTag };')();
+  const B = require(BG_BUNDLE);
+  return { cmp: B.AUTO_VERSION.cmpVersion, norm: B.AUTO_VERSION.normTag };
 }
 
 function loadCloudHelpers() {
-  // 两个函数之间隔着 sfAutoSanitize / sfAutoNormCorrect / sfAutoPull，直接取到 sfAutoSameList 为止
-  const src = slice(BG, 'function sfAutoExtractDomains(json)', 'async function sfAutoCloudSyncOnce');
-  return new Function(src + '\nreturn { extract: sfAutoExtractDomains, same: sfAutoSameList };')();
+  const B = require(BG_BUNDLE);
+  return { extract: B.AUTO_CLOUD_PURE.extractDomains, same: B.AUTO_CLOUD_PURE.sameList };
 }
 
 let pass = 0, fail = 0;
@@ -78,30 +82,72 @@ t('两边都空 → same', C.same([], []) === true);
 t('空/undefined 不炸', C.same(undefined, null) === true);
 
 console.log('== 3) 设置项与接线 ==');
-const js = fs.readFileSync(OPT_JS, 'utf8');
+/* 5.32：设置页按分区拆到 ui/options/ 之后，「设置页里有没有这段代码」不能再只看 options.js。
+   这里把 options.js 与它拆出来的分区模块拼起来读 —— 断言问的是「页面整体有没有做这件事」，
+   而不是「这段代码被放在哪个文件里」。 */
+const OPT_PARTS = [OPT_JS].concat((function walk(dir) {
+  const out = [];
+  for (const name of fs.readdirSync(dir)) {
+    const full = path.join(dir, name);
+    if (fs.statSync(full).isDirectory()) out.push(...walk(full));
+    else if (name.endsWith('.js')) out.push(full);
+  }
+  return out;
+})(path.join(ROOT, 'ui', 'options')));
+const js = OPT_PARTS.map((f) => fs.readFileSync(f, 'utf8')).join('\n');
 const html = fs.readFileSync(OPT_HTML, 'utf8');
-const bg = fs.readFileSync(BG, 'utf8');
+// 5.12：四条自动更新消息搬到 src/app/handlers/auto-update.js —— 断言读后台合集。
+const bg = require('./lib/bg-src.js').readAll();
 const css = fs.readFileSync(OPT_CSS, 'utf8');
-t('DEFAULTS 里 autoCheckUpdate 默认 true', /autoCheckUpdate:\s*true/.test(js));
+// 5.3：自动更新逻辑已下沉；接线断言按归属检查对应源码，不再全压在 background.js。
+const srcConfig = fs.readFileSync(path.join(SRC_APP, 'config.js'), 'utf8');
+const srcNotify = fs.readFileSync(path.join(SRC_APP, 'notify.js'), 'utf8');
+const srcCheck = fs.readFileSync(path.join(SRC_APP, 'check.js'), 'utf8');
+const srcBadge = fs.readFileSync(path.join(SRC_APP, 'badge.js'), 'utf8');
+/* 2026-12-04（FF）：两条通道（GitHub / Firefox Add-ons），四枚开关默认全关；
+   云端名单那枚仍默认开。 */
+/* 2026-12-04：AMO 的「自动检查更新」改为默认开（只剩这一条通道），通知仍默认关。 */
+t('DEFAULTS：autoCheckFirefox 默认开，其余三枚默认关',
+  js.includes('autoCheckFirefox: true') &&
+  ['autoCheckGithub', 'notifyGithub', 'notifyFirefox'].every((id) => js.includes(id + ': false')));
+t('后台 flag 与页面同口径（AMO 缺键按开，GitHub 缺键按关）',
+  (() => {
+    const p = fs.readFileSync(path.join(SRC_APP, 'ports.js'), 'utf8');
+    return p.includes('autoCheckFirefox: true') && p.includes('firefox: s.autoCheckFirefox !== false') &&
+      p.includes('autoCheckGithub: false');
+  })());
 t('DEFAULTS 里 autoCloudUpdate 默认 true', /autoCloudUpdate:\s*true/.test(js));
-t('两个开关 id 都在 HTML 里', /id="autoCheckUpdate"/.test(html) && /id="autoCloudUpdate"/.test(html));
+t('四枚通道开关 + 云端开关的 id 都在 HTML 里',
+  ['autoCheckGithub', 'autoCheckFirefox', 'notifyGithub', 'notifyFirefox', 'autoCloudUpdate']
+    .every((id) => html.includes('id="' + id + '"')));
 t('开关文案：「自动检查更新」「自动更新」', /自动检查更新/.test(html) && />自动更新</.test(html));
-t('三枚开关都放在 about-row 行内（.about-toggle）', (html.match(/class="about-toggle"/g) || []).length === 3);
-t('「自动检查更新」紧跟版本行（checkUpdateTip 之后）',
-  html.indexOf('id="checkUpdateTip"') < html.indexOf('id="autoCheckUpdate"'));
+t('五枚开关都放在 about-row 行内（.about-toggle）：4 枚通道 + 1 枚云端', (html.match(/class="about-toggle"/g) || []).length === 5);
+/* 2026-12-04（FF）：两条通道各自一行，开关跟在自己按钮后面（GitHub → Firefox Add-ons）。 */
+t('两组开关各自跟在对应按钮后面（GitHub → Firefox Add-ons 顺序）',
+  html.indexOf('id="checkUpdateBtn"') < html.indexOf('id="autoCheckGithub"') &&
+  html.indexOf('id="autoCheckGithub"') < html.indexOf('id="checkUpdateFirefoxBtn"') &&
+  html.indexOf('id="checkUpdateFirefoxBtn"') < html.indexOf('id="autoCheckFirefox"'));
 t('「自动更新」紧跟云端名单更新行（SF_CLOUD_TIP 之后）',
   html.indexOf('id="SF_CLOUD_TIP"') < html.indexOf('id="autoCloudUpdate"'));
-t('collectSettings 带上两个开关', /autoCheckUpdate:\s*\(\$\('autoCheckUpdate'\)/.test(js));
-t('改动即时写 sync（不必点保存）', /chrome\.storage\.sync\.set\(\{ \[key\]: on \}\)/.test(js));
+t('collectSettings 带上四枚通道开关',
+  ['autoCheckGithub', 'autoCheckFirefox', 'notifyGithub', 'notifyFirefox']
+    .every((id) => js.includes(id + ": ($('" + id + "')")));
+t('改动即时写 sync（不必点保存）', /(?:PF|chrome)\.storage\.sync\.set\(\{ \[key\]: on \}\)/.test(js));
 t('打开开关会立刻通知后台', /SF_AUTO_CHECK_NOW/.test(js) && /SF_AUTO_CLOUD_NOW/.test(js));
-t('后台有两条闹钟名', /SF_AUTO_VER_ALARM = 'sfAutoCheckUpdateAlarm'/.test(bg) && /SF_AUTO_CLOUD_ALARM = 'sfAutoCloudSyncAlarm'/.test(bg));
-t('后台有闹钟监听', /alarm\.name === SF_AUTO_VER_ALARM/.test(bg) && /alarm\.name === SF_AUTO_CLOUD_ALARM/.test(bg));
+t('后台有两条闹钟名', /VER_ALARM = 'sfAutoCheckUpdateAlarm'/.test(srcConfig) && /CLOUD_ALARM = 'sfAutoCloudSyncAlarm'/.test(srcConfig));
+t('闹钟按名字登记进唯一分派表（原来是 5 个监听器各认各的）',
+  /ALARM_REG\.define\(SF_AUTO_VER_ALARM/.test(bg) && /ALARM_REG\.define\(SF_AUTO_CLOUD_ALARM/.test(bg) &&
+  (bg.match(/PF\.alarms\.onAlarm\.addListener/g) || []).length === 1);
 t('后台有立即执行的消息分支', /msg\.type === 'SF_AUTO_CHECK_NOW'/.test(bg) && /msg\.type === 'SF_AUTO_CLOUD_NOW'/.test(bg));
 t('自动同步只在内容变化时写名单（否则只写 meta）', /if \(!sameW\) payload\[SF_AUTO_CLOUD_KEYS\.white\]/.test(bg));
 t('自动同步两份并行、任一失败不写盘', /Promise\.all\(\[sfAutoPull\('white'\), sfAutoPull\('black'\)\]\)/.test(bg));
 t('清洗复用 analyzer（不自己洗一套）', /A\.sanitizeCloudDomains\(arr, \{ allowWild: true, listKind: listKind \}\)/.test(bg));
-t('官网映射复用 iocs', /I\.normalizeCorrectSites\(sitesRaw/.test(bg));
-t('关于页版心加宽只在 about 生效', /\.content:has\(#about\.active\) \{\s*max-width: 1120px;/.test(css) && !/^\.content \{ max-width: 1120px/m.test(css));
+// 官网映射的纯逻辑已下沉 domain/autoupdate/correct.js；后台只负责把 iocs 能力注入进去。
+t('官网映射复用 iocs（纯逻辑在领域层，宿主能力注入）',
+  /normalizeSites\(sitesRaw/.test(fs.readFileSync(path.join(ROOT, 'src', 'domain', 'autoupdate', 'correct.js'), 'utf8')) &&
+  /I\.normalizeCorrectSites\.bind\(I\)/.test(bg));
+/* 5.37：用户要求关于页「直接占据整个屏幕」→ max-width: none（其它页仍受 920px 约束）。 */
+t('关于页整屏宽（max-width: none，且只对 about 生效）', /\.content:has\(#about\.active\) \{\s*max-width: none;/.test(css) && /\.content \{[^}]*max-width: 920px/.test(css));
 t('加宽同时收窄内边距（否则 1080 窗口看不出变化）', /\.content:has\(#about\.active\) \{[\s\S]*?padding-left: clamp\(16px, 3\.2vw, 44px\)/.test(css));
 t('窄窗口收起开关文字', /\.about-row \.about-toggle-txt \{ display: none; \}/.test(css));
 
@@ -109,25 +155,27 @@ t('窄窗口收起开关文字', /\.about-row \.about-toggle-txt \{ display: non
    这两件事都是「不报错、只是安静地不生效」的类型：
    开关没接上线 = 用户勾了也不弹；徽标只在成功那一刻写一次 = 重载后红点消失。
    所以这里逐条钉住接线。 */
-t('系统通知开关 id 在 HTML 里', /id="notifyOnUpdate"/.test(html));
-t('系统通知开关紧跟「自动检查更新」（同一列竖排）',
-  /id="autoCheckUpdate"[\s\S]{0,1600}id="notifyOnUpdate"/.test(html));
-t('系统通知默认关（DEFAULTS 里 notifyOnUpdate: false）', /notifyOnUpdate:\s*false/.test(js));
+t('系统通知开关 id 在 HTML 里（两条通道各一枚）', /id="notifyGithub"/.test(html) && /id="notifyFirefox"/.test(html));
+t('系统通知开关紧跟同组的「自动检查更新」（同一列竖排）',
+  /id="autoCheckGithub"[\s\S]{0,900}id="notifyGithub"/.test(html) && /id="autoCheckFirefox"[\s\S]{0,900}id="notifyFirefox"/.test(html));
+t('系统通知默认关（notifyGithub / notifyFirefox 两枚全 false）', js.includes('notifyGithub: false') && js.includes('notifyFirefox: false'));
 t('系统通知开关不触发检查（runtimeMsg 传 null）',
-  /bindOne\('notifyOnUpdate', 'notifyOnUpdate', null, false\)/.test(js));
-t('collectSettings 带上系统通知开关', /notifyOnUpdate:\s*\(\$\('notifyOnUpdate'\)/.test(js));
-t('后台读系统通知开关、默认 false', /\[SF_NOTIFY_UPDATE_KEY\]: false/.test(bg));
+  js.includes("bindOne('notify' + ch, 'notify' + ch, null, false)"));
+t('collectSettings 带上系统通知开关', js.includes("notifyFirefox: ($('notifyFirefox')"));
+t('后台按通道读通知开关、默认 false',
+  srcNotify.includes('s[switchKey] !== true') && srcConfig.includes("VER_NOTIFY_KEYS = { github: 'notifyGithub', firefox: 'notifyFirefox'"));
 t('同一版本只提醒一次（sfNotifiedVersion）',
-  /SF_NOTIFIED_VER_KEY/.test(bg) && /sfAutoNormTag\(o\[SF_NOTIFIED_VER_KEY\]\) === tag/.test(bg));
-t('徽标只有一个出口 sfUpdateBadgeApply', /function sfUpdateBadgeApply/.test(bg));
+  /NOTIFIED_VER_KEY = 'sfNotifiedVersion'/.test(srcConfig) && /normTag\(o\[NOTIFIED_KEY\]\) === tag/.test(srcNotify));
+t('徽标只有一个出口 sfUpdateBadgeApply', /function sfUpdateBadgeApply/.test(bg) && /return AUTO_BADGE\.apply/.test(bg));
 t('闸门跳过时也还原徽标（不再干等 6 小时）',
-  /async function sfAutoCheckUpdate\(force\)[\s\S]{0,600}sfUpdateBadgeRestore\(\);/.test(bg));
+  srcCheck.includes("skipped: 'off'") && srcCheck.includes("skipped: 'not-due'"));
 t('worker 唤醒即按缓存还原徽标',
   /sfAutoEnsureAlarm\(SF_AUTO_CLOUD_ALARM, SF_AUTO_CLOUD_PERIOD, 5\);\s*[\s\S]{0,400}sfUpdateBadgeRestore\(\)/.test(bg));
 t('手动查到的更新也交给后台（SF_UPDATE_NOTIFY）',
   /msg\.type === 'SF_UPDATE_NOTIFY'/.test(bg) && /type: 'SF_UPDATE_NOTIFY'/.test(js));
-t('点通知打开关于页并高亮版本行', /options\.html#sec=about&hl=ver/.test(bg) && /hl=ver/.test(js));
+t('点通知打开关于页并高亮版本行', /options\.html#sec=about&hl=ver/.test(srcNotify) && /hl=ver/.test(js));
 t('通知开关竖排容器样式', /\.about-row \.about-toggle-stack \{/.test(css));
 
 console.log('\n通过 ' + pass + ' / ' + (pass + fail) + (fail ? '，失败 ' + fail : ''));
 process.exit(fail ? 1 : 0);
+

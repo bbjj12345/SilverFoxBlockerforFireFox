@@ -2,7 +2,7 @@
 // 用法：node tools/test-feedback-auth.js
 // 三份真实代码互相验证，避免「测试里另写一份实现」：
 //   ① worker/index.js 的 verifyFeedbackSignature（服务端）
-//   ② ui/options.js 的 sfbSignHeaders（扩展端）
+//   ② ui/options/about/feedback.js 的 sfbSignHeaders（扩展端；5.32 从 options.js 搬出）
 //   ③ ui/feedback-config.js 的 secretCodes（两端共享的密钥）
 // 只要有一处改动没同步（换了算法、换了分隔符、换了密钥），这里立刻红。
 const fs = require('fs');
@@ -118,26 +118,31 @@ t('反馈路径判定：/list 与 /health 之外都算反馈', wCtx.isFeedbackPa
 
   // ---------- ② 扩展端 + ③ 真实密钥 端到端 ----------
   // 载入真实 feedback-config.js，取它内置的 secretCodes 解出来的密钥
+  // 5.16：feedback-config.js 改成 ESM（不再挂 window.SFB_FEEDBACK）。
+  const UI = require('./lib/ui-esm.js');
   const cfgCtx = { window: {}, String: String, Array: Array };
   cfgCtx.globalThis = cfgCtx;
   vm.createContext(cfgCtx);
-  vm.runInContext(fs.readFileSync(path.join(__dirname, '..', 'ui', 'feedback-config.js'), 'utf8'), cfgCtx);
-  const REAL_ENDPOINT = cfgCtx.window.SFB_FEEDBACK.decode(cfgCtx.window.SFB_FEEDBACK.endpointCodes);
-  const REAL_SECRET = cfgCtx.window.SFB_FEEDBACK.decode(cfgCtx.window.SFB_FEEDBACK.secretCodes);
+  const CFG = UI.loadInto(cfgCtx, 'ui/feedback-config.js').SFB_FEEDBACK;
+  const REAL_ENDPOINT = CFG.decode(CFG.endpointCodes);
+  const REAL_SECRET = CFG.decode(CFG.secretCodes);
   t('feedback-config：能解出反馈端点', /^https:\/\/[^\s]+$/.test(REAL_ENDPOINT), REAL_ENDPOINT);
   t('feedback-config：能解出共享密钥', typeof REAL_SECRET === 'string' && REAL_SECRET.length >= 16, REAL_SECRET ? REAL_SECRET.length + ' 字符' : '(空)');
   t('feedback-config：密钥不含空白/引号（避免复制粘贴带进隐形字符）', !/[\s'"]/.test(REAL_SECRET || ''), JSON.stringify(REAL_SECRET));
 
-  // 载入真实 options.js 的签名实现（含 sfbSignHeaders / sfbPostFeedback）
-  const oSrc = fs.readFileSync(path.join(__dirname, '..', 'ui', 'options.js'), 'utf8');
+  // 载入真实实现（5.32 起在 ui/options/about/feedback.js，含 sfbSignHeaders / sfbPostFeedback）
+  const oSrc = fs.readFileSync(path.join(__dirname, '..', 'ui', 'options', 'about', 'feedback.js'), 'utf8');
   const oStart = oSrc.indexOf('var SFB_MAIL_HTTP_HINT');
-  const oEnd = oSrc.indexOf('const RESCUE_DOWNLOAD_URL');
+  /* 结束标记：模块尾部的导出注释块（原先用「const RESCUE_DOWNLOAD_URL」，那个常量留在 options.js 里没搬）。 */
+  const oEnd = oSrc.indexOf('/* 对外只这四个');
   const oCtx = {
     URL: URL, JSON: JSON, String: String, Error: Error, RegExp: RegExp, console: console,
     crypto: webcrypto, TextEncoder: TextEncoder,
     setTimeout: setTimeout, clearTimeout: clearTimeout,
     navigator: { onLine: true }, fetch: null,
     window: cfgCtx.window,
+    // 5.16/5.32：实现是 ESM，读的是裸 SFB_FEEDBACK（import 绑定），替身要挂沙箱全局
+    SFB_FEEDBACK: CFG,
   };
   oCtx.globalThis = oCtx;
   vm.createContext(oCtx);

@@ -118,7 +118,9 @@ const ctx2 = vm.createContext(Object.assign({}, ctx, { chrome: new Proxy({}, {
 const src = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
 const i = src.indexOf('const SF_IS_FIREFOX = (function () {');
 const j = src.indexOf('})();', i) + 5;
-vm.runInContext('var chrome = this.chrome;' + src.slice(i, j), ctx2);
+/* 这段常量走平台层（PF.runtime.getURL），不是裸 chrome —— 切片时必须把 PF 也造出来，
+   否则 catch 兜底成 false，测试看起来「识别失败」其实是桩不全（2026-12-04 踩到）。 */
+vm.runInContext('var chrome = this.chrome; var PF = { runtime: this.chrome.runtime };' + src.slice(i, j), ctx2);
 t('moz-extension:// → SF_IS_FIREFOX === true',
   vm.runInContext('SF_IS_FIREFOX', ctx2) === true,
   vm.runInContext('typeof SF_IS_FIREFOX', ctx2));

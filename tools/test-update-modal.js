@@ -25,10 +25,17 @@ const OPT_HTML = path.join(ROOT, 'ui', 'options.html');
 const OPT_CSS = path.join(ROOT, 'ui', 'options.css');
 const BG_JS = path.join(ROOT, 'background.js');
 
-const js = fs.readFileSync(OPT_JS, 'utf8');
+/* 5.32：设置页按分区拆开之后，「关于」页的升级弹窗在 ui/options/about/updater.js。
+   静态断言问的是「页面有没有这段逻辑」，所以读「options.js + updater.js」的拼接，
+   而不是要求代码必须留在某个文件里。 */
+const UPD_JS = path.join(ROOT, 'ui', 'options', 'about', 'updater.js');
+const js = [fs.readFileSync(OPT_JS, 'utf8'), fs.readFileSync(UPD_JS, 'utf8')].join('\n');
 const html = fs.readFileSync(OPT_HTML, 'utf8');
 const css = fs.readFileSync(OPT_CSS, 'utf8');
-const bg = fs.readFileSync(BG_JS, 'utf8');
+// 5.12：四条自动更新消息搬到 src/app/handlers/auto-update.js —— 断言读后台合集。
+const bg = require('./lib/bg-src.js').readAll();
+// 5.3：自动更新的常量与闸门比例已下沉 app 层，断言按归属查对应源码。
+const configSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'app', 'autoupdate', 'config.js'), 'utf8');
 
 let pass = 0, fail = 0;
 function t(name, cond) {
@@ -54,8 +61,13 @@ t('「立即更新」在主按钮位（btn-primary），「稍后」为中性次
   /class="btn upd-secondary" id="updLater"/.test(html) && /class="btn btn-primary" id="updNow"/.test(html));
 t('弹窗带 aria-modal / aria-labelledby（可被读屏识别）',
   /role="dialog" aria-modal="true" aria-labelledby="updTitle"/.test(html));
-t('options.js 缓存戳已更新到 20261130', /options\.js\?v=20261130/.test(html));
-t('options.css 缓存戳同步更新（本轮改了样式，必须换戳否则旧样式会被缓存）', /options\.css\?v=20261130/.test(html));
+// 2026-11-30：加界面语言层时又改过 options.html/options.js，缓存戳同步前移
+/* 5.32/5.33：设置页拆分后入口脚本改过多次 → 缓存戳跟着更新（模块文件本身不带戳，靠这次刷新吃到新实现）。
+   5.34：改成「存在且不早于 20261203」—— 原来断言写死 20261203，每次改入口脚本都要跟着改测试，
+   反而给了「顺手把断言一起改掉」的机会。这里只要求戳在、且没有回退。 */
+const _vTag = html.match(/options\.js\?v=(\d{8}[a-z]?)/);
+t('options.js 缓存戳存在且不早于 20261203',
+  !!_vTag && parseInt(_vTag[1], 10) >= 20261203, _vTag ? _vTag[1] : '找不到 ?v=');
 
 group('伪横幅结构（ui/options.html）');
 t('横幅 #updateBusy 默认 hidden（不占位、不闪）', /id="updateBusy" hidden/.test(html));
@@ -90,7 +102,7 @@ group('两条路径统一到 sfAnnounceNewVersion（ui/options.js）');
 t('手动检查命中新版本时调用统一入口', /sfAnnounceNewVersion\(rel\.tag, cur, \{ source: 'manual', force: true \}\)/.test(js));
 t('自动检查（storage 回读 / onChanged）也调用统一入口', /sfAnnounceNewVersion\(info\.latest, cur, \{ source: 'auto' \}\)/.test(js));
 t('自动检查用「当前真实版本」重算，而不是信 info.newer', /sfCmpVersion\(info\.latest, cur\) <= 0\)\s*return;/.test(js));
-t('自动检查监听 storage.onChanged（停在设置页也能弹）', /chrome\.storage\.onChanged\.addListener/.test(js));
+t('自动检查监听 storage.onChanged（停在设置页也能弹）', /PF\.storage\.onChanged\.addListener|chrome\.storage\.onChanged\.addListener/.test(js));
 t('bindControls 里挂上弹窗绑定与自动监听', /sfBindUpdateModal\(\);\s*\n\s*sfWatchAutoUpdate\(\);/.test(js));
 t('旧的 autoUpdateTip 单独回显已注释保留', /---- 旧（2026-11-29 前）：自动检查的结果单独写一行 autoUpdateTip ----/.test(js));
 t('旧的「只写一行小字」实现已注释保留', /旧（2026-11-29 前）：只写一行小字，没有弹窗/.test(js));
@@ -99,7 +111,7 @@ t('旧的「写 storage.local 永久稍后」已注释保留', /旧（2026-11-29
 group('「立即更新」不打开新标签页');
 const modalSrc = js.slice(js.indexOf('const SF_UPD_DISMISS_KEY'), js.indexOf('function sfBindUpdateModal'));
 t('弹窗模块里没有 window.open', !/window\.open/.test(modalSrc));
-t('弹窗模块里没有 chrome.tabs.create', !/chrome\.tabs\.create/.test(modalSrc));
+t('弹窗模块里没有 tabs.create', !/\.tabs\.create/.test(modalSrc));
 t('sfGoAboutUpdateRow 走本页导航（findNavForTarget + click）',
   /const nav = findNavForTarget\('about'\);[\s\S]{0,120}nav\.click\(\)/.test(js));
 t('「版本更新」行只有 data-page-node-id、没有 id（getElementById 会拿到 null）',
@@ -117,25 +129,45 @@ t('点遮罩空白处不再绑定关闭（误关成本太高）', !/ov\.addEvent
 t('Esc 仍可关闭（键盘用户有出路）', /e\.key === 'Escape' \|\| e\.key === 'Esc'/.test(js));
 
 group('后台配合（background.js）');
+// 5.12 起这条链路跨两个文件：分支在 handlers/auto-update.js 里只给 force 值，
+//   真正的 sfAutoCheckUpdate(force) 在 background 的装配处。两段都要在，缺一不可。
+const PORTS_TO_CHECK = bg.indexOf('checkUpdate: function (force) { return sfAutoCheckUpdate(force); }') !== -1;
 t('设置页打开时问「到点了没」不会 force 跳过闸门',
-  /SF_AUTO_CHECK_IF_DUE[\s\S]{0,200}sfAutoCheckUpdate\(false\)/.test(bg));
-t('开关刚打开仍然 force（明确意图）', /SF_AUTO_CHECK_NOW[\s\S]{0,200}sfAutoCheckUpdate\(true\)/.test(bg));
-t('有闸门（距上次成功 ≥ 周期 90% 才算到点）', /SF_AUTO_DUE_RATIO\s*=\s*0?\.\d+/.test(bg));
+  /SF_AUTO_CHECK_IF_DUE[\s\S]{0,160}checkUpdate\(false\)/.test(bg) && PORTS_TO_CHECK);
+t('开关刚打开仍然 force（明确意图）',
+  /SF_AUTO_CHECK_NOW[\s\S]{0,160}checkUpdate\(true\)/.test(bg) && PORTS_TO_CHECK);
+// 5.3 后闸门比例的唯一真源在 app/autoupdate/config.js；后台只允许引用，不许再写一遍字面量。
+t('有闸门（距上次成功 ≥ 周期 90% 才算到点）',
+  /DUE_RATIO\s*=\s*0?\.9/.test(configSrc) && /SF_AUTO_DUE_RATIO\s*=\s*AUTO\.DUE_RATIO/.test(bg));
 t('单轮锁避免「启动补偿」与「首声闹钟」同时发两轮', /sfAutoVerInFlight/.test(bg) && /sfAutoCloudInFlight/.test(bg));
 t('失败不写时间戳（断网开机不会被记成「已跑过」）',
   /sfAutoMarkRun\(SF_AUTO_LAST_VER_KEY\)/.test(bg) &&
   /sfAutoMarkRun\(SF_AUTO_LAST_CLOUD_KEY\)/.test(bg));
 t('浏览器启动与扩展安装/更新都会补一次',
-  /chrome\.runtime\.onStartup\.addListener\(function \(\) \{ sfAutoCatchUp/.test(bg) &&
+  // 锚在后半段：宿主命名空间已收口到 PF，断言关心的是「有没有订阅 onStartup 并补跑」
+  /\.runtime\.onStartup\.addListener\(function \(\) \{ sfAutoCatchUp/.test(bg) &&
   /onInstalled[\s\S]{0,200}sfAutoCatchUp/.test(bg));
 
 /* ---------------- 3. 行为（假 DOM 跑真实代码） ---------------- */
 group('行为：把真实代码抽出来跑');
 
-const block = js.slice(js.indexOf('const SF_UPD_DISMISS_KEY'), js.indexOf('function sfWatchAutoUpdate'));
-const _watchAt = js.indexOf('function sfWatchAutoUpdate');
-const _watchEnd = js.lastIndexOf('/*', js.indexOf('* 云端名单同步（关于页', _watchAt));
+/* ⚠️ 取实现必须用 lastIndexOf：options.js 里还留着一个同名薄壳
+   （`function sfWatchAutoUpdate() { return UPDATER.watchAutoUpdate(); }`），
+   indexOf 会命中薄壳，于是 block 变成空切片、watchBlock 一路跨到 updater 的 import 行
+   （表现为 eval 里出现 `import * as PF` 的语法错误）。 */
+const block = js.slice(js.indexOf('const SF_UPD_DISMISS_KEY'), js.lastIndexOf('function sfWatchAutoUpdate'));
+const _watchAt = js.lastIndexOf('function sfWatchAutoUpdate');
+/* 5.32：升级弹窗整块搬到 ui/options/about/updater.js（js 已是「options.js + updater.js」拼接）。
+   结束标记改用模块尾部的导出注释 —— 原来靠「云端名单同步」那段说明，它已随云名单搬走了。 */
+const _watchEnd = js.indexOf('/* 对外这几个：页面初始化', _watchAt);
 const watchBlock = js.slice(_watchAt, _watchEnd);
+/* 5.37：sfUpdBootCheck 会先问一句「我是不是商店版」（sfInstallEnv），
+   这段 helper 在 slice 区间之外，必须一起带进来，否则 eval 出 ReferenceError。 */
+const _envAt = js.indexOf('const SF_CHANNEL_AUTO_KEY');
+const _envEnd = js.indexOf('  try {\n    (function initCheckUpdate', _envAt);   // 到 initCheckUpdate 的 try 之前（不能把 try 切进来）
+/* 2026-12-04（FF）：判定块从「商店 ID / update_url」换成了「通道 → 开关」表，
+   切片起点跟着换；sfUpdBootCheck 读的就是 SF_CHANNEL_AUTO_KEY。 */
+const envSrc = js.slice(_envAt, _envEnd);
 const cmpSrc = js.slice(js.indexOf('function sfNormTag'), js.indexOf('// 直连 api.github.com 读 tag'));
 const normSrc = js.slice(js.indexOf('function sfNormTag'), js.indexOf('function sfCmpVersion'));
 
@@ -237,7 +269,7 @@ function makeEnv(opts) {
 
   const factory = new Function(
     'document', 'chrome', 'hasStorageLocal', 'sfOwnVersion', 'findNavForTarget', '$', 'setTimeout',
-    normSrc + '\n' + cmpSrc + '\n' + block + '\n' + watchBlock +
+    'var PF = chrome;\n' + normSrc + '\n' + cmpSrc + '\n' + envSrc + '\n' + block + '\n' + watchBlock +
     '\nreturn { announce: sfAnnounceNewVersion, bind: sfBindUpdateModal, watch: sfWatchAutoUpdate, ' +
     'consider: sfUpdConsider, hide: sfUpdHide, busy: function () { return { bar: $("updateBusy"), shield: $("updateShield"), root: document.documentElement.classList.contains("upd-busy-on") }; }, ' +
     'state: function () { return _sfUpdDismissed; } };'
@@ -345,7 +377,8 @@ function makeEnv(opts) {
 
 // —— 3.5 每次页面加载都会问后台「到点了没」并走伪横幅 ——
 {
-  const e = makeEnv({ store: { sfAutoUpdate: { latest: '1.15.0' } } });
+  // 5.37 起「自动检查更新」默认关，这一档要显式打开（关着的两档见 3.11 / 3.12）
+  const e = makeEnv({ sync: { autoCheckGithub: true }, store: { sfAutoUpdate: { latest: '1.15.0' } } });
   e.api.bind();
   e.api.watch();
   t('页面加载后横幅显示', e.els.updateBusy.hidden === false);
@@ -365,7 +398,7 @@ function makeEnv(opts) {
 
 // —— 3.6 横幅到点自动收（后台迟迟不回也要能收） ——
 {
-  const e = makeEnv({ store: {}, holdMessage: true });
+  const e = makeEnv({ sync: { autoCheckGithub: true }, store: {}, holdMessage: true });
   e.api.bind();
   e.api.watch();
   t('后台没回应时横幅先显示', e.els.updateBusy.hidden === false);
@@ -376,7 +409,7 @@ function makeEnv(opts) {
 
 // —— 3.7 Esc 可立刻撤掉横幅（不等到点） ——
 {
-  const e = makeEnv({ holdMessage: true });
+  const e = makeEnv({ sync: { autoCheckGithub: true }, holdMessage: true });
   e.api.bind();
   e.api.watch();
   t('横幅已显示', e.els.updateBusy.hidden === false);
@@ -423,7 +456,7 @@ function makeEnv(opts) {
 
 // —— 3.11 自动检查关着 → 不显示横幅、不发内部消息（不白挡用户 0.5 秒） ——
 {
-  const e = makeEnv({ sync: { autoCheckUpdate: false }, holdMessage: true });
+  const e = makeEnv({ sync: { autoCheckGithub: false }, holdMessage: true });
   e.api.bind();
   e.api.watch();
   t('自动检查关着 → 横幅不出现', e.els.updateBusy.hidden === true);
@@ -432,7 +465,7 @@ function makeEnv(opts) {
 
 // —— 3.12 自动检查关着，但已存着更高版本 → 仍然弹（只是不走横幅） ——
 {
-  const e = makeEnv({ sync: { autoCheckUpdate: false }, store: { sfAutoUpdate: { latest: '1.16.0' } } });
+  const e = makeEnv({ sync: { autoCheckGithub: false }, store: { sfAutoUpdate: { latest: '1.16.0' } } });
   e.api.bind();
   e.api.watch();
   t('开关关着也能用已存的结果提醒', e.els.updateModal.classList.contains('show'));

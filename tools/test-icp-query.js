@@ -31,16 +31,19 @@ const ctx = {
   fetch: null, chrome: chromeStub, importScripts: () => {},
 };
 ctx.self = ctx;
+// 第 5 步：后台域模型 / 消息路由由 bg/background-main.js 提供（真实路径是 importScripts）。
+// 这里 importScripts 是 no-op，所以按 CommonJS 出口把同一份 API 注入 self.SF_BG，
+// 让被抽出来跑的 background.js 顶部装配拿到与线上一致的对象。
+ctx.SF_BG = require(path.join(__dirname, '..', 'bg', 'background-main.js'));
 const context = vm.createContext(ctx);
-vm.runInContext(src + '\n;globalThis.__q = queryIcp; globalThis.__provs = ICP_PROVIDERS;', context, { filename: 'background.js' });
-
-// ★ 2026-11-29：apihz 的公开 demo 凭据（id/key 均为 88888888）已停用，provider 默认 enabled:false，
-//   queryIcp 会直接跳过它。下面的「换源 / 对冲」用例仍要覆盖这段逻辑，所以在测试里显式打开它
-//   （id/key 为空不影响断言：桩 fetch 只按 URL 里的主机名匹配）。
-const _provs = ctx.__provs;
-t('apihz 默认停用（不再随包分发公开 demo 凭据）',
-  _provs.some((p) => p.name === 'apihz' && p.enabled === false));
-_provs.forEach((p) => { if (p.name === 'apihz') p.enabled = true; });
+// background.js 里的宿主调用经 PF（= self.SF_PLATFORM，src/platform/browser.js 提供）。
+// 这里抽片段执行，所以把 PF 直接绑到注入的 chrome 上 —— 语义与被测代码一致。
+// 片段里自带 `const PF = self.SF_PLATFORM || {};`，所以是把那一行绑到注入的 chrome 上，
+// 而不是再声明一个 PF（重复声明会直接 SyntaxError）。
+const bound = /const PF = self\.SF_PLATFORM/.test(src)
+  ? src.replace(/const PF = self\.SF_PLATFORM \|\| \{\};/, 'const PF = chrome;')
+  : 'var PF = chrome;\n' + src;
+vm.runInContext(bound + '\n;globalThis.__q = queryIcp;', context, { filename: 'background.js' });
 
 let calls = [];
 const resp = (status, body) => () => Promise.resolve({

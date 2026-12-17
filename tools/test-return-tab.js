@@ -1,187 +1,137 @@
 #!/usr/bin/env node
+'use strict';
 /**
- * tools/test-return-tab.js —— 说明页「返回上一页」焦点回归的测试（2026-11-28）
+ * tools/test-return-tab.js —— 「返回上一页」域的回归（2026-12-04 重写，适配源码树）
  *
- * 跑法：node tools/test-return-tab.js
+ * 旧的版本从 background.js 里按行抽自由函数（sfRememberReturnTab / sfCloseTabAndReturn）。
+ * 5.13 之后这两件事已经搬进 src/app/tabreturn/（store + closeReturn 两个工厂），
+ * 所以这里直接吃 bg/background-main.js 导出的 TABRETURN，行为断言一条不丢：
  *
- * 背景：说明页由后台 chrome.tabs.create 打开、排在最右侧，页面自己 window.close()
- *   之后 Chrome 会把焦点交给左邻（打开前的最后一个标签页），用户看到的就成了
- *   「关掉说明页 + 焦点跳到最右边那个标签」，并没有回到触发拦截的页面。
- *   修法是后台记一张「新标签页 id → 来源标签页 id」，返回时先激活来源页再关自己。
- *
- * 覆盖什么：
- *   1) 记录与消费：sfRememberReturnTab 只收数字、拒绝自指，超过 20 条丢最旧；
- *   2) 正常路径：先 tabs.update(active) → windows.update(focused) → 再 tabs.remove，
- *      顺序错就会「先关后激活」，焦点仍可能落回左邻；
- *   3) 没记录（手动粘贴打开）/ 来源页已关：只关自己，返回 returned=false 让页面走旧兜底；
+ *   1) 记录与消费：只收数字、拒绝自指、超过 20 条丢最旧；
+ *   2) 正常路径：先激活来源页 →（跨窗口时）提窗口 → 再关自己 —— 顺序错就「先关后激活」，
+ *      焦点仍可能落回左邻；
+ *   3) 没记录（手动粘贴打开）/ 来源页已关：只关自己，returned=false 让页面走旧兜底；
  *   4) 消费后清账：同一条记录不会被第二次使用。
  *
- * 为什么要单独留这份测试：这段逻辑的正确性全靠「调用顺序」和「谁先谁后关」，
- *   错一处就是「点了返回，页面还在 / 焦点去了别的标签」，而且只在真浏览器里才看得出来。
+ * 跑法：node tools/test-return-tab.js
  */
-'use strict';
-
-const fs = require('fs');
 const path = require('path');
+const ROOT = path.join(__dirname, '..');
+const BUNDLE = require(path.join(ROOT, 'bg', 'background-main.js'));
 
-const BG = path.join(__dirname, '..', 'background.js');
-
-function extractHelpers() {
-  const code = fs.readFileSync(BG, 'utf8');
-  const start = code.indexOf("const SF_RETURN_KEY = 'sfReturnTabs';");
-  // 注意：文件里还留着一条被注释掉的旧 onMessage 监听器，必须从 start 之后找
-  const end = code.indexOf('chrome.runtime.onMessage.addListener(function (msg, sender, sendResponse) {', start);
-  if (start < 0 || end < 0 || end <= start) throw new Error('未能在 background.js 里定位到返回标签页的实现段');
-  const src = code.slice(start, end);
-  // 用 Function 包一层：只在测试沙箱里跑这一小段，不执行 background.js 的其余初始化
-  return new Function('chrome', src + '\nreturn { remember: sfRememberReturnTab, forget: sfForgetReturnTab,'
-    + ' close: sfCloseTabAndReturn, read: sfReadReturnTabs, table: function () { return sfReturnTabs; } };');
+let pass = 0, fail = 0;
+function t(name, cond, extra) {
+  if (cond) { pass++; console.log('  ✓ ' + name); }
+  else { fail++; console.log('  ✗ ' + name + (extra === undefined ? '' : '  →  ' + JSON.stringify(extra))); }
 }
 
-function makeEnv(opts) {
-  opts = opts || {};
-  const log = [];
-  const session = { sfReturnTabs: Object.assign({}, opts.table || {}) };
-  const liveTabs = new Set(opts.liveTabs || []);
-  const chrome = {
-    runtime: { lastError: null },
-    storage: {
-      session: {
-        get: function (defaults, cb) {
-          const out = {};
-          Object.keys(defaults || {}).forEach(function (k) {
-            out[k] = (k in session) ? session[k] : defaults[k];
-          });
-          cb(out);
-        },
-        set: function (obj, cb) { Object.assign(session, obj); if (cb) cb(); }
-      }
-    },
-    tabs: {
-      get: function (id, cb) {
-        log.push(['get', id]);
-        if (!liveTabs.has(id)) {
-          chrome.runtime.lastError = { message: 'No tab with id: ' + id };
-          cb(undefined);
-          chrome.runtime.lastError = null;
-          return;
-        }
-        cb({ id: id, windowId: opts.windowId || 1 });
-      },
-      update: function (id, props, cb) { log.push(['update', id, props && props.active]); if (cb) cb({ id: id }); },
-      remove: function (id, cb) { log.push(['remove', id]); if (cb) cb(); }
-    },
-    windows: {
-      update: function (id, props, cb) { log.push(['window', id, props && props.focused]); if (cb) cb({ id: id }); }
+/* ---- 假 storage：只认 set(payload, cb) / get(defaults, cb) ---- */
+function mkStorage(initial) {
+  const box = Object.assign({}, initial || {});
+  const calls = [];
+  return {
+    calls: calls,
+    box: box,
+    set: function (payload, cb) { calls.push(['set', Object.keys(payload)]); Object.assign(box, payload); if (cb) cb(); },
+    get: function (defaults, cb) {
+      const out = {};
+      Object.keys(defaults || {}).forEach(function (k) { out[k] = (k in box) ? box[k] : defaults[k]; });
+      calls.push(['get', Object.keys(defaults || {})]);
+      cb(out);
     }
   };
-  return { chrome: chrome, log: log, session: session };
 }
 
-let pass = 0;
-let fail = 0;
-function ok(name, cond, extra) {
-  if (cond) { pass++; console.log('  ✓ ' + name); }
-  else { fail++; console.log('  ✗ ' + name + (extra ? '  →  ' + extra : '')); }
-}
-function eq(name, actual, expected) {
-  ok(name, JSON.stringify(actual) === JSON.stringify(expected), '实际 ' + JSON.stringify(actual));
-}
-
-const build = extractHelpers();
-
-// ---------------------------------------------------------------------------
-console.log('\n[1] 记录的收与放');
+console.log('\n【store：记住 / 拒绝 / 溢出 / 落盘】');
 {
-  const env = makeEnv({});
-  const api = build(env.chrome);
+  const st = mkStorage();
+  const store = BUNDLE.TABRETURN.createReturnTabsStore({ storage: st, runtime: { lastError: null } });
 
-  api.remember(101, 7);
-  eq('记下 101 → 7', env.session.sfReturnTabs['101'], 7);
+  store.remember(10, 3);
+  let seen = null;
+  store.read(function (m) { seen = m; });
+  t('数字 id 被记住', seen && seen['10'] === 3, seen);
+  t('记住后立刻落盘（键名仍是跨版本契约 sfReturnTabs）',
+    st.calls.some(function (c) { return c[0] === 'set' && c[1].indexOf('sfReturnTabs') !== -1; }), st.calls);
 
-  api.remember(101, 101);
-  eq('拒绝自指（新页 = 来源页）', env.session.sfReturnTabs['101'], 7);
+  store.remember('abc', 3);
+  store.remember(11, 11);
+  store.read(function (m) { seen = m; });
+  t('非数字 id / 自指不被记住', !seen.abc && seen['11'] === undefined, seen);
 
-  api.remember('102', 7);
-  eq('拒绝非数字 id', env.session.sfReturnTabs['102'], undefined);
+  for (let i = 100; i < 125; i++) store.remember(i, 1);
+  store.read(function (m) { seen = m; });
+  const keys = Object.keys(seen);
+  t('最多保留 20 条', keys.length === 20, keys.length);
+  t('溢出时丢最旧（100 已不在、124 在）', seen['100'] === undefined && seen['124'] === 1, keys.slice(0, 4));
 
-  for (let i = 200; i < 230; i++) api.remember(i, 7);
-  ok('超过 20 条后丢最旧', Object.keys(env.session.sfReturnTabs).length === 20,
-    '实际 ' + Object.keys(env.session.sfReturnTabs).length + ' 条');
-
-  api.forget(229);
-  eq('consume 后能清账', env.session.sfReturnTabs['229'], undefined);
+  store.forget(124);
+  store.read(function (m) { seen = m; });
+  t('消费后清账', seen['124'] === undefined);
+  store.forget(999);
+  t('forget 不存在的 id 不抛', true);
 }
-{
-  const env = makeEnv({});
-  const api = build(env.chrome);
-  api.read(function (map) { eq('read 取回存储里的表', Object.keys(map).length, 0); });
+
+console.log('\n【closeReturn：四条出口】');
+function mkTabs(opts) {
+  const log = [];
+  const o = opts || {};
+  return {
+    log: log,
+    get: function (id, cb) {
+      log.push('get:' + id);
+      if (o.originGone) return cb(new Error('no tab'), null);
+      cb(null, { id: id, windowId: o.windowId === undefined ? 7 : o.windowId });
+    },
+    activate: function (id, cb) { log.push('activate:' + id); cb && cb(); },
+    remove: function (id, cb) { log.push('remove:' + id); cb && cb(); }
+  };
 }
 
-// ---------------------------------------------------------------------------
-console.log('\n[2] 正常路径：先激活来源页，再关自己');
-{
-  const env = makeEnv({ table: { 55: 33 }, liveTabs: [33, 55] });
-  const api = build(env.chrome);
+function runCase(storeMap, curId, opts) {
+  const st = mkStorage({ sfReturnTabs: storeMap });
+  const store = BUNDLE.TABRETURN.createReturnTabsStore({ storage: st, runtime: { lastError: null } });
+  const tabs = mkTabs(opts);
+  const windows = { focus: function (id, cb) { tabs.log.push('focus:' + id); cb && cb(); } };
+  const close = BUNDLE.TABRETURN.createCloseReturn({ store: store, tabs: tabs, windows: windows });
   let res = null;
-  api.close(55, function (r) { res = r; });
-
-  eq('返回 returned=true', res, { ok: true, returned: true });
-  eq('调用顺序 = 查来源页 → 激活 → 提窗口 → 关自己',
-    env.log,
-    [['get', 33], ['update', 33, true], ['window', 1, true], ['remove', 55]]);
-  eq('关掉的是说明页本身', env.log[env.log.length - 1], ['remove', 55]);
-  eq('消费后清账', env.session.sfReturnTabs['55'], undefined);
+  close.run(curId, function (r) { res = r; });
+  return { res: res, log: tabs.log, store: store };
 }
 
-// ---------------------------------------------------------------------------
-console.log('\n[3] 异常路径：只关自己，交回浏览器默认行为');
 {
-  const env = makeEnv({ table: {}, liveTabs: [55] });
-  const api = build(env.chrome);
-  let res = null;
-  api.close(55, function (r) { res = r; });
-  eq('没记录 → returned=false(NO-ORIGIN)', res, { ok: true, returned: false, reason: 'no-origin' });
-  eq('没记录时不乱激活别的标签', env.log, [['remove', 55]]);
+  const r = runCase({}, 'x', {});
+  t('调用方没给标签 id → no-tab，什么都不做', r.res.reason === 'no-tab' && r.log.length === 0, r);
 }
+
 {
-  const env = makeEnv({ table: { 55: 33 }, liveTabs: [55] });   // 33 已被用户关掉
-  const api = build(env.chrome);
-  let res = null;
-  api.close(55, function (r) { res = r; });
-  eq('来源页已关 → returned=false(ORIGIN-GONE)', res, { ok: true, returned: false, reason: 'origin-gone' });
-  eq('来源页已关时仍然关掉自己', env.log, [['get', 33], ['remove', 55]]);
-  eq('失效记录被清掉', env.session.sfReturnTabs['55'], undefined);
+  const r = runCase({}, 20, {});
+  t('没有来源记录 → 只关自己（no-origin）',
+    r.res.reason === 'no-origin' && r.res.returned === false && r.log.indexOf('remove:20') !== -1, r.log);
 }
 
-// ---------------------------------------------------------------------------
-console.log('\n[4] 二次点击不会重复消费');
 {
-  const env = makeEnv({ table: { 55: 33 }, liveTabs: [33, 55] });
-  const api = build(env.chrome);
-  let first = null;
-  let second = null;
-  api.close(55, function (r) { first = r; });
-  api.close(55, function (r) { second = r; });
-  ok('第一次 returned=true', first && first.returned === true);
-  ok('第二次变成 no-origin（记录已消费）', second && second.returned === false && second.reason === 'no-origin');
+  const r = runCase({ 20: 3 }, 20, { originGone: true });
+  t('来源页已关 → 只关自己（origin-gone）',
+    r.res.reason === 'origin-gone' && r.res.returned === false && r.log.indexOf('remove:20') !== -1, r.log);
 }
 
-// ---------------------------------------------------------------------------
-console.log('\n[5] 代码层面的护栏');
 {
-  const bg = fs.readFileSync(BG, 'utf8');
-  ok('SF_OPEN_TAB 会记下来源标签页', bg.indexOf('sfRememberReturnTab(tab.id, srcTabId)') >= 0);
-  ok('tabs.create 带 openerTabId', bg.indexOf('createOpts.openerTabId = srcTabId') >= 0);
-  ok('openerTabId 失败时能重开（不至于打不开说明页）', bg.indexOf('chrome.tabs.create({ url: u, active: msg.active !== false }, onCreated)') >= 0);
-  ok('存在 SF_CLOSE_RETURN 分支', bg.indexOf("msg.type === 'SF_CLOSE_RETURN'") >= 0);
-  ok('旧实现以注释形式保留', /旧实现（保留备查）[\s\S]{0,400}SF_OPEN_TAB/.test(bg));
-
-  const page = fs.readFileSync(path.join(__dirname, '..', 'ui', 'no-correct-site.js'), 'utf8');
-  ok('说明页改为走后台', page.indexOf("type: 'SF_CLOSE_RETURN'") >= 0);
-  ok('说明页保留本地兜底 legacyClose', page.indexOf('function legacyClose()') >= 0);
-  ok('说明页旧实现以注释形式保留', page.indexOf('旧实现（保留备查）') >= 0);
+  const r = runCase({ 20: 3 }, 20, { windowId: 7 });
+  const iAct = r.log.indexOf('activate:3');
+  const iFocus = r.log.indexOf('focus:7');
+  const iRm = r.log.indexOf('remove:20');
+  t('正常路径 returned=true', r.res.returned === true, r.res);
+  t('顺序：激活来源页 → 提窗口 → 关自己', iAct !== -1 && iFocus > iAct && iRm > iFocus, r.log);
+  t('跨窗口时把来源窗口提到前台', iFocus !== -1, r.log);
 }
 
-console.log('\n通过 ' + pass + ' / ' + (pass + fail));
+{
+  const r = runCase({ 20: 3 }, 20, {});
+  let after = null;
+  r.store.read(function (m) { after = m; });
+  t('消费后对照表清空（同一条不会被第二次使用）', after['20'] === undefined, after);
+}
+
+console.log('\n结果：' + pass + ' 通过 / ' + fail + ' 失败');
 process.exit(fail ? 1 : 0);

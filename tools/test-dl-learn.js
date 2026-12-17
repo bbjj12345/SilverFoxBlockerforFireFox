@@ -15,21 +15,30 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
-const SRC = fs.readFileSync(path.join(ROOT, 'background.js'), 'utf8');
+// 5.12：页面级拦截上报搬到了 src/app/handlers/download.js（调用变成了端口 p.dlLearn）。
+const SRC = require('./lib/bg-src.js').readAll();
+// 5.4：闸门状态机已下沉到领域层；断言要按逻辑的新归属去查，而不是往后台塞回旧字面量。
+const GATE_SRC = fs.readFileSync(path.join(ROOT, 'src/domain/download/analysis-gate.js'), 'utf8');
+// 5.7：cancelDownload 已下沉到 app 层（拦截动作）。它仍走 _dlLearn（learn 为注入端口），
+//   断言查新归属，不要求后台保留旧字面量。
+const CANCEL_SRC = fs.readFileSync(path.join(ROOT, 'src/app/download/cancel.js'), 'utf8');
+// 消息形状集中到 notify.js（同一条消息以前在 confirm / cancel 里各拼一次），
+//   所以「学到后回 toast」这件事要两处一起看：cancel 负责调，notify 负责形状。
+const DLNOTIFY_SRC = fs.readFileSync(path.join(ROOT, 'src/app/download/notify.js'), 'utf8');
+// 5.8：学习域已下沉到 src/domain/dl-learn + src/app/dl-learn。断言按新归属查，
+//   纯函数与编排都直接用 bundle 的真实导出（不再是「从 background.js 切一段在 vm 里跑」）。
+const B = require(path.join(ROOT, 'bg', 'background-main.js'));
+const P = B.DLBL_PURE;
+const B64_SRC = fs.readFileSync(path.join(ROOT, 'src/domain/dl-learn/b64.js'), 'utf8');
+const LEARN_SRC = fs.readFileSync(path.join(ROOT, 'src/app/dl-learn/learn.js'), 'utf8');
+const SNIFF_SRC = fs.readFileSync(path.join(ROOT, 'src/app/dl-learn/sniff.js'), 'utf8');
+const FOLLOW_SRC = fs.readFileSync(path.join(ROOT, 'src/app/dl-learn/fetch-follow.js'), 'utf8');
 
 let pass = 0, fail = 0;
 function t(name, cond, extra) {
   if (cond) { pass++; console.log('  ok  ' + name); }
   else { fail++; console.log('  FAIL ' + name + (extra === undefined ? '' : '  →  ' + JSON.stringify(extra))); }
 }
-
-const iStart = SRC.indexOf('// 把一段文本里出现的 http(s) 地址抠出来');
-const iEnd = SRC.indexOf('function dlBlacklistAdd(');
-if (iStart < 0 || iEnd < 0 || iEnd < iStart) {
-  console.log('FAIL 找不到 _dlLearn 代码段（_dlUrlsInText … dlBlacklistAdd）');
-  process.exit(1);
-}
-const SEG = SRC.slice(iStart, iEnd);
 
 // 两条真实 token（同一次访问里抓到的，仅签名有无不同）
 const TOK_PLAIN = 'eyJzIjoiMzE2YTU3NDQtNDdjMC00MGZjLThkOTItOTU3MGZkY2I2NDdlIiwibiI6ImRvd25sb2FkIiwiayI6ImRvd25sb2FkIiwicCI6Ii8iLCJ0IjoiaG9tZSIsInUiOiJodHRwczovL3d3dy5uYjFkNXYuY29tL2RzbHVjIiwibCI6Iueri-WNs-S4i-i9vSIsImUiOjE3OTg1NTIxMTl9';
@@ -39,41 +48,89 @@ const GOTO_SIGNED = 'https://deepseek-nf.com/go/event?type=download&t=' + TOK_SI
 
 const learned = [];
 let fetchCalls = [];
+let learnLogs = [];
 
+/** 等价简化版注册域（真实实现在 background.js 的 _regDomain，含 .com.cn 之类二级后缀） */
+function regDomainOf(h) {
+  const s = String(h || '').toLowerCase();
+  if (!s) return '';
+  const two = ['com.cn', 'com.tw', 'com.hk', 'co.uk', 'net.cn', 'org.cn'];
+  const parts = s.split('.');
+  if (parts.length < 2) return s;
+  const last2 = parts.slice(-2).join('.');
+  if (two.indexOf(last2) !== -1 && parts.length >= 3) return parts.slice(-3).join('.');
+  return last2;
+}
+
+/**
+ * 装配一次学习引擎（真工厂 + 假宿主）。
+ * learned 由 storage.set 回填 —— 原来靠 dlBlacklistAdd 桩收集，现在状态只有 store 一个出口，
+ * 所以直接看它落盘的内容（顺带验证「确实写了」）。
+ */
 function makeCtx(opts) {
   const o = opts || {};
   learned.length = 0;
   fetchCalls = [];
-  const ctx = {
-    console: { log: function () {} },
-    URL: URL, URLSearchParams: URLSearchParams, atob: atob,
-    JSON: JSON, Promise: Promise, Date: Date, AbortController: AbortController,
-    setTimeout: setTimeout, clearTimeout: clearTimeout,
-    chrome: { storage: { local: { get: function (d, cb) { cb({}); }, set: function () {} } } },
-    // 真实 _regDomain 在 background.js 别处，这里用等价简化版
-    _regDomain: function (h) {
-      const s = String(h || '').toLowerCase();
-      if (!s) return '';
-      const two = ['com.cn', 'com.tw', 'com.hk', 'co.uk', 'net.cn', 'org.cn'];
-      const parts = s.split('.');
-      if (parts.length < 2) return s;
-      const last2 = parts.slice(-2).join('.');
-      if (two.indexOf(last2) !== -1 && parts.length >= 3) return parts.slice(-3).join('.');
-      return last2;
+  learnLogs = [];
+  let map = {};
+  const storage = {
+    local: {
+      get: function (defs, cb) { cb({ dlBlacklist: map }); },
+      set: function (obj) {
+        if (!obj || !obj.dlBlacklist) return;
+        map = obj.dlBlacklist;
+        learned.length = 0;
+        Object.keys(map).forEach(function (d) {
+          learned.push(Object.assign({ domain: d }, map[d]));
+        });
+      }
+    }
+  };
+  const regDomain = o.regThrows
+    ? function () { throw new Error('boom'); }
+    : regDomainOf;
+  const store = B.DLBL.createDlBlacklist({
+    storage: storage,
+    now: function () { return Date.now(); },
+    isSharedStorageHost: P.isSharedStorageHost,
+    pruneBlacklist: P.pruneBlacklist
+  });
+  const follow = B.DLBL.createFetchFollower({
+    fetch: function (url) {
+      fetchCalls.push(url);
+      if (o.fetchUrl) return Promise.resolve({ url: o.fetchUrl, body: { cancel: function () {} } });
+      return Promise.reject(new Error('blocked'));
     },
-    dlBlacklistAdd: function (host, meta) { learned.push({ host: host, meta: meta || {} }); return Promise.resolve(); }
+    createAbortController: function () { return new AbortController(); },
+    setTimeout: setTimeout, clearTimeout: clearTimeout,
+    now: function () { return Date.now(); }
+  });
+  const learner = B.DLBL.createLearner({
+    store: store,
+    isProtected: function () { return false; },
+    getSettings: function () { return Promise.resolve({}); },
+    decodeTarget: function (url, fromReg) {
+      return P.decodeRedirectTarget(url, fromReg, function (x) { return atob(x); }, regDomain);
+    },
+    looksRedirect: P.looksRedirectEndpoint,
+    resolveByFetch: function (url) { return follow.resolve(url); },
+    isFollowEnabled: function () { return !(o.settings && o.settings.resolverFollow === false); },
+    regDomain: regDomain,
+    keyFor: function (h) { return P.keyFor(h, regDomain); },
+    learnLog: function (kind, url, host, note) { learnLogs.push([kind, host, note]); }
+  });
+  return {
+    __api: {
+      _dlLearn: learner.learn,
+      _dlDecodeRedirectTarget: function (url, fromReg) {
+        return P.decodeRedirectTarget(url, fromReg, function (x) { return atob(x); }, regDomain);
+      },
+      _dlLooksRedirectEndpoint: P.looksRedirectEndpoint,
+      _dlB64Urls: function (v) { return P.b64Urls(v, function (x) { return atob(x); }); },
+      _dlUrlsInText: P.urlsInText,
+      _dlRedirectLearnCandidate: function (d) { return P.redirectLearnCandidate(d, regDomain); }
+    }
   };
-  if (o.settings) ctx._settingsCache = o.settings;
-  // fetch 桩：默认拒绝（模拟取不到），可指定返回的“重定向终点”
-  ctx.fetch = function (url) {
-    fetchCalls.push(url);
-    if (o.fetchUrl) return Promise.resolve({ url: o.fetchUrl, body: { cancel: function () {} } });
-    return Promise.reject(new Error('blocked'));
-  };
-  ctx.globalThis = ctx;
-  vm.createContext(ctx);
-  vm.runInContext(SEG + '\n;globalThis.__api = { _dlLearn: _dlLearn, _dlDecodeRedirectTarget: _dlDecodeRedirectTarget, _dlLooksRedirectEndpoint: _dlLooksRedirectEndpoint, _dlB64Urls: _dlB64Urls, _dlUrlsInText: _dlUrlsInText, _dlRedirectLearnCandidate: _dlRedirectLearnCandidate };', ctx);
-  return ctx;
 }
 
 (async function () {
@@ -106,7 +163,7 @@ function makeCtx(opts) {
   ctx = makeCtx();
   let r = await ctx.__api._dlLearn(GOTO_SIGNED, { from: 'deepseek-nf.com' });
   t('★ 签名 token 的 goto 端点记为真实分发域', r === 'www.nb1d5v.com' && learned.length === 1, { r: r, learned: learned });
-  t('入库标记 goto-decode', learned[0] && learned[0].meta.via === 'goto-decode', learned[0]);
+  t('入库标记 goto-decode', learned[0] && learned[0].via === 'goto-decode', learned[0]);
   t('纯本地解码不发请求', fetchCalls.length === 0, fetchCalls);
 
   ctx = makeCtx();
@@ -129,7 +186,7 @@ function makeCtx(opts) {
   ctx = makeCtx({ fetchUrl: 'https://www.nb1d5v.com/dsluc' });
   r = await ctx.__api._dlLearn('https://deepseek-nf.com/go/event?type=download&t=' + 'x'.repeat(40), { from: 'deepseek-nf.com' });
   t('解不出 token → 跟随跳转拿到终点并入库', r === 'www.nb1d5v.com' && learned.length === 1, { r: r, learned: learned });
-  t('跟随入库标记 fetch-resolve', learned[0] && learned[0].meta.via === 'fetch-resolve', learned[0]);
+  t('跟随入库标记 fetch-resolve', learned[0] && learned[0].via === 'fetch-resolve', learned[0]);
   t('确实发了一次跟随请求', fetchCalls.length === 1, fetchCalls);
 
   ctx = makeCtx({ fetchUrl: 'https://deepseek-nf.com/landing' });
@@ -183,29 +240,42 @@ function makeCtx(opts) {
   // ---------- 5. 源码不变量 ----------
   const body = SRC.replace(/^\s*\/\/.*$/gm, '');
   t('不再有「dlBlacklistAdd(parseHost(url)」裸入库', body.indexOf('dlBlacklistAdd(parseHost(url') === -1);
-  t('cancelDownload 走 _dlLearn', SRC.indexOf('_dlLearn(url, { filename: filename, from: host })') !== -1);
-  t('cancelDownload 学到后回 sf-dl-learned（v1.16.16）', SRC.indexOf("type: 'sf-dl-learned'") !== -1);
+  t('cancelDownload 走 learn 端口（原 _dlLearn）',
+    CANCEL_SRC.indexOf('learn(url, { filename: filename, from: host })') !== -1 &&
+    /learn: _dlLearn/.test(SRC));
+  t('cancelDownload 学到后回 sf-dl-learned（v1.16.16）',
+    CANCEL_SRC.indexOf('notify.learned(') !== -1 &&
+    DLNOTIFY_SRC.indexOf("type: 'sf-dl-learned'") !== -1);
   t('onBeforeRedirect 不再限定 types（v1.16.16）', SRC.indexOf("types: ['main_frame', 'xmlhttprequest', 'other', 'script', 'sub_frame'] }, []);") === -1);
-  t('有 302 提前学习兜底函数', /function _dlRedirectLearnCandidate\(d\)/.test(SRC));
-  t('页面级拦截上报走 _dlLearn', /_dlLearn\(\(msg\.url \|\| ''\)\.trim\(\), \{ filename: '', from: \(msg\.host \|\| ''\) \}\)/.test(SRC));
-  t('判危挂起下载走 _dlLearn', /_dlLearn\(h\.url, \{ filename: h\.filename/.test(SRC));
-  t('_dlB64Urls 按点切段', SRC.indexOf("s.split('.')") !== -1);
-  t('跟随兜底解析 res.url', SRC.indexOf('res && res.url') !== -1);
-  t('跟随带超时与去重', SRC.indexOf('DL_FETCH_TIMEOUT_MS') !== -1 && SRC.indexOf('_dlFetchResolved') !== -1);
+  t('有 302 提前学习兜底函数', /function _dlRedirectLearnCandidate\(d\)/.test(SRC) &&
+    /redirectLearnCandidate\(d, _dlRegDomain\)/.test(SRC));
+  t('页面级拦截上报走 _dlLearn', /(?:\b_dlLearn|\bp\.dlLearn)\(\(msg\.url \|\| ''\)\.trim\(\), \{ filename: '', from: \(msg\.host \|\| ''\) \}\)/.test(SRC));
+  // 逻辑已从 background.js 迁到 src/domain/download/analysis-gate.js（dlLearn 为注入端口）
+  t('判危挂起下载走 _dlLearn（领域层 dlLearn 端口）',
+    /dlLearn\(h\.url, \{ filename: h\.filename/.test(GATE_SRC) &&
+    /dlLearn: _dlLearn/.test(SRC));
+  // 5.8：抠 URL / 解 token 的实现在 src/domain/dl-learn/b64.js
+  t('_dlB64Urls 按点切段', B64_SRC.indexOf("s.split('.')") !== -1);
+  t('跟随兜底解析 res.url', FOLLOW_SRC.indexOf('res && res.url') !== -1);
+  // 5.8：fetch 跟随在 src/app/dl-learn/fetch-follow.js（常量改名 timeoutMs / DEDUPE）
+  t('跟随带超时与去重', FOLLOW_SRC.indexOf('p.timeoutMs || 6000') !== -1 && FOLLOW_SRC.indexOf('DEDUPE') !== -1);
 
   // ---------- 6. 诊断可观测性（v1.16.15） ----------
-  t('有外层兜底 _dlLearnCore', /function _dlLearnCore\(/.test(SRC));
-  t('异常会落一条 kind:error 记录', /_dlLearnLog\('error', url, '', '内部异常 '/.test(SRC));
-  t('嗅探路径也写诊断日志', SRC.indexOf('嗅探：同注册域，非载荷') !== -1);
+  // 5.8：统一入口与内层实现都在 src/app/dl-learn/learn.js
+  t('有外层兜底（learn 包住 core）', /function core\(url, meta\)/.test(LEARN_SRC) && /try \{ return core\(url, meta\); \}/.test(LEARN_SRC));
+  t('异常会落一条 kind:error 记录', /learnLog\('error', url, '', '内部异常 '/.test(LEARN_SRC));
+  t('嗅探路径也写诊断日志', SNIFF_SRC.indexOf('嗅探：同注册域，非载荷') !== -1);
   t('启动时写 sf_bg_boot（用来确认跑的是哪一版）', SRC.indexOf('sf_bg_boot') !== -1);
 
-  // 让 _regDomain 抛错，验证异常被兜住而不是变成未处理的 Promise 拒绝
-  ctx = makeCtx();
-  ctx._regDomain = function () { throw new Error('boom'); };
+  // 让 regDomain 抛错，验证异常被兜住而不是变成未处理的 Promise 拒绝
+  // 5.8：regDomain 现在是装配时注入的端口，所以要重建一次引擎（不再是改 ctx 上的全局）
+  ctx = makeCtx({ regThrows: true });
   let threw = false, rr = '';
   try { rr = await ctx.__api._dlLearn('https://cdn.payload-cdn.net/a.exe', { from: 'x.com' }); }
   catch (e) { threw = true; }
   t('内部异常被兜住（不向外抛）', threw === false && rr === '', { threw: threw, r: rr });
+  t('兜住时落一条 kind:error 诊断（免得「没学到」无从判断）',
+    learnLogs.some(function (l) { return l[0] === 'error'; }), learnLogs);
 
   console.log('\n通过 ' + pass + ' 项，失败 ' + fail + ' 项');
   process.exit(fail ? 1 : 0);

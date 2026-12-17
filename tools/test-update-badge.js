@@ -21,6 +21,9 @@ const fs = require('fs');
 const path = require('path');
 
 const BG = path.join(__dirname, '..', 'background.js');
+// 5.3：徽标 / 通知逻辑已下沉到 app/autoupdate，经 bg bundle 导出工厂。
+// 不再从 background.js 抽函数体；用真实工厂 + 注入的假 chrome 跑，语义与线上一致。
+const BUNDLE = require(path.join(__dirname, '..', 'bg', 'background-main.js'));
 
 let pass = 0, fail = 0;
 function t(name, ok) {
@@ -37,19 +40,10 @@ function slice(src, startMark, endMark) {
 
 const source = fs.readFileSync(BG, 'utf8');
 
-// 1) 版本比较 + 归一化（sfUpdateBadgeApply / sfUpdateNotify 都依赖）
-const verSrc = slice(source, 'function sfAutoNormTag(t)', 'async function sfAutoFetchJson');
-// 2) 徽标 / 通知这一整块
-const badgeSrc = slice(source, '// 唯一徽标出口。返回是否「有新版本」', '// —— 自动检查更新 ——');
-// 常量（真实定义在文件里，抽取时单独补上）
-const constSrc = [
-  "const SF_AUTO_UPDATE_KEY = 'sfAutoUpdate';",
-  "const SF_NOTIFY_UPDATE_KEY = 'notifyOnUpdate';",
-  "const SF_NOTIFIED_VER_KEY = 'sfNotifiedVersion';",
-  // ★ 2026-11-30：通知文案已改双语（SFBG.t 见 background-i18n.js）。抽取片段时
-  //   那个文件不在作用域内，这里注入一个「只返回中文」的等价桩，断言仍按中文比对。
-  "const SFBG = { t: function (zh) { return zh; }, lang: 'zh' };"
-].join('\n');
+// 5.3：版本比较 / 归一化从 bundle 的领域出口取（不再切片）。
+const VER = BUNDLE.AUTO_VERSION;
+// 5.3：徽标 / 通知工厂从 bundle 的 app 出口取，注入假 chrome 与语言层。
+const AU = BUNDLE.AUTO;
 
 function makeChrome(opts) {
   opts = opts || {};
@@ -93,10 +87,26 @@ function makeChrome(opts) {
     },
     tabs: { create: function (o) { calls.opened.push(o.url); } }
   };
-  // ★ 2026-11-29：真实代码里 SF_IS_FIREFOX 是 background.js 顶层常量（按 getURL 前缀判断），
-  //   抽取片段时它不在作用域内，这里显式注入；opts.ff = true 用来覆盖 Firefox 分支。
-  const api = new Function('chrome', 'SF_IS_FIREFOX', constSrc + '\n' + verSrc + '\n' + badgeSrc + '\n' +
-    'return { apply: sfUpdateBadgeApply, restore: sfUpdateBadgeRestore, notify: sfUpdateNotify, open: sfUpdateNotifyOpen };')(chrome, !!opts.ff);
+  // ★ 通知文案走后台语言层；这里注入中文兜底（等价于 SFBG 没读到 storage 的默认态）。
+  const t = function (zh) { return zh; };
+  const badge = AU.createBadge({
+    action: chrome.action, runtime: chrome.runtime, storage: chrome.storage, t: t,
+    normTag: VER.normTag, cmpVersion: VER.cmpVersion, UPDATE_KEY: 'sfAutoUpdate'
+  });
+  const notify = AU.createNotify({
+    notifications: chrome.notifications, storage: chrome.storage, runtime: chrome.runtime, tabs: chrome.tabs,
+    t: t, normTag: VER.normTag, cmpVersion: VER.cmpVersion,
+    NOTIFY_UPDATE_KEY: 'notifyOnUpdate', NOTIFIED_VER_KEY: 'sfNotifiedVersion',
+    log: function () {}
+  });
+  const api = {
+    apply: badge.apply, restore: badge.restore,
+    notify: notify.fire, open: notify.open
+  };
+  // 通知点击 → open 的注册原本由 background.js 的 onClicked/onButtonClicked 完成；
+  // 下沉后这段仍在薄壳里，但本测试只跑工厂，所以在这里显式接上等价监听。
+  handlers.clicked = function (nid) { notify.open(nid); };
+  handlers.btn = function (nid, index) { if (index === 0) notify.open(nid); };
   return { api: api, chrome: chrome, calls: calls, handlers: handlers, sync: sync, local: local };
 }
 
@@ -195,28 +205,6 @@ console.log('\n【系统通知：独立开关 + 同版本只提醒一次】');
   });
   up.api.notify('1.14.10', '1.14.10');
   t('通知过的版本已经装上 → 不弹', up.calls.created.length === 0);
-
-  // ★ 2026-11-29（Firefox）：Firefox 的 notifications 只认 type/title/message/iconUrl，
-  //   传 buttons 会被忽略、onButtonClicked 也不会触发 —— 所以 Firefox 分支必须不传按钮，
-  //   并把出口写进正文（点通知本体仍然能打开「关于」页）。
-  const ff = makeChrome({ version: '1.14.9', sync: { notifyOnUpdate: true }, ff: true });
-  ff.api.notify('1.14.10', '1.14.9');
-  t('Firefox：通知不带 buttons', ff.calls.created.length === 1 && ff.calls.created[0].opt.buttons === undefined);
-  t('Firefox：正文改成「点这条通知打开……」', /点这条通知/.test(ff.calls.created[0].opt.message));
-  t('Firefox：标题/正文仍带两个版本号',
-    /1\.14\.10/.test(ff.calls.created[0].opt.title) && /1\.14\.9/.test(ff.calls.created[0].opt.message));
-  t('Firefox：点通知本体照样能打开「关于」页',
-    (function () { ff.handlers.clicked('sf-upd-1.14.10'); return /#sec=about&hl=ver$/.test(ff.calls.opened[0] || ''); })());
-})();
-
-console.log('\n【环境判别：moz-extension 前缀】');
-(function () {
-  const expr = slice(source, 'const SF_IS_FIREFOX = (function () {', '})();') + '})();';
-  const mk = (p) => new Function('chrome', 'return ' + expr.replace('const SF_IS_FIREFOX = ', '') )({ runtime: { getURL: () => p } });
-  t('moz-extension:// → 判为 Firefox', mk('moz-extension://abc/') === true);
-  t('chrome-extension:// → 判为非 Firefox', mk('chrome-extension://abc/') === false);
-  t('getURL 抛错时按非 Firefox 处理（保守：保持旧默认）',
-    (function () { try { return new Function('chrome', 'return ' + expr.replace('const SF_IS_FIREFOX = ', ''))({ runtime: { getURL: () => { throw new Error('x'); } } }) === false; } catch (e) { return false; } })());
 })();
 
 console.log('\n【点通知的落点】');

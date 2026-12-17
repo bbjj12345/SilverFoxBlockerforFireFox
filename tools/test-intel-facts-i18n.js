@@ -25,7 +25,11 @@ const ROOT = path.resolve(__dirname, '..');
 const read = (p) => fs.readFileSync(path.join(ROOT, p), 'utf8');
 
 const BG = read('background.js');
-const I18N = read('background-i18n.js');
+/* 5.17（2026-12-02）：语言层已从经典脚本 background-i18n.js 并入 bundle。
+   旧行保留备查：const I18N = read('background-i18n.js');
+   现在直接取 bundle 导出的工厂 —— 这也是测试更该走的路：
+   它验的是**真正会被装进扩展的那份代码**，而不是一份还要靠 importScripts 才活的稿子。 */
+const BG_API = require(path.join(ROOT, 'bg', 'background-main.js'));
 
 const CJK = /[\u4e00-\u9fff]/;
 
@@ -35,34 +39,33 @@ function ok(cond, name) {
   else { fail++; console.log('FAIL ' + name); }
 }
 
-// ---------- 1. 载入后台语言层（真跑 background-i18n.js） ----------
+// ---------- 1. 载入后台语言层（真跑 bundle 里的 createBgI18n） ----------
 function loadSFBG(lang) {
-  const sandbox = {
-    self: {},
-    chrome: {
-      storage: {
-        sync: { get: function (k, cb) { cb({ uiLang: lang }); } },
-        onChanged: { addListener: function () {} }
-      }
-    }
-  };
-  vm.createContext(sandbox);
-  vm.runInContext(I18N, sandbox);
-  return sandbox.self.SFBG;
+  /* 端口注入：storage.sync 只回一次读、onChanged 不参与（这个测试不需要跟随变更，
+     语言在创建时就定下来）。换实现前的写法是读 background-i18n.js 原文进 vm —— 
+     `.bak/20261202_2238_step5_17_themefix_i18nbundle/background-i18n.js`。 */
+  return BG_API.createBgI18n({
+    storage: { get: function (k, cb) { cb({ uiLang: lang }); } },
+    onChanged: { addListener: function () {} }
+  });
 }
 
-// ---------- 2. 切出「字段映射 + 情报源」整段 ----------
-const START = BG.indexOf('function base64urlEncode(str) {');
-ok(START > 0, '切片起点存在（base64urlEncode）');
-const END = BG.indexOf('\n];', BG.indexOf("id: 'googlesafebrowsing'"));
-ok(END > START, '切片终点存在（THREAT_INTEL_PROVIDERS 结尾）');
-const SLICE = BG.slice(START, END + 3);
-const hasChromeRef = /\b(chrome|self|window)\./.test(SLICE);
-ok(!hasChromeRef, '切片不依赖 chrome/self/window（可脱壳直跑）');
+// ---------- 2. 载入情报源（5.18 起在 src/app/intel-threat/） ----------
+/* 旧做法：从 background.js 里切出「base64urlEncode … THREAT_INTEL_PROVIDERS 结尾」整段，
+   在 vm 里注入 SFBG 与 fetch 直跑。5.18 把这 690 行搬进了 src/，切片锚点自然消失 ——
+   现在直接调用 bundle 导出的装配工厂，跑的是**真正会装进扩展的那份代码**。
+   反向护栏：background.js 里不允许再出现 provider 的 query 实现。 */
+ok(!/id: 'googlesafebrowsing'/.test(BG), 'background.js 不再内联 provider 实现（已下沉 src/app/intel-threat/）');
+ok(/BG\.INTEL_THREAT\.createProviders\(/.test(BG), 'background.js 通过工厂装配四源');
 
-function loadProviders(SFBG) {
+const THREAT_DIR = path.join(ROOT, 'src', 'app', 'intel-threat');
+const THREAT_FILES = ['vt.js', 'urlhaus.js', 'netapi.js', 'gsb.js', 'fields.js'];
+ok(THREAT_FILES.every(function (f) { return fs.existsSync(path.join(THREAT_DIR, f)); }),
+  'src/app/intel-threat/ 五个文件齐全（四源 + 公共字段表）');
+
+function makeFakeFetch() {
   // 假 fetch：按 URL 返回三家各自的样本数据
-  const fakeFetch = async function (url, opt) {
+  return async function (url, opt) {
     const u = String(url);
     const body = { ok: true, status: 200, json: async function () { return {}; } };
     if (u.indexOf('urlhaus-api.abuse.ch/v1/host') >= 0) {
@@ -93,8 +96,23 @@ function loadProviders(SFBG) {
     }
     return body;
   };
-  const factory = new Function('SFBG', 'fetch', SLICE + '\nreturn THREAT_INTEL_PROVIDERS;');
-  return factory(SFBG, fakeFetch);
+}
+
+function loadProviders(SFBG) {
+  return BG_API.INTEL_THREAT.createProviders({
+    fetch: makeFakeFetch(),
+    t: function (zh, en) { return SFBG.t(zh, en); },
+    /* Node 里没有 btoa，用 Buffer 做等价实现（VT 的 URL id 在这个测试里只影响请求路径，
+       不参与断言；但传 null 会让 urlIdOf 直接 catch，少走一条分支）。 */
+    urlIdOf: function (u) {
+      return BG_API.INTEL_THREAT_PURE.urlIdOf(u, function (bin) {
+        return Buffer.from(bin, 'binary').toString('base64');
+      });
+    },
+    classifyEngines: BG_API.INTEL_THREAT_PURE.classifyEngines,
+    fmtIntelDate: BG_API.INTEL_THREAT_PURE.fmtIntelDate,
+    now: function () { return Date.now(); }
+  });
 }
 
 function flatten(r) {
@@ -157,18 +175,25 @@ async function run(lang) {
   ok(flatten(zh.gsb).join(' ').indexOf('（类型=恶意软件）') >= 0, 'ZH：GSB 类型标签保持中文');
 
   // ---------- 静态检查：明细里不许有裸中文字面量 ----------
-  const factsBlocks = BG.match(/const facts = \[[\s\S]*?\]\.filter\(Boolean\);/g) || [];
+  // 5.18 起 facts 数组在 src/app/intel-threat/{urlhaus,netapi}.js，不再在 background.js 里。
+  const factsBlocks = [];
+  ['urlhaus.js', 'netapi.js'].forEach(function (f) {
+    const src = fs.readFileSync(path.join(THREAT_DIR, f), 'utf8');
+    (src.match(/const facts = \[[\s\S]*?\]\.filter\(Boolean\);/g) || []).forEach(function (b) {
+      factsBlocks.push({ file: f, block: b });
+    });
+  });
   ok(factsBlocks.length >= 2, '静态：找到 ' + factsBlocks.length + ' 处 facts 明细数组');
-  factsBlocks.forEach(function (block, i) {
+  factsBlocks.forEach(function (item, i) {
     const bad = [];
-    block.split(/\r?\n/).forEach(function (line) {
+    item.block.split(/\r?\n/).forEach(function (line) {
       if (!CJK.test(line)) return;
-      if (line.indexOf('SFBG.t(') >= 0) return;           // 已包在双语函数里
+      if (/\bt\(/.test(line)) return;                      // 已包在双语 t(zh, en) 里
       if (/^\s*\/\//.test(line)) return;                   // 注释行
       if (/^\s*[\u4e00-\u9fff]/.test(line) && line.indexOf("'") < 0 && line.indexOf('"') < 0) return;
       bad.push(line.trim());
     });
-    ok(bad.length === 0, '静态：facts 数组 #' + (i + 1) + ' 无裸中文（' + bad.length + ' 处）');
+    ok(bad.length === 0, '静态：' + item.file + ' facts 数组 #' + (i + 1) + ' 无裸中文（' + bad.length + ' 处）');
     bad.forEach(function (s) { console.log('    ! ' + s); });
   });
 

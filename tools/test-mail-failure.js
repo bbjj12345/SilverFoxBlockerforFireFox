@@ -16,11 +16,17 @@ function t(name, cond, extra) {
   else { fail++; console.log('FAIL ' + name + (extra ? '  → ' + extra : '')); }
 }
 
-const src = fs.readFileSync(path.join(__dirname, '..', 'ui', 'options.js'), 'utf8');
+/* 5.32：诊断实现在 5.32 整块搬到了 ui/options/about/feedback.js（原先在 options.js 里）。
+   截取源跟着实现走 —— 断言必须对着**真正在跑的那份代码**，否则搬完就变成「测空气」。 */
+const SRC_FILE = path.join(__dirname, '..', 'ui', 'options', 'about', 'feedback.js');
+const src = fs.readFileSync(SRC_FILE, 'utf8');
 const start = src.indexOf('var SFB_MAIL_HTTP_HINT');
-const end = src.indexOf('const RESCUE_DOWNLOAD_URL');
+/* 结束标记：模块尾部的导出注释块。
+   ⚠️ 别用「旧实现」注释当结束标记 —— 段内有**三处**都叫「旧实现（2026-11-27 之前）」，
+   indexOf 命中的是最早那一处（在 sfbDescribeMailFailure 之前），截出来只有 2KB，函数一个都没有。 */
+const end = src.indexOf('/* 对外只这四个');
 if (start < 0 || end < 0 || end <= start) {
-  console.error('无法从 options.js 截取诊断实现（文件结构可能已变）');
+  console.error('无法从 ui/options/about/feedback.js 截取诊断实现（文件结构可能已变）');
   process.exit(1);
 }
 const frag = src.slice(start, end);
@@ -39,11 +45,12 @@ const ctx = {
   navigator: { onLine: true },
   crypto: webcrypto,
   TextEncoder: TextEncoder,
-  window: {
-    SFB_FEEDBACK: {
-      decode: function (a) { return a.map(function (c) { return String.fromCharCode(c); }).join(''); },
-      secretCodes: Array.from(SECRET).map(function (c) { return c.charCodeAt(0); }),
-    },
+  window: {},
+  // 5.16：options.js 改成 ESM 后读的是 import 进来的 SFB_FEEDBACK（裸标识符），
+  //   替身必须挂沙箱全局；window 上再放一份只是为了不破坏片段里可能残留的写法。
+  SFB_FEEDBACK: {
+    decode: function (a) { return a.map(function (c) { return String.fromCharCode(c); }).join(''); },
+    secretCodes: Array.from(SECRET).map(function (c) { return c.charCodeAt(0); }),
   },
   fetch: null,
 };
@@ -274,13 +281,14 @@ function setFetch(fn) { ctx.fetch = fn; }
 
   // ---------- 6. 本机扩展 ID（新电脑失败的高频原因） ----------
   {
-    ctx.chrome = { runtime: { id: 'abcdefghijklmnopabcdefghijklmnop' } };
+    // 5.27：宿主入口改为平台层（PF）；chrome 同步给一份，兼容同段里的旧读法
+    ctx.PF = ctx.chrome = { runtime: { id: 'abcdefghijklmnopabcdefghijklmnop' } };
     const L = lines(describe(new TypeError('Failed to fetch'), EP));
     const idLine = L.filter((x) => x.indexOf('本机扩展 ID：') === 0);
     t('网络失败时显示本机扩展 ID', idLine.length === 1 && idLine[0].indexOf('abcdefghijklmnopabcdefghijklmnop') !== -1, JSON.stringify(L));
     t('扩展 ID 行在「常见原因」之后', L.indexOf(idLine[0]) === 2, L.indexOf(idLine[0]) + '');
-    ctx.chrome = undefined;
-    t('无 chrome 上下文时不输出空 ID 行', describe(new TypeError('Failed to fetch'), EP).indexOf('本机扩展 ID') === -1);
+    ctx.PF = {}; ctx.chrome = undefined;
+    t('无平台层上下文时不输出空 ID 行', describe(new TypeError('Failed to fetch'), EP).indexOf('本机扩展 ID') === -1);
   }
 
   // ---------- 7. 签名（HMAC-SHA256）：/send 与 ALLOWED_ORIGINS 解耦的关键 ----------
@@ -320,13 +328,13 @@ function setFetch(fn) { ctx.fetch = fn; }
   }
   {
     // 没有密钥：不发半成品请求，且给出「签名阶段」的可读文案
-    const saved = ctx.window.SFB_FEEDBACK;
+    const saved = ctx.SFB_FEEDBACK;
     let called = false;
     setFetch(function () { called = true; return Promise.resolve(resp(200, '{}')); });
-    ctx.window.SFB_FEEDBACK = { decode: saved.decode, secretCodes: [] };
+    ctx.SFB_FEEDBACK = { decode: saved.decode, secretCodes: [] };
     let e2 = null;
     try { await post(EP, { message: 'x' }); } catch (e) { e2 = e; }
-    ctx.window.SFB_FEEDBACK = saved;
+    ctx.SFB_FEEDBACK = saved;
     t('无密钥：抛「签名阶段」错误', e2 && e2.sfbStage === 'sign', e2 && e2.sfbStage);
     t('无密钥：一个请求都不发', called === false);
     const txt = e2 ? describe(e2, EP) : '';

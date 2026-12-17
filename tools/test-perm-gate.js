@@ -43,18 +43,25 @@ console.log('\n【弹窗：提示条结构】');
 t('popup 有 permGate 且默认 hidden', /<div class="perm-gate" id="permGate" hidden>/.test(pHtml));
 t('popup 有 permGrant 按钮', /id="permGrant"/.test(pHtml));
 
-console.log('\n【行为：contains 检查 + 点击里 request】');
+console.log('\n【行为：实现只有一份（ui/perm-gate.js），两个页面各自挂一次】');
+/* 2026-12-04：两个页面原来各写一遍（40 行 × 2），改文案要改两处 —— 违反 C-0。
+   现在实现集中在 ui/perm-gate.js，options.js / popup.js 只留一行挂载调用。
+   这样「删掉实现，两个页面都 import 失败」而不是「删了一个另一个还在」。 */
+const gate = read('ui/perm-gate.js');
+t('实现只有一份：ui/perm-gate.js 存在', !!gate);
+t('用 permissions.contains 判断是否已授权', /permissions\.contains\(|perms\.contains\(/.test(gate));
+t('用 permissions.request 申请（<all_urls>）', /perms\.request\(\s*REQ/.test(gate));
+t('授到权后把提示条隐藏（apply(granted)）', /box\.hidden\s*=\s*!!granted/.test(gate));
+const clickIdx = gate.indexOf("btn.addEventListener('click'");
+const reqIdx = gate.indexOf('perms.request(REQ');
+t('request 位于 click 监听之内（满足用户手势要求）', clickIdx > -1 && reqIdx > clickIdx);
+t('没有在加载路径上直接 request', (gate.match(/perms\.request\(/g) || []).length === 1);
+t('没有 permissions 能力时直接隐藏（Chromium 行为不变）', /if \(!perms \|\| !perms\.contains\)/.test(gate));
 [['options.js', oJs], ['popup.js', pJs]].forEach(function (pair) {
   const name = pair[0], src = pair[1];
-  t(name + ' 用 permissions.contains 判断是否已授权', /permissions\.contains\(/.test(src));
-  t(name + ' 用 permissions.request 申请（<all_urls>）', /permissions\.request\(\s*REQ/.test(src));
-  t(name + ' 授到权后把提示条隐藏（apply(granted)）', /box\.hidden\s*=\s*!!granted/.test(src));
-  // 关键：request 必须写在 click 监听里，不能出现在初始化路径
-  const clickIdx = src.indexOf("btn.addEventListener('click'");
-  const reqIdx = src.indexOf('permissions.request(REQ');
-  t(name + ' request 位于 click 监听之内（满足用户手势要求）', clickIdx > -1 && reqIdx > clickIdx);
-  t(name + ' 没有在加载路径上直接 request',
-    (src.match(/permissions\.request\(/g) || []).length === 1);
+  t(name + ' import 了共用实现', /import \{ mountPermGate \} from '\.\/perm-gate\.js'/.test(src));
+  t(name + ' 调用了 mountPermGate(PF, $)', /mountPermGate\(PF, \$\)/.test(src));
+  t(name + ' 自己不再直接摸 permissions', !/permissions\.(contains|request)\(/.test(src));
 });
 
 console.log('\n【样式：hidden 时不占位】');
@@ -63,9 +70,15 @@ t('popup.css 里 .perm-gate[hidden] 会被压掉', /\.perm-gate\[hidden\]\s*\{\s
 t('两套样式都有浅色模式覆盖', /html\.theme-light \.perm-gate/.test(oCss) && /html\.theme-light \.perm-gate/.test(pCss));
 
 console.log('\n【缓存戳：改了 js/css 必须换戳】');
-t('options.html 引用 options.js?v=20261130', /options\.js\?v=20261130/.test(oHtml));
-t('options.html 引用 options.css?v=20261130', /options\.css\?v=20261130/.test(oHtml));
-t('popup.html 引用 popup.js?v=20261130', /popup\.js\?v=20261130/.test(pHtml));
+/* 断言「戳不早于某个日期」，不写死具体值：同一天多次改入口脚本时戳会带序号，
+   写死日期等于给「顺手改断言」留口子（见重构指南 4.2 ⑦）。 */
+function tagOf(src, file) {
+  const m = src.match(new RegExp(file.replace('.', '\\.') + '\\?v=(\\d{8})'));
+  return m ? parseInt(m[1], 10) : 0;
+}
+t('options.html 引用 options.js 且缓存戳不早于 20261130', tagOf(oHtml, 'options.js') >= 20261130);
+t('options.html 引用 options.css 且缓存戳不早于 20261130', tagOf(oHtml, 'options.css') >= 20261130);
+t('popup.html 引用 popup.js 且缓存戳不早于 20261130', tagOf(pHtml, 'popup.js') >= 20261130);
 
 console.log('\n' + pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
