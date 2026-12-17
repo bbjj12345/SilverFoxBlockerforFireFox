@@ -6,17 +6,28 @@
 <title>应急处置方案参考</title>
 <style>
 :root {
-  color-scheme: dark light;
+  color-scheme: dark;
   --bg: #0a0d14; --panel: #111624; --text: #e6ebf5; --muted: #9aa7bd;
   --line: rgba(255,255,255,.12); --accent: #8fb6ff; --accent-2: #b49cff;
   --code-bg: rgba(255,255,255,.07); --warn: #ffb86b;
 }
+/* 2026-12-11：这一页原来跟的是「系统深色 / 浅色」（@media prefers-color-scheme），
+   而扩展自己有独立的 colorMode 设置 —— 结果扩展选暗黑、这一页却跟着系统亮着。
+   现在明暗只由 html.theme-light 决定：theme.js 按扩展设置上色，页面右上角那枚按钮只改本页。
+   旧写法按「只注释保留」的约定留在下面：
 @media (prefers-color-scheme: light) {
   :root {
     --bg: #f4f6fb; --panel: #ffffff; --text: #17203a; --muted: #5b6880;
     --line: rgba(20,34,64,.16); --accent: #2f6fed; --accent-2: #6b4ce0;
     --code-bg: rgba(20,34,64,.06); --warn: #9a5b00;
   }
+}
+*/
+:root.theme-light {
+  color-scheme: light;
+  --bg: #f4f6fb; --panel: #ffffff; --text: #17203a; --muted: #5b6880;
+  --line: rgba(20,34,64,.16); --accent: #2f6fed; --accent-2: #6b4ce0;
+  --code-bg: rgba(20,34,64,.06); --warn: #9a5b00;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -40,6 +51,15 @@ body {
   font-size: 12px; text-decoration: none;
 }
 .doc-nav .doc-back-settings { margin-left: auto; color: var(--muted); }
+/* 本页明暗开关（2026-12-11）：与语言胶囊同一副长相；只改这一页的 html.theme-light，
+   点了也不会去动扩展设置（逻辑在 theme.js，写的是 localStorage 的 sfPlansTheme）。 */
+.doc-theme {
+  padding: 1px 10px; border-radius: 999px; border: 1px solid var(--line);
+  background: transparent; color: var(--muted); font: inherit; font-size: 12px;
+  line-height: 1.7; cursor: pointer; white-space: nowrap;
+}
+.doc-theme:hover { color: var(--text); border-color: var(--accent); }
+.doc-theme:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .doc-body h1 {
   font-size: 27px; line-height: 1.35; margin: 0 0 18px; letter-spacing: .2px;
 }
@@ -117,24 +137,27 @@ body {
   color: var(--muted); text-align: center; background: var(--panel);
 }
 @media print {
-  :root { --bg: #fff; --panel: #fff; --text: #000; --muted: #444; --line: #bbb; --code-bg: #f2f2f2; }
+  /* 打印一律白底：这里必须连 .theme-light 一起写，否则它的优先级比 :root 高、压不住 */
+  :root, :root.theme-light { --bg: #fff; --panel: #fff; --text: #000; --muted: #444; --line: #bbb; --code-bg: #f2f2f2; }
   .doc { max-width: none; padding: 0; }
   .doc-nav, .doc-foot { display: none; }
   .doc-body a { color: #000; }
 }
 </style>
+<script src="theme.js"></script>
 </head>
 <body>
 <main class="doc doc-index">
   <nav class="doc-nav">
     <a class="doc-lang" href="index.en.html">English</a>
+    <button class="doc-theme" type="button" data-plans-theme data-label-light="☀ 明亮" data-label-dark="☾ 暗黑" data-title-light="本页背景：明亮 · 点击切到暗黑（只影响本页，不改扩展设置）" data-title-dark="本页背景：暗黑 · 点击切到明亮（只影响本页，不改扩展设置）" aria-pressed="false">☾ 暗黑</button>
     <a class="doc-back-settings" href="../options.html#sec=tools">← 返回设置页「急救与工具」</a>
   </nav>
   <h1>应急处置方案参考</h1>
-  <p class="doc-lead">按场景整理的处置步骤；各页之间可以直接互跳，页首「全部方案」随时回到这里。共 21 篇。</p>
+  <p class="doc-lead">按场景整理的处置步骤；各页之间可以直接互跳，页首「全部方案」随时回到这里。共 22 篇。</p>
 <div class="plan-list">
 <a class="plan-card" href="0.%E7%BD%91%E7%9B%98.html" target="_blank" rel="noreferrer">
-  <span class="plan-idx">0</span>
+  <span class="plan-idx">00</span>
   <span class="plan-body"><span class="plan-t">网盘</span>
     <span class="plan-d">如果需要更多工具，请访问以下链接：</span></span>
 </a>
@@ -237,6 +260,11 @@ body {
   <span class="plan-idx">20</span>
   <span class="plan-body"><span class="plan-t">计算机锁机的一般通用解救方法</span>
     <span class="plan-d">0x1 屏幕锁的一般通用解决方法</span></span>
+</a>
+<a class="plan-card" href="%E9%A6%96%E9%A1%B5%E8%A2%AB%E7%AF%A1%E6%94%B9%E8%AF%B7%E7%9C%8B%E6%88%91.html" target="_blank" rel="noreferrer">
+  <span class="plan-idx">21</span>
+  <span class="plan-body"><span class="plan-t">浏览器首页被篡改请看我</span>
+    <span class="plan-d">浏览器首页被篡改，可能有以下原因：</span></span>
 </a>
 </div>
   <footer class="doc-foot">SilverFoxBlocker · 应急处置方案参考 · 本页由扩展内置文档生成，请勿手工编辑</footer>

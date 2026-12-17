@@ -6,17 +6,28 @@
 <title>Turning off device encryption · Emergency playbooks</title>
 <style>
 :root {
-  color-scheme: dark light;
+  color-scheme: dark;
   --bg: #0a0d14; --panel: #111624; --text: #e6ebf5; --muted: #9aa7bd;
   --line: rgba(255,255,255,.12); --accent: #8fb6ff; --accent-2: #b49cff;
   --code-bg: rgba(255,255,255,.07); --warn: #ffb86b;
 }
+/* 2026-12-11：这一页原来跟的是「系统深色 / 浅色」（@media prefers-color-scheme），
+   而扩展自己有独立的 colorMode 设置 —— 结果扩展选暗黑、这一页却跟着系统亮着。
+   现在明暗只由 html.theme-light 决定：theme.js 按扩展设置上色，页面右上角那枚按钮只改本页。
+   旧写法按「只注释保留」的约定留在下面：
 @media (prefers-color-scheme: light) {
   :root {
     --bg: #f4f6fb; --panel: #ffffff; --text: #17203a; --muted: #5b6880;
     --line: rgba(20,34,64,.16); --accent: #2f6fed; --accent-2: #6b4ce0;
     --code-bg: rgba(20,34,64,.06); --warn: #9a5b00;
   }
+}
+*/
+:root.theme-light {
+  color-scheme: light;
+  --bg: #f4f6fb; --panel: #ffffff; --text: #17203a; --muted: #5b6880;
+  --line: rgba(20,34,64,.16); --accent: #2f6fed; --accent-2: #6b4ce0;
+  --code-bg: rgba(20,34,64,.06); --warn: #9a5b00;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -40,6 +51,15 @@ body {
   font-size: 12px; text-decoration: none;
 }
 .doc-nav .doc-back-settings { margin-left: auto; color: var(--muted); }
+/* 本页明暗开关（2026-12-11）：与语言胶囊同一副长相；只改这一页的 html.theme-light，
+   点了也不会去动扩展设置（逻辑在 theme.js，写的是 localStorage 的 sfPlansTheme）。 */
+.doc-theme {
+  padding: 1px 10px; border-radius: 999px; border: 1px solid var(--line);
+  background: transparent; color: var(--muted); font: inherit; font-size: 12px;
+  line-height: 1.7; cursor: pointer; white-space: nowrap;
+}
+.doc-theme:hover { color: var(--text); border-color: var(--accent); }
+.doc-theme:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .doc-body h1 {
   font-size: 27px; line-height: 1.35; margin: 0 0 18px; letter-spacing: .2px;
 }
@@ -117,18 +137,21 @@ body {
   color: var(--muted); text-align: center; background: var(--panel);
 }
 @media print {
-  :root { --bg: #fff; --panel: #fff; --text: #000; --muted: #444; --line: #bbb; --code-bg: #f2f2f2; }
+  /* 打印一律白底：这里必须连 .theme-light 一起写，否则它的优先级比 :root 高、压不住 */
+  :root, :root.theme-light { --bg: #fff; --panel: #fff; --text: #000; --muted: #444; --line: #bbb; --code-bg: #f2f2f2; }
   .doc { max-width: none; padding: 0; }
   .doc-nav, .doc-foot { display: none; }
   .doc-body a { color: #000; }
 }
 </style>
+<script src="theme.js"></script>
 </head>
 <body>
 <main class="doc">
   <nav class="doc-nav">
     <a href="index.en.html">← All playbooks</a>
     <a class="doc-lang" href="%E4%B8%8D%E4%BC%9A%E5%85%B3%E9%97%AD%E8%AE%BE%E5%A4%87%E5%8A%A0%E5%AF%86%E8%AF%B7%E7%9C%8B%E6%88%91.html">中文</a>
+    <button class="doc-theme" type="button" data-plans-theme data-label-light="☀ Light" data-label-dark="☾ Dark" data-title-light="This page: light · click for dark (this page only; the extension setting is untouched)" data-title-dark="This page: dark · click for light (this page only; the extension setting is untouched)" aria-pressed="false">☾ Dark</button>
     <a class="doc-back-settings" href="../options.html#sec=tools">Back to Settings · Rescue &amp; Tools</a>
   </nav>
   <article class="doc-body">
