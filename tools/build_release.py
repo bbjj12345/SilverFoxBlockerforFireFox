@@ -21,18 +21,26 @@ import io
 import json
 import os
 import re
+from urllib.parse import unquote
 import zipfile
 
 SRC = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.dirname(SRC)
 
-DIRS = ['_locales', 'content', 'fonts', 'icons', 'rules', 'ui']
+# 2026-12-04（FF 线）：bg/ 必须随包 —— manifest.background.scripts 里列了 bg/background-main.js
+#   （esbuild 产物，后台主体）。Chromium 线把它并进单文件 background.js，本线不并。
+DIRS = ['_locales', 'bg', 'content', 'fonts', 'icons', 'rules', 'ui']
 # ★ 2026-11-30（v1.17.12）：background-i18n.js 必须随包 —— 它是本线双语的后台语言层，
 #   manifest.background.scripts 在 background.js 之前加载它。上一版清单漏了这一项，
 #   而旧的「依赖自检」只查「文件在源码树里是否存在」，不查「是否真进了 zip」，
 #   于是打出过一次缺文件的包（装上会 ReferenceError: SFBG is not defined）。见下方
 #   「包内完整性」自检 —— 那里改成拿 zip 里的 manifest 反查包内文件，同类遗漏不会再溜过去。
-FILES = ['background-i18n.js', 'background.js', 'crypto-helper.js', 'LICENSE', 'manifest.json',
+# 2026-12-04（FF 线）：background-i18n.js 只在 Chromium 线存在（那边的后台语言层）。
+#   本线的后台文案走 src/app 里自带的 t(zh, en) 两条字面量，没有独立的后台词典文件；
+#   原清单照抄 Chromium 线导致 build_release 直接「缺少必需文件」而中止。
+# FILES = ['background-i18n.js', 'background.js', 'crypto-helper.js', 'LICENSE', 'manifest.json',
+#          'PRIVACY.md', 'README.md', 'sponsors.json']
+FILES = ['background.js', 'crypto-helper.js', 'LICENSE', 'manifest.json',
          'PRIVACY.md', 'README.md', 'sponsors.json']
 OUT_DIR = os.path.join(ROOT, 'Release', 'SilverFoxBlocker_for_FireFox')
 
@@ -128,6 +136,9 @@ def check_deps(manifest):
                 u = mth.group(1)
                 if u.startswith(('http', '//', 'data:', 'mailto', '#')):
                     continue
+                # 2026-12-05：href 里允许百分号编码（方案页文件名是中文，写 HTML 时按 URL 规范编码），
+                # 先解码再对文件系统 —— 否则会把 %E4%… 当成真实文件名判「缺失」。
+                u = unquote(u)
                 rel = os.path.relpath(os.path.normpath(os.path.join(root, u)), SRC)
                 chk(rel.replace('\\', '/'), 'html:%s' % f)
 

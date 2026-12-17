@@ -60,7 +60,7 @@ def js_literals(path):
     s = io.open(path, encoding='utf-8').read()
     out = []
     i, n = 0, len(s)
-    # ★ 2026-11-30（Firefox 线移植时发现）：还必须跳过**正则字面量**。
+    # ★ 2026-11-30（两条产品线共用）：还必须跳过**正则字面量**。
     #   典型元凶是 escapeHtml 里的 `replace(/[&<>"']/g, ...)`——那个单引号会被
     #   当成字符串开头，一路吞到几千行之后的某个引号，于是 init() 之后的界面文案
     #   全都不在键集里（表现为「英文界面里某些行还是中文」，而且构建脚本不报错）。
@@ -179,8 +179,23 @@ def collect():
     keys = set()
     for f in ('ui/options.html', 'ui/popup.html', 'ui/no-correct-site.html'):
         keys.update(html_text_nodes(os.path.join(ROOT, f)))
-    for f in ('ui/options.js', 'ui/popup.js', 'ui/theme-mode.js', 'ui/no-correct-site.js'):
+    js_files = ['ui/options.js', 'ui/popup.js', 'ui/theme-mode.js', 'ui/no-correct-site.js']
+    # ★ 2026-12-04（5.37）：设置页在 5.32~5.35 已按分区拆成 ui/options/**/*.js 与 ui/kit/*.js，
+    #   这些模块里的界面文案（状态行、更新提示…）同样是用户能看到的字。不扫它们，
+    #   就会出现「新加的文案收不到键 → 英文界面里整条留在中文」。
+    #   递归扫 ui/ 下所有 .js，跳过产物本身（i18n-en.js 是输出，host.js / lang.js 是构建产物）。
+    SKIP_JS = {'i18n-en.js', 'i18n.js', 'host.js', 'lang.js'}
+    for dirpath, _dirs, files in os.walk(os.path.join(ROOT, 'ui')):
+        for name in sorted(files):
+            if not name.endswith('.js') or name in SKIP_JS:
+                continue
+            rel = os.path.relpath(os.path.join(dirpath, name), ROOT).replace('\\', '/')
+            if rel not in js_files:
+                js_files.append(rel)
+    for f in js_files:
         p = os.path.join(ROOT, f)
+        if not os.path.exists(p):
+            continue
         keys.update(js_literals(p))
         keys.update(regex_literals(p))
     return keys
@@ -300,13 +315,14 @@ def main():
     js = []
     js.append('// 界面英文词典（由 tools/i18n_build.py 从 tools/i18n_src_*.tsv 生成，勿手改）')
     js.append('// 键 = 界面里的中文原文；值 = 英文。匹配方式见 ui/i18n.js：整串精确匹配。')
+    js.append('// 本文件是 ESM 模块：只有 ui/i18n.js 一处 import 它（R-7 禁止挂 window.SF_*）。')
     js.append('// 共 %d 条；对应真实字符串 %d 条，未覆盖 %d 条。' % (len(mapping), len(keys), len(todo)))
-    js.append('window.SF_I18N_EN = {')
+    js.append('export const SF_I18N_EN = {')
     js.append('\n'.join(body))
     js.append('};')
     js.append('')
     js.append('// 动态拼接的整句（数字/域名插在中间），用规则匹配，避免把半句也译掉。')
-    js.append('window.SF_I18N_RULES = [')
+    js.append('export const SF_I18N_RULES = [')
     js.append('  [/^共 (\\d+) 条$/, "Total: $1"],')
     js.append('  [/^共 (\\d+) 条域名$/, "Total: $1 domains"],')
     js.append('  [/^拦截 (\\d+) 次$/, "Blocked $1 times"],')
@@ -335,9 +351,18 @@ def main():
     js.append('  [/^作者 (.+)$/, "Author $1"],')
     js.append('  [/^合作者 (.+)$/, "Contributor $1"],')
     js.append('  // 社区名单的「本地名单已更新：<时间>（共 N 条域名）」')
-    js.append('  [/^本地名单已更新：(.+?)（共 (\\d+) 条域名）；上次更新出错：(.+)$/, "Local list updated: $1 ($2 domains); last error: $3"],')
+    # ★ 5.30：带「上次更新出错」的两条必须排在最后那条通配规则**之前**。
+    #   旧表只有「有域名条数」一种，而 HaGeZi / uBlock / Dandelion 的 meta 不带 count，
+    #   于是 `^本地名单已更新：(.+)$` 先命中，把整行剩余部分（含「；上次更新出错：」）原样吞掉，
+    #   英文界面上出现「Local list updated: …；上次更新出错：」这种半英半中。
+    #   出错原因两侧统一 \s* —— 旧规则没有它，拼出来是「last error:  a: b」（两个空格）。
+    js.append('  [/^本地名单已更新：(.+?)（共 (\\d+) 条域名）；上次更新出错：\\s*(.+)$/, "Local list updated: $1 ($2 domains); last error: $3"],')
+    js.append('  [/^本地名单已更新：(.+?)；上次更新出错：\\s*(.+)$/, "Local list updated: $1; last error: $2"],')
     js.append('  [/^本地名单已更新：(.+?)（共 (\\d+) 条域名）$/, "Local list updated: $1 ($2 domains)"],')
     js.append('  [/^本地名单已更新：(.+)$/, "Local list updated: $1"],')
+    # 「还没更新过」的两种态：失败原因是一段自由文本（网络不可达 / 401 / 非 feed…），
+    # 没有可拆的片段可译，只能整句成规则，否则整行留在中文。
+    js.append('  [/^本地名单尚未更新；上次更新失败：\\s*(.+)$/, "The local lists have not been updated yet; last failure: $1"],')
     js.append('  // 通配策略说明里唯一带数字的一句（wildHelpLines 生成，数字插在句子中间）')
     js.append('  [/^顶级域可通配（`\\*-brand-\\*\\.\\*`），但除 TLD 外至少有一个标签需保留 (\\d+) 个字面字符，否则丢弃。$/, '
                '"Top-level wildcards are allowed (`*-brand-*.*`), but at least one label other than the TLD must keep $1 literal characters, otherwise the entry is discarded."],')
@@ -345,7 +370,7 @@ def main():
     js.append('')
     js.append('// 拼接片段：options.js 里用 + 拼起来的半句。i18n.js 的 compose() 只在')
     js.append('// 「片段 + 余下部分」都能译出时才拼接，任何一半译不出就整条保留中文。')
-    js.append('window.SF_I18N_FRAGS = {')
+    js.append('export const SF_I18N_FRAGS = {')
     for k in sorted(frags, key=lambda x: (-len(x), x)):
         js.append('  %s: %s,' % (json.dumps(k, ensure_ascii=False), json.dumps(frags[k], ensure_ascii=False)))
     js.append('};')
