@@ -2,9 +2,9 @@
 
 **语言 / Language:** 简体中文（本页）· [English ↓](#english)
 
-Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v2.20.15**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
+Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v2.20.16**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
 
-**检测、评分、名单比对与拦截全部在本地完成**，不依赖在线服务即可工作。默认开启的 RDAP 域名年龄查询只发送**注册域名**，ICP 备案核验在本线**默认关闭**（开启后同样只发域名）；云端黑 / 白名单（默认每 24 小时自动同步一次，可关，也可只手动点击）、威胁情报 API、社区黑名单（默认关闭，需你主动开启）都是可选的增强项。当前版本包含 37 维加权检测引擎、六类名单（云端 / 内置 / 自定义 × 黑白）与三层“例外”放行层、下载与自动下载拦截、云端名单手动同步（Worker 侧 GitHub 优先、Gitee 回落）、可选四家威胁情报与五份社区黑名单、六款急救工具下载引导（含自制 SilverFoxCleaner）、22 篇中英双语的应急处置方案、12 件其他急救工具与 8 件其他卸载工具，界面明暗四档（黑暗 / 明亮 / 跟随系统 / 反转系统），以及 GitHub / Firefox Add-ons（AMO）/ Gitee / 蓝奏云四个更新入口。
+**检测、评分、名单比对与拦截全部在本地完成**，不依赖在线服务即可工作。默认开启的 RDAP 域名年龄查询只发送**注册域名**，ICP 备案核验在本线**默认关闭**（开启后同样只发域名）；云端黑 / 白名单（默认每 24 小时自动同步一次，可关，也可只手动点击）、威胁情报 API、社区黑名单（默认关闭，需你主动开启）都是可选的增强项。当前版本包含 37 维加权检测引擎、六类名单（云端 / 内置 / 自定义 × 黑白）与三层“例外”放行层、下载与自动下载拦截、云端名单手动同步（Worker 侧 GitHub 优先、Gitee 回落）、可选四家威胁情报与五份社区黑名单、六款急救工具下载引导（含自制 SilverFoxCleaner）、22 篇中英双语的应急处置方案、13 件其他急救工具与 12 件其他清理工具，界面明暗四档（黑暗 / 明亮 / 跟随系统 / 反转系统），以及 GitHub / Firefox Add-ons（AMO）/ Gitee / 蓝奏云四个更新入口。
 
 **无需账号、无遥测、无广告**：不保存、不上传浏览历史（只在评分时读当前这一页的 URL 与 DOM），不注入参数，不加载任何远程代码。
 
@@ -21,7 +21,21 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v2.20.15
 
 ---
 
-## 🆕 本次更新（v2.20.15）：与 Chromium 线同步（云端名单认日期 / 方案页跟随主页面明暗 / 第 21 篇 / 其他卸载工具） / Synced with the Chromium line
+## 🆕 本次更新（v2.20.16）：与 Chromium 线同步（「其他卸载工具」改名「其他清理工具」并新增 4 款工具） / Synced with the Chromium line ("Other cleanup tools" renamed, four cleanup tools added)
+
+**中文**
+
+- **「其他卸载工具」改名为「其他清理工具」**：「流氓软件清除工具」行的第二张卡、下钻子页标题与说明段落同步更新；子页顶部关于杀毒软件残留清理脚本的警告保持不变。
+- **新增 4 款系统清理与维护工具**（接在 HiBit Uninstaller 之后）：Glary Utilities 6 Free、Wise Care 365 Free、LightC、Dism++，每款沿用「说明 / 优点 / 不足 + 前往官网下载」的卡片结构。Glary Utilities 与 LightC 各有两个官网入口，按钮分别指向 `glary-utilities` 主官网与 `lightc.app` 中文官网，两个链接都在卡片下方明文列出；Wise Care 365 与 Dism++ 的按钮直指文档给出的唯一官网链接。整页中英双语文案已补齐（词条随 `tools/i18n_extra.json` 收录并重建词典）。
+- 版本号同步到 **v2.20.16**。**不新增权限、不新增第三方、不新增网络请求、不新增上送字段、不新增本地存储**；仅界面文案与静态外链变化。
+
+**English**
+
+- **"Other uninstall tools" is renamed "Other cleanup tools"**: the second card in the "Adware removal tools" row, the subpage title and the intro paragraph are updated; the warning about antivirus cleanup scripts at the top of the subpage stays unchanged.
+- **Four system cleanup and maintenance tools added** (after HiBit Uninstaller): Glary Utilities 6 Free, Wise Care 365 Free, LightC and Dism++, each reusing the description / pros / cons / "Download from official site" card layout. Glary Utilities and LightC each have two official links: the button points to the main Glary Utilities page and the Chinese LightC site respectively, and both links are listed in plain text under the card; Wise Care 365 and Dism++ have one official link, so their buttons point directly to it. Chinese and English copy is complete for the whole page (entries live in `tools/i18n_extra.json` and the dictionary was rebuilt).
+- Version bumped to **v2.20.16**. **No new permissions, no new third parties, no new network requests, no new uploaded fields, no new local storage.** UI copy and static external links only.
+
+## 🕘 上一版（v2.20.15）：与 Chromium 线同步（云端名单认日期 / 方案页跟随主页面明暗 / 第 21 篇 / 其他卸载工具） / Synced with the Chromium line
 
 **中文**
 
@@ -164,7 +178,7 @@ v1.17.12 removed the in-extension update checker because installs on this line m
 | **社区黑名单（可选）** | OpenPhish、PhishDestroy、HaGeZi TIF、uBlock Origin - Badware risks、Dandelion Sprout 五份，每日自动更新，本地比对；后三份用布隆过滤器位图 | 关闭 | 是（开启后） |
 | **银狐急救** | 360 急救箱 / 火绒专杀 / KVRT / AdwCleaner / SoftcnKiller / **SilverFoxCleaner（自制银狐专杀，试验阶段）** 的官方下载与查杀顺序引导；hosts 修复、关闭内存完整性等分步说明 | 可用 | 是（点击时） |
 | **应急处置方案参考** | 22 篇按场景整理的处置步骤，**每篇都有英文版**；由本机 `ui/plans/*.txt` 生成同名自包含 `.html`（内嵌样式、零脚本），方案页之间用普通超链接互跳，格式见 `ui/plans/README.md` | 可用（随扩展内置） | 否（纯本地页面） |
-| **其他急救工具** | Ventoy、FirPE、Kaspersky Rescue Disk、Dr.Web LiveDisk、奇安信顽固病毒专杀、Dr.Web CureIt!、ESET / F-Secure Online Scanner、HitmanPro、Emsisoft Emergency Kit、Microsoft Safety Scanner、Trellix Stinger 共 12 件，复用「银狐急救」的卡片与下载 / 复制直链逻辑（清单单一来源在 `ui/options/rescue/tools.js`）；**整页支持中英双语** | 可用 | 是（点击时下载或打开官网） || **其他急救工具** | Ventoy、FirPE、Kaspersky Rescue Disk、Dr.Web LiveDisk、奇安信顽固病毒专杀、Dr.Web CureIt!、ESET / F-Secure Online Scanner、HitmanPro、Emsisoft Emergency Kit 共 10 件，复用「银狐急救」的卡片与下载 / 复制直链逻辑（清单单一来源在 `ui/options/rescue/tools.js`）；**整页支持中英双语** | 可用 | 是（点击时下载或打开官网） |
+| **其他急救工具** | Ventoy、FirPE、Kaspersky Rescue Disk、Dr.Web LiveDisk、奇安信顽固病毒专杀、Dr.Web CureIt!、ESET / F-Secure Online Scanner、HitmanPro、Emsisoft Emergency Kit、Microsoft Safety Scanner、Trellix Stinger、Gridinsoft Trojan Killer 共 13 件，复用「银狐急救」的卡片与下载 / 复制直链逻辑（清单单一来源在 `ui/options/rescue/tools.js`）；**整页支持中英双语** | 可用 | 是（点击时下载或打开官网） || **其他急救工具** | Ventoy、FirPE、Kaspersky Rescue Disk、Dr.Web LiveDisk、奇安信顽固病毒专杀、Dr.Web CureIt!、ESET / F-Secure Online Scanner、HitmanPro、Emsisoft Emergency Kit 共 10 件，复用「银狐急救」的卡片与下载 / 复制直链逻辑（清单单一来源在 `ui/options/rescue/tools.js`）；**整页支持中英双语** | 可用 | 是（点击时下载或打开官网） |
 | **在线分析平台 / 反勒索平台** | 14 个在线多引擎扫描与沙箱服务、9 个勒索家族查询与解密工具库，沿用「其他急救工具」的卡片结构（介绍 / 优点 / 不足 / 登录要求），右侧按钮只在新标签页打开官网；**纯静态外链、零脚本**，整页中英双语 | 可用 | 是（点击时打开官网） |
 | **统计与界面** | 拦截/告警计数、近期记录、逐站评分；**黑暗 / 明亮 / 跟随系统 / 反转系统**四种明暗模式 + 5 套配色（classic / gold / neon / mist / space，另有隐藏彩蛋）+ 自定义主题导入、自定义背景、字号缩放；规则与名单可导出为 JSON 或导入他人分享的配置 | 开启 | 否 |
 | **反馈与上报** | GitHub / Gitee Issue 预填、邮件反馈（经自建 Worker）、把自定义名单发给作者 | 需手动点击 | 是（点击时） |
@@ -497,7 +511,7 @@ SilverFoxBlocker/
    ```bash
    python tools/build_release.py
    ```
-   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v2.20.15.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
+   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v2.20.16.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
 
    只压**运行时**文件（`manifest.json` 必须在压缩包根目录，不能再套一层文件夹）。下列目录是开发/后端产物，**不要**打进包：`tools/`（打包脚本、网页加密工具）、`Cloud/`（密文快照）、`worker/` + `wrangler.toml`（Cloudflare Worker 后端）、`.bak_*` 与 `.bak/`、`.bg_*.js`、`.workbuddy/`。
    打包后核对：根目录第一层应只有 `manifest.json`、`background.js`、`crypto-helper.js`、`sponsors.json`、`content/`、`rules/`、`ui/`、`icons/`、`fonts/`、`_locales/`、`LICENSE`、`README.md`、`PRIVACY.md`。
