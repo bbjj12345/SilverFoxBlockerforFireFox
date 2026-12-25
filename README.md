@@ -2,9 +2,9 @@
 
 **语言 / Language:** 简体中文（本页）· [English ↓](#english)
 
-Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v3.23.16**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
+Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v3.24.16**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
 
-**检测、评分、名单比对与拦截全部在本地完成**，不依赖在线服务即可工作。默认开启的 RDAP 域名年龄查询只发送**注册域名**，ICP 备案核验在本线**默认关闭**（开启后同样只发域名）；云端黑 / 白名单（默认每 24 小时自动同步一次，可关，也可只手动点击）、威胁情报 API、社区黑名单（默认关闭，需你主动开启）都是可选的增强项。当前版本包含 40 维加权检测引擎、六类名单（云端 / 内置 / 自定义 × 黑白）与三层“例外”放行层、下载与自动下载拦截、云端名单手动同步（Worker 侧 GitHub 优先、Gitee 回落）、可选四家威胁情报与五份社区黑名单、六款急救工具下载引导（含自制 SilverFoxCleaner）、22 篇中英双语的应急处置方案、13 件其他急救工具与 12 件其他清理工具，界面明暗四档（黑暗 / 明亮 / 跟随系统 / 反转系统），以及 GitHub / Firefox Add-ons（AMO）/ Gitee / 蓝奏云四个更新入口。
+**检测、评分、名单比对与拦截全部在本地完成**，不依赖在线服务即可工作。默认开启的 RDAP 域名年龄查询与 ICP 备案核验只发送**注册域名**（二者均可关闭，关闭后不再发出对应请求）；云端黑 / 白名单（默认每 24 小时自动同步一次，可关，也可只手动点击）、威胁情报 API、社区黑名单（默认关闭，需你主动开启）都是可选的增强项。当前版本包含 40 维加权检测引擎、六类名单（云端 / 内置 / 自定义 × 黑白）与三层“例外”放行层、下载与自动下载拦截、云端名单手动同步（Worker 侧 GitHub 优先、Gitee 回落）、可选四家威胁情报与五份社区黑名单、六款急救工具下载引导（含自制 SilverFoxCleaner）、22 篇中英双语的应急处置方案、13 件其他急救工具与 12 件其他清理工具，界面明暗四档（黑暗 / 明亮 / 跟随系统 / 反转系统），以及 GitHub / Firefox Add-ons（AMO）/ Gitee / 蓝奏云四个更新入口。
 
 **无需账号、无遥测、无广告**：不保存、不上传浏览历史（只在评分时读当前这一页的 URL 与 DOM），不注入参数，不加载任何远程代码。
 
@@ -21,21 +21,39 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v3.23.16
 
 ---
 
-## 🆕 本次更新（v3.23.16）：与 Chromium 线同步（合作者官网名单快照、第三方下载器代装与入口审计、加密压缩包探测、共享评分上限、自动学习黑名单文件名修正） / Synced with the Chromium line (partner official-site snapshot, third-party downloader signal, entry audit, archive probe, shared scoring caps and auto-learned filename fix)
+## 🆕 本次更新（v3.24.16）：修复搜索结果页徽章重复与点击无响应；Firefox 线 ICP 备案核验改为默认开启 / Fix duplicate search-result badges and dead "Report this site" clicks; ICP filing verification now on by default on Firefox
+
+**中文**
+
+- **搜索结果页徽章修复（与 Chromium 线同步）**：徽章扫描不再在 URL 变化时清空已处理集合；结果锚点以 DOM 标记 `data-sf-serp-done` 跨实例去重，容器 / 锚点后已有徽章即跳过，新内容脚本安装时清理旧实例遗留；点击改为 `window` 捕获阶段统一委托（`mousedown` / `click` + `stopImmediatePropagation`），上报信息只从徽章 DOM 属性还原（克隆 / 重渲染副本同样可点），徽章与按钮加 `position: relative` + 高 `z-index` + `pointer-events: auto`，面板被移出 DOM 时重新挂载。打开面板 → 自动 L4 查询 → 面板内二次点击才发送的流程与字段不变。
+- **Firefox 线 ICP 备案核验改为默认开启**：`icpApiVerify` 在 Firefox 上不再默认关闭（`background.js` 的 `DEFAULTS` 与 `ui/options.js` 的 `DEFAULTS` 同步为默认开），与 Chromium 同口径：仅当页面出现备案号需验真伪 / `.cn` 站点未找到备案号 / `.cn` 站点已判域名仿冒，或用户点击搜索结果徽章「上报此站点」时对结果主机查一次，才把**域名**（注册域）发给公开备案查询接口 `uapis.cn`（`cn.apihz.cn` 仍停用；境外域名不查；不发送页面内容、标题、Cookie 或任何个人标识），可在「设置 → 检测维度」关闭，关闭后零请求。该外发属 manifest 已声明的 `data_collection_permissions.required = ["browsingActivity"]` 范围（与默认开启的 RDAP 域名年龄查询同口径），权限（仍 7 项 API + `<all_urls>`）、第三方清单与请求目标均不变；README 与 PRIVACY 的默认值、网络请求清单与数据类别说明已同步更新（**不新增权限、不新增第三方、不新增请求目标、不新增上送字段、不新增本地存储键**）。
+- **测试**：`tools/test-serp-labels.js` 46 → 53 项。Firefox 门禁 88/88（Chromium 125/125）。
+- 版本号同步到 **v3.24.16**。
+
+**English**
+
+- **Search-result badge fixes (synced with the Chromium line)**: the scan no longer resets its processed set on URL changes; result anchors carry a DOM marker `data-sf-serp-done` that deduplicates across instances, containers / anchors that already have a badge are skipped, and a newly installed content script removes stale badges left by an older instance; clicks are delegated at the `window` capture phase (`mousedown` / `click` + `stopImmediatePropagation`), report info is rebuilt from badge DOM attributes (so cloned / re-rendered copies still work), badges and buttons carry `position: relative` + a high `z-index` + `pointer-events: auto`, and a panel removed from the DOM is re-mounted. Flow and fields are unchanged.
+- **ICP filing verification now on by default on Firefox**: `icpApiVerify` defaults to true on this line as well (`background.js` and `ui/options.js` defaults now match the Chromium line). Only when a filing number needs verification, a `.cn` site lacks a filing marker, a `.cn` site is judged an impersonation, or you click "Report this site" on a search-result badge does the extension send the **domain** (registrable domain) to the public filing API `uapis.cn` (`cn.apihz.cn` stays disabled; overseas domains are never sent; no page content, title, cookie or personal identifier is sent). It can be switched off under Settings → Detection; when off, no request is made. This falls under the declared `data_collection_permissions.required = ["browsingActivity"]` (same as the on-by-default RDAP domain-age lookup); permissions (still 7 APIs + `<all_urls>`), third parties and request targets are unchanged, and README / PRIVACY defaults, network-request list and data-category notes are updated to match. **No new permissions, third parties, request targets, uploaded fields or local storage keys.**
+- **Tests**: `tools/test-serp-labels.js` 46 → 53 checks. Firefox gates 88/88 (Chromium 125/125).
+- Version bumped to **v3.24.16**.
+
+## 🕘 上一版（v3.23.16）：与 Chromium 线同步（合作者官网名单快照、第三方下载器代装与入口审计、加密压缩包探测、共享评分上限、自动学习黑名单文件名修正、搜索结果页站点徽章） / Synced with the Chromium line (partner official-site snapshot, third-party downloader signal, entry audit, archive probe, shared scoring caps, auto-learned filename fix and search-result site badges)
 
 **中文**
 
 - **同步随包官网名单快照**：新增 `partner/official-domains.json`（2026-10-24 快照清洗后 249,763 条，只读本地、不联网）；设置页新增独立的「本地官网快照（合作者名单，无需 Key）」开关（`partnerSnapshot.enabled`，默认开启），与威胁情报 API 总开关 / FoxAPI 子开关互不依赖。
 - **同步三闸与可解释性**：`src/domain/intel/partner-list.js` 统一裁决作用域 / 已知恶意 / 方向与时效（未收录只在仿冒语境且正证不足两项时 +45；已收录仅新鲜 + 可疑区间 + 双源正证时 -12，不推翻 danger；>30 天只加分，>180 天停用）；结果带独立 `partnerRef`，弹窗单列「第三方官网名单（参考）」区块并说明 official:true / official:false 各做了什么或为何未生效；旧「合作者黑名单」判据更名为「合作者官网名单未收录」。
 - **FoxAPI 与本地快照独立**：API 开启优先在线 API，关闭 / 无 Key / 失败时回退本地快照（若其开启），两者都关才不查询；API 结果同样走三闸。
-- **测试与门禁**：新增 `tools/test-partner-gates.js`（97 项）；FireFox 门禁 **85/85**（Chromium 线 **122/122**）。**不新增权限、不新增第三方、不新增上送字段**；唯一新增本地键 `sfPartnerOfficial` 只在尚未启用的镜像刷新成功时写入。
+- **同步模板站 / 流量池灰名单（仅 warn）**：新增 `src/data/brand-pool.js`、`src/domain/brand-pool/index.js` 与 `src/app/brand-pool/index.js`——同一落地页主机（按注册域归约）在最近 30 天内通过不同页面声称过**至少 2 个不同厂商**的品牌（如网易云音乐、ToDesk、向日葵），且页面存在下载入口时，判为模板站 / 流量池并把安全页抬到可疑线；只作 warn 级提示，不参与组合升级、不写域名级连坐、不进自动学习下载黑名单；只记注册域 + 品牌/厂商标识 + 时间（`sfBrandPool`，30 天过期、上限 300 主机，不存 URL / 标题 / 文案，不联网不上传）；共享托管 / 对象存储 / 短链 / IP 与受保护主机不参与；新增 `tools/test-brand-pool.js`（47 项）；随版本附带人工确认后的灰名单快照 `gray/template-sites.json`（只读本地；命中只抬到 warn，不硬拦、不连坐）；弹窗新增「上报此站点」（原「上报此模板站」）手动入口——展示将发送的字段预览，用户点「确认上报」后才经现有反馈 Worker（同一 `/send` 接口）发到作者邮箱，不自动上传。
+- **测试与门禁**：新增 `tools/test-partner-gates.js`（97 项）；FireFox 门禁 **86/86**（Chromium 线 **123/123**）。**不新增权限、不新增第三方、不新增上送字段**；唯一新增本地键 `sfPartnerOfficial` 只在尚未启用的镜像刷新成功时写入。
 - **同步第 40 个评分维度「第三方下载器代装」**（权重 40，可疑级，不计入组合升级；`src/data/wrapper-terms.js`）：标题含品牌词 + 非官方域 / 非信任下载平台 / 未命中域名仿冒 + 有下载入口 + 四类语义证据（先安装中转 / 通过中转完成 / 页面自述第三方下载服务 / 下载流程含自动调起或安装）中至少 2 类；不枚举厂商名，只认角色词；带「本地下载 / 普通下载 / 普通网络下载 / 通用网络下载 / 直接下载」等清洁通道文案时门槛升至 3 类，不做整条豁免。
 - **同步下载入口按钮级审计**：`src/domain/entry-audit/index.js`、`src/app/content/entry-audit/index.js` 与 `src/data/entry-audit-data.js` 按「文案是线索、落点是主证」区分直链 / 第三方中转 / 疑似虚假 / 未知入口，识别中转路径参数、跨厂商落点、广告容器、覆盖层与 JS 伪链接；结果只作本次分析的域名摘要（`entryAudit`，不落盘、不上传），白名单站点（华军、ZOL 等）照常扫描并标注徽标，点击 wrapper / fake 入口先页面内确认（取消 / 仍要继续）；无确认直链且坏入口为主的模板页（`allBad`）直接触发 40 分可疑。
 - **同步加密压缩包文件头探测**：只对页面自身直链压缩包（跳过网盘与内网，每页最多 3 个）由后台发一次 `Range: bytes=0-511` 只读 GET（不带 Cookie / Referer、1.2 秒超时、读到前 512 字节即取消剩余响应体），本地验 ZIP / RAR4 / 7z / RAR5 / GZIP 魔数与加密标志（ZIP bit0、RAR4 0x0080 / 0x0004）；不再凭整页「解压密码 / 提取码」文本命中，网盘提取码交回「网盘分发」维度。
 - **同步共享评分上限**：`noahKit` + `runtimeDownload` 共享 50、`brandedExe` + `brandedSoftSite` 共享 20、`payloadNamePattern` + `doubleExt` 共享 40；单项分数、权重与组合升级不变。
 - **同步维度顺序、文案与随包名单**：40 个维度按文档顺序排列并统一说明口径；设置页文案收敛；合作者官网快照仍为 2026-10-24 清洗后的 249,763 条。
-- **测试与门禁**：新增 `tools/test-entry-audit.js`（21 项）、`tools/test-archive-probe.js`（21 项）；`test-grayware` 48 项；FireFox 门禁 **85/85**（Chromium 线 **122/122**）。**不新增权限、不新增第三方、不新增上送字段、不新增本地存储键**；唯一新增联网行为是对页面自身直链压缩包的一次 512 字节范围读取。
-- **自动学习下载黑名单文件名修正**：入库前先把 URL 编码的文件名解码（`setup%e7%bd%91…` → `setup网易云音乐…`），超长时按「保留扩展名」截断（上限 80 字符：`前段….exe`），中文文件名不再出现 `.exe` 被截成 `.ex` 的情况；旧条目在被真实拦截（`updateFrom`）时顺带修正 sample，嗅探重复命中不覆盖；只改本地 `dlBlacklist` 条目的 `sample` 字段，不影响命中与拦截。
+- **测试与门禁**：新增 `tools/test-entry-audit.js`（21 项）、`tools/test-archive-probe.js`（21 项）；`test-grayware` 48 项；FireFox 门禁 **86/86**（Chromium 线 **123/123**）。**不新增权限、不新增第三方、不新增上送字段、不新增本地存储键**；唯一新增联网行为是对页面自身直链压缩包的一次 512 字节范围读取。
+- **自动学习下载黑名单文件名修正**：入库前先把 URL 编码的文件名解码（`setup%e7%bd%91…` → `setup网易云音乐…`），超长时按「保留扩展名」截断（上限 80 字符：`前段….exe`），中文文件名不再出现 `.exe` 被截成 `.ex` 的情况；旧条目在被真实拦截（`updateFrom`）时顺带修正 sample，嗅探重复命中不覆盖；只改本地 `dlBlacklist` 条目的 `sample` 字段，不影响命中与拦截。同时条目新增**来源落地页** `fromPage`（主机 + 路径，去 query/hash、≤120 字符）：设置页「来源页」优先显示具体落地页（如 `es.wlygrowth.com/Music163.html`），旧条目无该字段时仍显示主机名；只作本机展示，不参与匹配与连坐（嗅探重复命中不覆盖，被拦下载 `updateFrom` 时刷新）。
+- **搜索结果页站点徽章（打开前只读判定）**：新增 `src/data/serp-labels-config.js`、`src/domain/serp-labels/index.js` 与 `src/app/content/serp-labels/{index,feedback}.js`——只在已收录的搜索结果页（Bing / Google / 百度 / 搜狗 / 360 搜索 / DuckDuckGo / Yandex / Yahoo / Ecosia / Startpage / Brave）运行，不打开结果页即可对结果主机判级：命中黑名单（云端 / 内置 / 自定义，含例外矩阵）→ 红色「存在风险信号」；命中白名单 / 名单例外 → 绿色「暂未发现异常信号」；仅主机强仿冒（L2）或标题写「官网 / 官方平台」但主机不是该品牌官网域（L3；标题同时含「下载 / 下载站 / 安装包 / 破解版」等下载站语境时不判）→ 黄色「存在可疑信号」；其余（含华军、ZOL 等正规下载站与未收录站点）**不显示任何徽章**。目标地址先解引擎跳转（Bing `u=a1<base64url>`、Google `q=` / `url=`、DuckDuckGo `uddg=`、Yahoo `RU=`），解不出时退回结果条目的展示 URL（如 `es.wlygrowth.com/Music163.html`）；广告条目跳过。官方身份只认名单与官网表，不从标题或域名相似度反推；徽章只读、无评分、无跳转按钮。点徽章上的「上报此站点」才展开面板并自动触发 L4 查询（复用既有 `sf-domain-age` / `sf-icp-verify`，11 秒超时；本线 ICP 默认关闭，同受该开关控制），面板内**再次**点「上报此站点」才经现有反馈 Worker 发送（只含注册域、落地页路径（不含查询串）、信号类别、品牌标识与 L4 查询结果；不含标题、摘要、HTML、Cookie）；结果标题只在页面本地用于判级，不上传、不落盘。新增 `tools/test-serp-labels.js`（46 项）；弹窗原「上报此模板站」同步改名「上报此站点」；Firefox 门禁 88/88（Chromium 125/125）。**不新增权限（仍 7 项 API 与 `<all_urls>`）、不新增第三方、不新增请求目标、不新增本地存储键**。
 - 版本号同步到 **v3.23.16**。
 
 **English**
@@ -43,14 +61,16 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v3.23.16
 - **Synced the bundled official-site snapshot**: adds `partner/official-domains.json` (249,763 entries cleaned from the 2026-10-24 snapshot; local-only, no network); Settings adds an independent "Local official-site snapshot (partner list, no key required)" switch (`partnerSnapshot.enabled`, on by default), independent of the Threat Intelligence master switch and the FoxAPI sub-switch.
 - **Synced the three gates and explainability**: `src/domain/intel/partner-list.js` decides scope / known-bad / direction and freshness (not listed adds +45 only in an impersonation context with fewer than two positive signals; listed applies -12 only when fresh, in the suspicious band and with two independent local positive signals, never overriding danger; older than 30 days it can only add, older than 180 days it is disabled); results carry a separate `partnerRef`, the popup shows a separate "Third-party official-site list (reference)" block explaining what official:true / official:false did or why nothing applied, and the old "collaborator blocklist" label is renamed to "partner official list: not listed".
 - **FoxAPI and the local snapshot are independent**: with FoxAPI on, the online API is preferred; when off / missing key / failing it falls back to the local snapshot (if enabled); only when both are off is no lookup sent; API results pass the same gates.
-- **Tests and gates**: new `tools/test-partner-gates.js` (97 checks); Firefox gates **85/85** (Chromium **122/122**). **No new permissions, no third parties, no new uploaded fields**; the one new local key `sfPartnerOfficial` is written only by a successful (not yet enabled) mirror refresh.
+- **Synced the template-site / traffic-pool gray list (warn only)**: new `src/data/brand-pool.js`, `src/domain/brand-pool/index.js` and `src/app/brand-pool/index.js` — when one landing host (collapsed to its registrable domain) has claimed **at least two different vendors** (e.g. NetEase Cloud Music, ToDesk, Sunlogin) across different pages within the last 30 days and a download entry is present, it is flagged as a template site / traffic pool and a safe page is raised to the suspicious line; warn-level only: no combination escalation, no domain-level chain blocking, never added to the auto-learned download blocklist; only the registrable domain + brand/vendor ids + timestamps are stored (`sfBrandPool`; 30-day expiry, 300-host cap; no URLs, titles or copy; no network, no upload); shared hosting / object storage / shorteners / IPs and protected hosts never participate; new `tools/test-brand-pool.js` (47 checks); a bundled manually-confirmed snapshot `gray/template-sites.json` (local-only; matches only raise a warn, never hard-block or chain-block); and a manual "Report this site" (renamed from "Report this template site") entry in the popup that previews the payload and sends only after the user clicks "Send report" through the existing feedback Worker (same `/send` endpoint), never auto-uploading.
+- **Tests and gates**: new `tools/test-partner-gates.js` (97 checks); Firefox gates **86/86** (Chromium **123/123**). **No new permissions, no third parties, no new uploaded fields**; the one new local key `sfPartnerOfficial` is written only by a successful (not yet enabled) mirror refresh.
 - **Synced the 40th signal, "third-party downloader wrapper"** (weight 40, suspicious tier, excluded from combination escalation; `src/data/wrapper-terms.js`): brand in the title + not official / not a trusted download platform / not flagged for impersonation + a download entry + at least two of four semantic evidence classes; vendor names are not enumerated, only role words; clean-channel wording ("local / normal / direct download") raises the bar to three classes, with no blanket exemption.
 - **Synced the button-level download entry audit**: `src/domain/entry-audit/index.js`, `src/app/content/entry-audit/index.js` and `src/data/entry-audit-data.js` separate direct / wrapper / fake / unknown entries by "label is a clue, destination is the proof", detecting redirect parameters, cross-vendor destinations, ad containers, overlays and JS pseudo links; the result is only a per-domain summary for this analysis (`entryAudit`, never stored or uploaded); whitelisted sites (Huajun, ZOL and similar) are scanned and badged too, and clicking a wrapper / fake entry asks for an in-page confirmation first (cancel / continue); template pages with no confirmed direct link and mostly bad entries (`allBad`) score 40.
 - **Synced the archive header probe**: for a page's own direct archive links only (netdisks and private addresses skipped, at most three per page) the background sends one read-only `Range: bytes=0-511` GET (no cookies, no Referer, 1.2 s timeout, the rest of the body cancelled after 512 bytes) and verifies ZIP / RAR4 / 7z / RAR5 / GZIP magic bytes and encryption flags (ZIP bit0, RAR4 0x0080 / 0x0004) locally; whole-page "extraction password / code" text no longer hits, and netdisk extraction codes return to the netdisk-distribution signal.
 - **Synced the shared scoring caps**: `noahKit` + `runtimeDownload` share 50, `brandedExe` + `brandedSoftSite` share 20, `payloadNamePattern` + `doubleExt` share 40; single-signal scores, weights and combination escalation unchanged.
 - **Synced signal order, copy and bundled list**: the 40 signals follow the documented order with unified wording; Settings copy is trimmed; the partner official-site snapshot is still the 249,763-entry clean from 2026-10-24.
-- **Tests and gates**: new `tools/test-entry-audit.js` (21 checks) and `tools/test-archive-probe.js` (21 checks); `test-grayware` 48 checks; Firefox gates **85/85** (Chromium **122/122**). **No new permissions, third parties, uploaded fields or local storage keys**; the only new network behaviour is a single 512-byte range read of a direct archive link on the page itself.
-- **Auto-learned download blocklist filename fix**: the stored file sample is percent-decoded before saving (`setup%e7%bd%91…` → `setup网易云音乐…`) and, when too long, shortened with the extension kept (80-character cap: `head….exe`), so a Chinese-named `.exe` is no longer cut to `.ex`; legacy entries are refreshed when the domain is really blocked again (`updateFrom`) and repeated sniff hits leave the sample alone; only the local `dlBlacklist` `sample` field changes — matching and blocking are untouched.
+- **Tests and gates**: new `tools/test-entry-audit.js` (21 checks) and `tools/test-archive-probe.js` (21 checks); `test-grayware` 48 checks; Firefox gates **86/86** (Chromium **123/123**). **No new permissions, third parties, uploaded fields or local storage keys**; the only new network behaviour is a single 512-byte range read of a direct archive link on the page itself.
+- **Auto-learned download blocklist filename fix**: the stored file sample is percent-decoded before saving (`setup%e7%bd%91…` → `setup网易云音乐…`) and, when too long, shortened with the extension kept (80-character cap: `head….exe`), so a Chinese-named `.exe` is no longer cut to `.ex`; legacy entries are refreshed when the domain is really blocked again (`updateFrom`) and repeated sniff hits leave the sample alone; only the local `dlBlacklist` `sample` field changes — matching and blocking are untouched. Entries also carry a **landing page** `fromPage` (host + path only, no query or hash, at most 120 characters): Settings shows the specific page (e.g. `es.wlygrowth.com/Music163.html`) when present and falls back to the host for legacy entries; display only — never used for matching or domain inheritance (refreshed on a real blocked download, not overwritten by repeated sniff hits).
+- **Search-result site badges (read-only, judged before you open a result)**: new `src/data/serp-labels-config.js`, `src/domain/serp-labels/index.js` and `src/app/content/serp-labels/{index,feedback}.js` — active only on the result pages of listed search engines (Bing / Google / Baidu / Sogou / 360 Search / DuckDuckGo / Yandex / Yahoo / Ecosia / Startpage / Brave). Each result host is graded without opening it: a blocklist hit (cloud / built-in / custom, exception matrix included) → red "Risk signals present"; a whitelist / exception hit → green "No abnormal signals found yet"; a strong host-only impersonation (L2) or a title claiming an "official website / official platform" on a host that is not that brand's official domain (L3 — skipped when the title also reads like a download portal: download / download site / installer / cracked build etc.) → yellow "Suspicious signals present"; everything else, including legitimate download sites such as Huajun and ZOL and unlisted sites, gets **no badge at all**. Targets are first decoded from engine redirects (Bing `u=a1<base64url>`, Google `q=` / `url=`, DuckDuckGo `uddg=`, Yahoo `RU=`), falling back to the result's displayed URL (e.g. `es.wlygrowth.com/Music163.html`); ad entries are skipped. Official status comes only from the lists and the official-site table, never from the title or domain similarity; the badge is read-only and carries no score and no redirect button. Clicking "Report this site" on the badge opens a panel and automatically runs the L4 lookups (reusing the existing `sf-domain-age` / `sf-icp-verify`, 11 s timeout; the ICP lookup is off by default on this line and follows that switch); only a **second** "Report this site" click inside that panel sends through the existing feedback Worker — only the registrable domain, landing path (no query string), signal class, brand id and those L4 results are included, never the title, snippet, HTML or cookies; the result title is used locally for grading only and is neither uploaded nor stored. New `tools/test-serp-labels.js` (46 checks); the popup's "Report this template site" is renamed "Report this site"; Firefox gates 88/88 (Chromium 125/125). **No new permissions (still 7 APIs + `<all_urls>`), no new third parties, no new request targets, no new local storage keys**.
 - Version bumped to **v3.23.16**.
 
 ## 🕘 上一版（v3.22.16）：与 Chromium 线同步（内置名单扩容：ICP 豁免 / 假备案号黑名单 / 品牌官网与关键词） / Synced with the Chromium line (expanded built-in lists: ICP exemptions, fake filing blocklist, brand domains and keywords)
@@ -339,7 +359,7 @@ v1.17.12 removed the in-extension update checker because installs on this line m
 
 > 〔口径更正，2026-11-30〕本节原写作「**扩展不会自动定时同步**，建议每天手动更新一次」，那是 2026-11-28 增加「自动更新」开关之前的说法，与上文功能表、§七「其他」以及 `PRIVACY.md` §3.3 / §4.4 矛盾，现予更正。
 
-- **数据来源**：作者维护的 `whitelist.json` / `blacklist.json`（托管在作者的私有 GitHub 仓库，作者侧另有 Gitee 私有镜像仓库作为 GitHub 不可达时的服务端备源），经自建 Cloudflare Worker 的 `GET /list?type=white|black` 实时读取并转发。请求只带一个随扩展分发的只读 `X-API-Key`（用于 Worker 对扩展鉴权，不是你的身份标识），**不上传任何本地数据**。响应头 `X-Data-Source` 会注明这次数据取自 `GitHub` 还是 `Gitee`，设置页状态行显示为「数据源：云端接口·Gitee」。此外 Worker 每天对名单里的**正常网址**做一次存活巡检（结果在 `GET /health`，不回传给扩展；通配条目跳过）：先用带桌面浏览器 UA 的 GET 直接访问一次，**拿到任何 HTTP 响应（含 403/404/500）就算活着**；只有「连不上且 DNS 里查不到」或「连不上且注册局明确无记录 / 已注销」才记为疑似失效，其余「打不开但域名还在」的条目单列出来、**不自动删除**。注意巡检**会真的访问被拉黑站点**，Cloudflare 的出口 IP 会暴露给对方——这是判断「浏览器能不能打开」绕不开的代价（只问 RDAP 的旧做法不碰站点，但也答不了这个问题）。单次最多探 **25 条**，名单更长时按游标顺序往后探、走到名单尾部再回到开头（同一轮不会重复探刚探过的条目），分几天覆盖一轮；同时按**实际子请求数**（30 次）兜底截断，并在每批启动前预留「单条最坏耗时」（约 18 秒），确保整轮不超过 30 秒墙钟——免费版每个请求上限 50 次子请求，按条数估算会在「一堆死站、每条都要走 https+http+DoH+RDAP」时整轮失败，所以宁可少探几条、剩下的留到下一轮。巡检跑完会把结果**发一封邮件**到 `feedback@silverfoxblocker.dpdns.org`，再由 Cloudflare Email Routing 转发给作者：**私人邮箱地址不在代码和仓库里**，换邮箱只改面板里的路由规则；没配 `BREVO_API_KEY` 时自动跳过发信，巡检本身照常完成。
+- **数据来源**：作者维护的 `whitelist.json` / `blacklist.json` / `graylist.json`（托管在作者的私有 GitHub 仓库，作者侧另有 Gitee 私有镜像仓库作为 GitHub 不可达时的服务端备源），经自建 Cloudflare Worker 的 `GET /list?type=white|black|gray` 实时读取并转发。请求只带一个随扩展分发的只读 `X-API-Key`（用于 Worker 对扩展鉴权，不是你的身份标识），**不上传任何本地数据**。响应头 `X-Data-Source` 会注明这次数据取自 `GitHub` 还是 `Gitee`，设置页状态行显示为「数据源：云端接口·Gitee」。此外 Worker 每天对名单里的**正常网址**做一次存活巡检（结果在 `GET /health`，不回传给扩展；通配条目跳过）：先用带桌面浏览器 UA 的 GET 直接访问一次，**拿到任何 HTTP 响应（含 403/404/500）就算活着**；只有「连不上且 DNS 里查不到」或「连不上且注册局明确无记录 / 已注销」才记为疑似失效，其余「打不开但域名还在」的条目单列出来、**不自动删除**。注意巡检**会真的访问被拉黑站点**，Cloudflare 的出口 IP 会暴露给对方——这是判断「浏览器能不能打开」绕不开的代价（只问 RDAP 的旧做法不碰站点，但也答不了这个问题）。单次最多探 **25 条**，名单更长时按游标顺序往后探、走到名单尾部再回到开头（同一轮不会重复探刚探过的条目），分几天覆盖一轮；同时按**实际子请求数**（30 次）兜底截断，并在每批启动前预留「单条最坏耗时」（约 18 秒），确保整轮不超过 30 秒墙钟——免费版每个请求上限 50 次子请求，按条数估算会在「一堆死站、每条都要走 https+http+DoH+RDAP」时整轮失败，所以宁可少探几条、剩下的留到下一轮。巡检跑完会把结果**发一封邮件**到 `feedback@silverfoxblocker.dpdns.org`，再由 Cloudflare Email Routing 转发给作者：**私人邮箱地址不在代码和仓库里**，换邮箱只改面板里的路由规则；没配 `BREVO_API_KEY` 时自动跳过发信，巡检本身照常完成。
 - **备用通道**：Worker 域名被污染或线路不通时，改用公开仓库里的**加密快照**（`Cloud/*.json.enc`）——按「GitHub raw → Gitee raw（最后一跳）」的顺序取回密文（第三方公共反代 2026-11-29 起停用），前一跳成功即停，在扩展本机解密后再走同一套清洗/落盘流程。密文用 AES-256-GCM 保护，口令内置在扩展里，因此它挡住的是「随手点开链接看名单」和「改一个域名试试」，挡不住解包阅读源码的人；真正的保密仍然靠 Worker（GitHub 令牌只在服务端）。解密失败（口令不符 / 文件被改）会直接报错中止，绝不会把名单当空写入。
 - **落盘方式**：两份名单并行拉取、清洗校验后**整体覆盖**写入 `chrome.storage.local`（`sfCloudWhite` / `sfCloudBlack` / `sfCloudListMeta`）；后台收到 `storage.onChanged` 立即重新注入，并（2026-11-22 起）通知内容脚本挂一条蓝色的「**云端名单已更新，建议重新评估当前页面**」横幅。**通知只发给「焦点窗口里的活跃标签页」**（`tabs.query({ active: true, lastFocusedWindow: true })`），不再全量广播——否则标签页一多，几十个页面会同时挂横幅、同时倒计时重判，浏览器要排队跑几十次 analyze。其余「打开了但没在看」的标签页不发消息、不挂横幅、不产生任何重判负载；它们由内容脚本在**被切到前台时**（`visibilitychange` / `focus` / `pageshow`）自行比对「本页注入的名单版本」与「云端最新版本」，只有确实过期才提示一次（节流 3 秒，已是最新则完全不打扰）。横幅在页面被切到后台期间**倒计时自动冻结**，回到前台继续，剩余秒数保留。点「确认（重判）」会作废本页缓存的旧名单、按新名单整页重判（与 SPA 换路由共用同一套重置流程）；点「忽略」只收起横幅、不改动当前结论（名单已生效，刷新或下次访问时自然按新名单判）。横幅同时带 **30 秒倒计时**（显示在「确认」右侧），到点未操作则自动确认并重判；若到点时用户正在输入（焦点在文本类 `input` / `textarea` / `select` / 可编辑区域）或页面处于全屏，则**顺延一轮 30 秒**（最长共等 60 秒，第二轮到点无条件执行），顺延时横幅内会显示顺延原因。是「镜像覆盖」不是「合并追加」，所以云端删掉的误报条目会真正失效；任一份拉取失败则**两份都不写入**，不会出现半新半旧。空响应或全部条目非法时同样中止，不会把本地名单清空。
 - **生效规则**：黑、白名单**都支持** `*` / `?` 同级别通配（`*` 不跨标签、`*.foo.com` 归一为后缀、TLD 位禁通配）；两份名单都支持路径条目。**2026-11-12 起前导 `*.` 可与其它通配混用**：`*.ab?.foo.com` 表示「`ab?` 的任意子域」（命中 `ab1.foo.com` 与 `x.ab1.foo.com`，但不再像过去那样整条作废）；危险写法（`*.*`、`*.com`、`foo.*`、没有品牌锚点的 `*a*.*`）仍会被丢弃并给出原因码。**通配与路径条目都不限条数**（2026-11-12 取消上限；通配按尾部标签分桶查找，条数只影响内存，不影响单页耗时）。状态行的「含 N 条通配」按**原始写法**统计：一条里只要出现 `*` 或 `?` 就计入 —— `*.foo.com` 虽然会被归一成整站后缀 `foo.com`，仍与 `*.*-deepseek*.*` 这类写法**走同一个计数器**（2026-11-22 统一口径，不再单列「整站后缀」）。被丢弃的条目及原因会在「关于 → 未生效条目」里列出，不会静默失效。
@@ -599,7 +619,7 @@ SilverFoxBlocker/
    ```bash
    python tools/build_release.py
    ```
-   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v3.23.16.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
+   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v3.24.16.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
 
    只压**运行时**文件（`manifest.json` 必须在压缩包根目录，不能再套一层文件夹）。下列目录是开发/后端产物，**不要**打进包：`tools/`（打包脚本、网页加密工具）、`Cloud/`（密文快照）、`worker/` + `wrangler.toml`（Cloudflare Worker 后端）、`.bak_*` 与 `.bak/`、`.bg_*.js`、`.workbuddy/`。
    打包后核对：根目录第一层应只有 `manifest.json`、`background.js`、`crypto-helper.js`、`sponsors.json`、`content/`、`rules/`、`ui/`、`icons/`、`fonts/`、`_locales/`、`LICENSE`、`README.md`、`PRIVACY.md`。
@@ -633,8 +653,8 @@ SilverFoxBlocker/
 
 | # | 目标 | 触发条件 | 发送内容 |
 |---|---|---|---|
-| 1 | `rdap.org` 及各注册局 RDAP | 页面未命中名单、进入评分流程时（用于域名年龄加分） | 注册域名（如 `example.com`，不含路径/参数） |
-| 2 | `uapis.cn`（ICP 备案查询；`cn.apihz.cn` 自 2026-11-29 起停用） | 未命中名单，且：页面出现备案号需验真伪 / `.cn` 域名未找到备案号 / 已检出域名仿冒 | 域名；Chromium 默认开、可在设置 → 检测维度关闭；**Firefox 默认关** |
+| 1 | `rdap.org` 及各注册局 RDAP | 页面未命中名单、进入评分流程时（用于域名年龄加分）；或用户在搜索结果徽章点「上报此站点」展开面板时，对**该条结果的主机**查一次（仅此一次，不打开结果页） | 注册域名（如 `example.com`，不含路径/参数） |
+| 2 | `uapis.cn`（ICP 备案查询；`cn.apihz.cn` 自 2026-11-29 起停用） | 未命中名单，且：页面出现备案号需验真伪 / `.cn` 域名未找到备案号 / 已检出域名仿冒；或搜索结果徽章面板点「上报此站点」时对结果主机查一次（同受此开关控制） | 域名；两线默认开（v3.24.16 起 Firefox 与 Chromium 一致），可在设置 → 检测维度关闭 |
 | 3 | 当前页面已引用的资源 | 下载发现层解析脚本跳转、`.txt` 藏链、meta refresh、iframe 时 | 无（只在页面上下文内按需读取，不发往作者服务器、不带跨域凭据） |
 | 3b | 该**已判危**页面自己的同源跳转端点（以及它 302 到的新域名） | 页面判危、下载入口被禁用后自动触发（后台只读 fetch 跟随，**不打开标签页、不导航、不触发下载**）；每页 ≤2 个、6 秒超时、1 分钟去重 | 无新增第三方：请求发往该页自己的地址，不带 Cookie / 登录凭据；不附带参数、标识或本地数据，只读取最终落点；可在「拦截行为 → 运行时取链探测」关闭 |
 | 3d | 「其他急救工具」12 件的官方域名：`rescuedisk.s.kaspersky-labs.com` / `cdn-download.drweb.com` / `dl.qianxin.com` / `download.eset.com` / `download.sp.f-secure.com` / `download.sophos.com` / `dl.emsisoft.com`（7 件固定直链，直接下载）；Microsoft Safety Scanner 点击时先读 `learn.microsoft.com` 的下载说明页、跟一次 `go.microsoft.com` 的 LinkId 跳转，再从 `definitionupdates.microsoft.com` 下载；Trellix Stinger 直接下载 `downloadcenter.trellix.com`（64 / 32 位均为明文直链）；`www.ventoy.net` / `firpe.cn` / `free.drweb.cn`（3 件只有下载页，只打开官网） | 你点对应卡片的按钮时 | 无（GET 官方文件或打开官网，不带参数、标识或本地数据；扩展不执行、不读取下载到的文件） |
@@ -656,10 +676,10 @@ SilverFoxBlocker/
 
 | # | 目标 | 触发条件 | 发送内容 |
 |---|---|---|---|
-| 9 | `api.silverfoxblocker.dpdns.org/list` | 点「从云端更新名单」，或「自动更新」开关每日自动同步一次（默认开启，可关） | GET，仅 `type=white\|black`、`nocache=1`、时间戳与只读 `X-API-Key`；**不上传本地数据**（服务端对该接口有 5 分钟缓存，手动请求带 `nocache=1` 并要求最多旧 60 秒） |
+| 9 | `api.silverfoxblocker.dpdns.org/list` | 点「从云端更新名单」，或「自动更新」开关每日自动同步一次（默认开启，可关） | GET，仅 `type=white\|black\|gray`、`nocache=1`、时间戳与只读 `X-API-Key`（灰名单超时回退公开加密镜像 `Cloud/graylist.json.enc`）；**不上传本地数据**（服务端对该接口有 5 分钟缓存，手动请求带 `nocache=1` 并要求最多旧 60 秒） |
 | 9b | `raw.githubusercontent.com`（**唯一的备用通道**；公共反代 `gh-proxy.com` / `ghfast.top` / `ghproxy.net` / `ghproxy.cc` / `geekertao` 系已于 2026-11-29 全部停用） | **仅当第 9 项直连失败（超时 / DNS 不通）时**自动重试，成功一次即停 | 只 GET 公开仓库 `Cloud/whitelist.json.enc` / `blacklist.json.enc`（**密文**）；这些是第三方代理，因此**不带 `X-API-Key`、不带任何本地数据**。反代只能转发、无法解密 |
 | 9c | `gitee.com`（`…/raw/main/Cloud/*.json.enc`） | **仅当第 9 项与第 9b 项全部失败时**的最后一次重试（GitHub 域名与 raw 直链都不通） | 只 GET Gitee 公开仓库里同一份**加密快照**（密文）；**不带 `X-API-Key`、不带任何本地数据**，也不解密服务端任何东西——解密只在本机完成。Gitee 侧可能记录请求 IP |
-| 10 | `api.silverfoxblocker.dpdns.org` | 点「发送反馈到作者邮箱」或「发送白/黑名单到作者邮箱」 | POST：反馈正文（≤2000 字）+ 选填联系方式，或仅域名清单；见 [PRIVACY.md](./PRIVACY.md) |
+| 10 | `api.silverfoxblocker.dpdns.org` | 点「发送反馈到作者邮箱」「发送白/黑名单到作者邮箱」，或弹窗 / 搜索结果徽章「上报此站点」→ 预览 → 「确认上报」（徽章需在面板内二次点击） | POST：反馈正文（≤2000 字）+ 选填联系方式、仅域名清单，或站点上报——弹窗为模板站上报（主机 / 路径（不含查询串）/ 品牌与厂商标识 / 入口审计计数），徽章为站点上报（注册域 / 落地页路径（不含查询串）/ 信号类别 / 品牌标识 / 域名年龄与备案查询结果）；见 [PRIVACY.md](./PRIVACY.md) |
 | 10b | `api.silverfoxblocker.dpdns.org/challenge`（**同域，不是新目标**） | 仅当第 10 项被服务端回 `403 TURNSTILE_REQUIRED`（即作者开了人机验证）时，才在反馈卡片里嵌这张验证页 | GET，无请求体、不带任何本地数据；页面只吐出「site key + 一段加载 Cloudflare 组件的 HTML」 |
 | 10c | `challenges.cloudflare.com`（Turnstile） | 第 10b 项的验证页加载时，以及 Worker 侧调 `siteverify` 核对凭据时（**服务端发起，扩展不直连**） | 扩展侧只是让 iframe 加载其官方组件；Cloudflare 会看到你的 IP 与常规请求头，**看不到反馈正文**。凭据单次有效、5 分钟过期 |
 | 11 | `weishi.360.cn` / `baoku.360.cn` / `dl.360safe.com` / `*.huorong.cn` | 点击下载 360 急救箱 / 火绒专杀（先探测版本再下载） | 无 |
@@ -857,7 +877,7 @@ curl -s -H "X-API-Key: $LIST_API_KEY" https://api.silverfoxblocker.dpdns.org/hea
 
 ## 🤖 关于 AI 功能
 
-早期上游版本内置过「云端 AI 辅助研判」开关，**当前版本不再包含任何 AI 分析逻辑**：扩展不会把页面文本、URL 或文件特征发送给任何大模型服务商。`aiMaxMode` 等字段仅作为旧配置兼容保留，没有对应实现、UI 或网络请求。
+早期上游版本内置过「云端 AI 辅助研判」开关，**当前版本不再包含任何 AI 分析逻辑**：扩展不会把页面文本、URL 或文件特征发送给任何大模型服务商。`aiMaxMode` 等字段仅作为旧配置兼容保留，没有对应实现、UI 或网络请求。搜索结果页徽章与「上报此站点」同样不调用任何 AI 或云端模型：判级只用本地名单、域名规则与结果标题文本。
 
 ---
 
@@ -865,7 +885,7 @@ curl -s -H "X-API-Key: $LIST_API_KEY" https://api.silverfoxblocker.dpdns.org/hea
 
 - 检测、评分、名单比对与拦截全部在本地完成；不建立账号、不接入统计或崩溃上报，**不保存、不上传任何浏览历史**（评分时只读当前这一页的 URL 与 DOM，读完即弃）。唯一的「自动跟随」是对**已判危**页面的同源跳转端点做一次后台重访（见《网络请求清单》第 3b 项）：不新增第三方、不附带任何本地数据，可在「拦截行为 → 运行时取链探测」关闭。
 - 设置与统计只写本机 `storage` / IndexedDB；`storage.sync` 的跨设备同步由浏览器账号决定，**不经过作者服务器**。
-- **两个例外需要你主动点击**：反馈邮件与名单上报会把你填写的内容发给作者，Worker 还会在邮件中附上来源 IP 用于限流与溯源；不想分享就不要点。
+- **两个例外需要你主动点击**：反馈邮件与名单上报会把你填写的内容发给作者，Worker 还会在邮件中附上来源 IP 用于限流与溯源；不想分享就不要点。搜索结果徽章只在结果页本地读取链接与标题判级（不打开结果页、不落盘、不上传）；点徽章上的「上报此站点」只对该结果主机查一次域名年龄与备案，且在面板内二次点击后才会发送站点上报。
 - 完整数据流、存储项（含三个 API Key 的密文存储与旧明文迁移）与法律声明见 [PRIVACY.md](./PRIVACY.md)。
 
 ---
@@ -910,9 +930,9 @@ curl -s -H "X-API-Key: $LIST_API_KEY" https://api.silverfoxblocker.dpdns.org/hea
 |---|---|---|---|
 | 后台模型 | `background.service_worker` | MV3 是 **event page**，只认 `background.scripts`，且**没有 `importScripts`** | manifest 两个键同时写；`background.js` 用 `typeof importScripts === 'function'` 判环境，Firefox 下依赖由 manifest 按 `iocs → analyzer → liststore → crypto-helper → background` 顺序加载 |
 | 扩展 ID | 不需要 | MV3 签名必须固定 ID | `browser_specific_settings.gecko.id = silverfoxblocker@silverfoxblocker.dpdns.org` |
-| 数据声明 | 无此字段 | 2025-11-03 起新扩展必须声明，缺失或不准确直接拦提交 | `data_collection_permissions.required = ["browsingActivity"]`，不写 `optional`。原因：**默认开启的 RDAP 域名年龄查询会把当前页的注册域名发给 `rdap.org`**，Mozilla 对 `browsingActivity` 的定义明确包含「網域 / URL」，所以它属于「安装即发生」的外发；原先报 `["none"]` 是低报。其余外发项（ICP、情报源、社区 / 云端名单）全部默认关闭或需点击，已被这一项覆盖 |
+| 数据声明 | 无此字段 | 2025-11-03 起新扩展必须声明，缺失或不准确直接拦提交 | `data_collection_permissions.required = ["browsingActivity"]`，不写 `optional`。原因：**默认开启的 RDAP 域名年龄查询会把当前页的注册域名发给 `rdap.org`**，Mozilla 对 `browsingActivity` 的定义明确包含「網域 / URL」，所以它属于「安装即发生」的外发；原先报 `["none"]` 是低报。ICP 备案核验自 v3.24.16 起也默认开启（同样只发域名、仅按判定需要触发），与 RDAP 一并由这一项覆盖；其余外发项（五个情报源、社区 / 云端名单）全部默认关闭或需点击 |
 | 主机权限 | 安装即授予 | 安装时也会授予（Firefox 127+），但**用户可随时撤销** | 设置页与弹窗各有一条 `.perm-gate` 提示条：`permissions.contains({origins:['<all_urls>']})` 为假时出现，点按钮才 `permissions.request`（必须在点击手势里） |
-| ICP 备案核验 | 默认**开** | 默认**关** | 该项会把当前页域名发给 `uapis.cn`，属 browsingActivity，Firefox 侧改成 opt-in；两处默认值必须同步（`background.js` 的 `DEFAULTS` 与 `ui/options.js` 的 `DEFAULTS`） |
+| ICP 备案核验 | 默认**开** | 默认**开**（v3.24.16 起与 Chromium 一致；仅按判定需要发送域名，可关） | 该项会把当前页 / 结果主机域名发给 `uapis.cn`，属 browsingActivity（已由 `required` 声明）；两处默认值必须同步（`background.js` 的 `DEFAULTS` 与 `ui/options.js` 的 `DEFAULTS`） |
 | 系统通知 | 支持 `buttons` + `onButtonClicked` | **只支持** `type / title / message / iconUrl`，`buttons` 被静默忽略 | 通知参数按环境展开：Firefox 不传 `buttons`，文案改成「点这条通知打开……」 |
 | 第三方镜像 | jsDelivr 任选 | 审核视「非官方源」为风险 | 第三方反代（`gh-proxy.com` / `ghfast.top` / `ghproxy.net` / `ghproxy.cc` / `geekertao` 系）已于 2026-11-29 全部停用，只留 jsDelivr 与 `raw.githubusercontent.com` |
 
@@ -939,7 +959,7 @@ node tools/test-firefox-boot.js      # 按 background.scripts 顺序、在没有
    - 「Notes for Reviewers」要交代四件事：第三方数据源清单（见下表）、`<all_urls>` / `webRequest` / `downloads` 各自用途、**云端名单只含域名字符串数据、不含可执行内容**、`webRequest` 仅非阻塞观察；
    - 隐私政策 URL 用公网可访问的网页（仓库里的 `PRIVACY.md` 的 GitHub / Gitee 页面即可），不要只贴仓库首页；
    - 「是否使用远程代码」选**否**（判定依据见下）；
-   - 数据声明**不要选「不收集任何数据」**——manifest 已声明 `required: ["browsingActivity"]`，与之保持一致：默认开启的 RDAP 域名年龄查询会把当前页的**注册域名**发给 `rdap.org`，按 Mozilla 定义就是浏览活动外发。ICP 核验与情报源在本线默认关，用户主动开启后才会把域名发给对应服务。**不要为了「好看的徽章」把这一项改回 `none`**——那是低报，AMO 比对代码里的 `rdap.org` 请求就会判为声明不准确；
+   - 数据声明**不要选「不收集任何数据」**——manifest 已声明 `required: ["browsingActivity"]`，与之保持一致：默认开启的 RDAP 域名年龄查询会把当前页的**注册域名**发给 `rdap.org`，按 Mozilla 定义就是浏览活动外发。ICP 备案核验自 v3.24.16 起也默认开启（只发送域名，按判定需要触发，可关），与 RDAP 同属已声明的 `browsingActivity`；五个情报源仍默认关，用户主动开启后才会把域名或 URL 发给对应服务。**不要为了「好看的徽章」把这一项改回 `none`**——那是低报，AMO 比对代码里的 `rdap.org` 请求就会判为声明不准确；
    - 上传后先在 AMO 生成**未列出（unlisted）**版本自签一次、装上跑一遍，再提交公开审核。
 
 6) **第三方数据源**（全部**运行时拉取、不打包**，默认关闭）：HaGeZi TIF / uBlock Origin Badware / Dandelion Sprout Anti-Malware / OpenPhish / PhishDestroy，分发经 `cdn.jsdelivr.net` 与 `raw.githubusercontent.com`。
@@ -984,7 +1004,7 @@ This repository is the **Firefox-only line**. It is hard-isolated from the Chrom
 
 | Item | Value |
 |---|---|
-| Current version | v3.23.16 (`manifest.json` is the source of truth) |
+| Current version | v3.24.16 (`manifest.json` is the source of truth) |
 | Platform | Mozilla Firefox 140+ / Firefox for Android 142+ |
 | Add-on ID | `silverfoxblocker@silverfoxblocker.dpdns.org` (fixed, required for signing) |
 | Permissions | 7 API permissions + host access to all sites |
@@ -1068,15 +1088,15 @@ Every permission maps to a feature you can see.
 
 The complete data flow — every request, every stored key, every third party, and a per-field justification for reviewers — is in [PRIVACY.md](./PRIVACY.md), which carries a full English policy in addition to the Chinese one.
 
-The manifest declares `data_collection_permissions.required = ["browsingActivity"]` (no `optional` list), because the on-by-default RDAP domain-age lookup sends the current page's registrable domain to `rdap.org` — Mozilla's `browsingActivity` covers "sites the user visits, such as URLs and domain names". Everything else that could send browsing-related data (ICP verification, threat-intelligence sources) are **off by default** on this line and only send the domain you explicitly ask about.
+The manifest declares `data_collection_permissions.required = ["browsingActivity"]` (no `optional` list), because the on-by-default RDAP domain-age lookup sends the current page's registrable domain to `rdap.org` — Mozilla's `browsingActivity` covers "sites the user visits, such as URLs and domain names". ICP verification is also **on by default** since v3.24.16 (it sends only the domain, only when it can change the verdict, and can be switched off); threat-intelligence sources remain **off by default** and only send the domain or URL you explicitly ask about.
 
 In short:
 
 - Detection, scoring, matching and blocking are local. No account, no analytics, no crash reporting, no telemetry.
 - Browsing history, cookies, credentials, form input and page content are never uploaded, and no history list is ever written to disk. The **current** page's registrable domain is what the on-by-default RDAP lookup sends — that is the only browsing-derived data that leaves the device without a click, and it is disclosed in the manifest declaration above.
-- RDAP lookups send **only the registrable domain**; ICP verification is **off by default** here and can be switched off entirely.
+- RDAP and ICP lookups send **only the registrable domain**; both are on by default since v3.24.16 and can be switched off entirely.
 - Threat-intelligence sources and community blocklists are **off by default** and need your own API key or an explicit opt-in.
-- E-mail feedback and list reports go out **only when you press the button**; the mail carries your IP, because any mail server records the sending host unless a relay strips it.
+- E-mail feedback and list reports go out **only when you press the button**; the mail carries your IP, because any mail server records the sending host unless a relay strips it. Don't press the button if that matters to you. Search-result badges only read result links and titles locally on the search page (the result page is never opened, nothing stored or uploaded); clicking "Report this site" on a badge runs one domain-age and one ICP lookup for that result host, and a site report is sent only after a second click inside the panel.
 - The extension's own Worker is used for the public list and for relaying those two user-initiated messages. It is not a telemetry endpoint.
 
 ## Network requests
@@ -1085,14 +1105,14 @@ Every destination the extension can reach is listed here — nothing outside thi
 
 | Target | When | What is sent |
 |---|---|---|
-| `rdap.org` and registry RDAP servers | page is scored (domain-age signal) | registrable domain only |
-| `uapis.cn` | ICP number needs verification; **off by default on this line** | domain only |
+| `rdap.org` and registry RDAP servers | page is scored (domain-age signal); or once for a result host when you click "Report this site" on a search-result badge to open its panel (the result page itself is never opened) | registrable domain only |
+| `uapis.cn` | ICP number needs verification (on by default; same switch on both lines); or once for a search-result host when you open its report panel | domain only |
 | resources the current page already references | hidden-resource discovery (script redirects, `.txt` link stashes, meta refresh, iframes) | nothing leaves the page context |
 | the blocked page's own same-origin redirect endpoint | after the page is judged dangerous; ≤2 per page, 5 s timeout, 1 min de-duplication | equivalent to you clicking that link yourself |
 | `www.virustotal.com`, `urlhaus-api.abuse.ch`, `netapi.com`, `safebrowsing.googleapis.com`, `api.silverfoxguard.dpdns.org` | the corresponding source is enabled (all off) | domain, or the page URL for Google Safe Browsing |
 | jsDelivr, GitHub raw and similar mirrors | community blocklist refresh (off) | nothing; a plain GET of a public file |
 | `api.silverfoxblocker.dpdns.org` | cloud list sync (click, or the daily switch) | `type`, a cache-busting timestamp, a shared read-only `X-API-Key` |
-| `api.brevo.com` (via the Worker) | you send feedback or a list report | your message, optional contact, build tag, source IP |
+| `api.silverfoxblocker.dpdns.org` (POST `/send`, HMAC-signed) and `api.brevo.com` (via the Worker) | you send feedback or a list report, or a site report from the popup / a search-result badge (badge reports require a second click inside the panel) | your message, optional contact, build tag, source IP; a site report carries only the registrable domain, landing path (no query), signal class, brand id and domain-age / ICP lookup results |
 | `challenges.cloudflare.com` (inside the Worker-served challenge page) | you press send and the server has the human check enabled | your IP and ordinary request headers; never the text you typed |
 | `weishi.360.cn` / `baoku.360.cn` / `dl.360safe.com` / `*.huorong.cn` / `devbuilds.s.kaspersky-labs.com` / `adwcleaner.malwarebytes.com` | you click a rescue-tool download | nothing; the file itself, which the extension never executes or reads |
 | `gitee.com`, Lanzou, 123pan, Afdian | you click a link in the About page | nothing; a normal tab open, with no injected parameters |
@@ -1114,7 +1134,7 @@ Every destination the extension can reach is listed here — nothing outside thi
 | Add-on ID | not needed | fixed `gecko.id`, required for signing |
 | Data declaration | field does not exist | `data_collection_permissions` required/optional |
 | Host permission | granted at install, cannot be revoked | **revocable any time** → re-authorise bar |
-| ICP verification | on by default | **off by default** (sends the domain to a third party) |
+| ICP verification | on by default | on by default since v3.24.16 (only when it can change the verdict; sends the domain to a public filing API; can be switched off) |
 | System notifications | supports `buttons` | text-only; the notification body is the click target |
 | Third-party GitHub mirrors | available | disabled (official and own sources only) |
 | Update check | four-step self-check + three download routes | disabled; updates come from AMO |
