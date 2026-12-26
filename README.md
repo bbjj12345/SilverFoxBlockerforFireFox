@@ -2,7 +2,7 @@
 
 **语言 / Language:** 简体中文（本页）· [English ↓](#english)
 
-Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v3.25.15**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
+Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v3.25.16**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
 
 **检测、评分、名单比对与拦截全部在本地完成**，不依赖在线服务即可工作。默认开启的 RDAP 域名年龄查询与 ICP 备案核验只发送**注册域名**（二者均可关闭，关闭后不再发出对应请求）；云端黑 / 白名单（默认每 24 小时自动同步一次，可关，也可只手动点击）、威胁情报 API、社区黑名单（默认关闭，需你主动开启）都是可选的增强项。当前版本包含 40 维加权检测引擎、六类名单（云端 / 内置 / 自定义 × 黑白）与三层“例外”放行层、下载与自动下载拦截、云端名单手动同步（Worker 侧 GitHub 优先、Gitee 回落）、可选四家威胁情报与五份社区黑名单、六款急救工具下载引导（含自制 SilverFoxCleaner）、22 篇中英双语的应急处置方案、13 件其他急救工具与 12 件其他清理工具，界面明暗四档（黑暗 / 明亮 / 跟随系统 / 反转系统），以及 GitHub / Firefox Add-ons（AMO）/ Gitee / 蓝奏云四个更新入口。
 
@@ -21,7 +21,7 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v3.25.15
 
 ---
 
-## 🆕 本次更新（v3.25.15）：与 Chromium 线同步（搜索页风险折叠、上报面板中英双语与声称品牌定位） / Synced with the Chromium line (search-result risk folding, bilingual site-report panel and host-aware claimed brand)
+## 🆕 本次更新（v3.25.16）：与 Chromium 线同步（搜索页风险折叠、上报面板中英双语与声称品牌定位） / Synced with the Chromium line (search-result risk folding, bilingual site-report panel and host-aware claimed brand)
 
 **中文**
 
@@ -29,7 +29,7 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v3.25.15
 - **上报面板中英双语**：英文界面下「站点上报 / 注册域 / 落地页 / 信号 / 声称品牌 / 域名注册 / ICP 备案 / 说明」等字段名与信号结论全部翻译；「域名注册 / ICP 备案」两行省略句首无实际意义的 `L4 `；声称品牌按结果主机定位官网条目（`bbs.huorong.cn` 官方论坛 → 「火绒安全论坛」，主站与子域 → 「火绒安全软件」）；英文评分依据中的中文品牌词按拉丁写法展示（火绒 → `huorong`）。
 - **组合信号升级说明**：升级理由末尾注明小项已计入基础分、本行仅补足到判危线的差额、不会重复累加；不承诺总分上限。
 - **同步名单与云端例外**：内置名单扩容与云端同步修复与 Chromium 线保持一致；本轮不新增权限、不新增第三方、不新增请求目标、不新增上送字段、不新增本地存储键。
-- 版本号同步到 **v3.25.15**。
+- 版本号同步到 **v3.25.16**。
 
 **English**
 
@@ -37,7 +37,7 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v3.25.15
 - **Bilingual site-report panel**: in English, field labels ("Site report", "Registrable domain", "Landing page", "Signal", "Claimed brand", "Domain registration", "ICP filing", "Note") and verdict lines are fully translated; the meaningless leading `L4 ` is removed from the domain-registration and ICP-filing lines; claimed-brand matching is host-aware (`bbs.huorong.cn` official forum → "火绒安全论坛", main site and subdomains → "火绒安全软件"); Chinese brand words in English scoring reasons display as Latin names (火绒 → `huorong`).
 - **Combined-signal note**: the escalation reason now states that the items above are already included in the base score and this line only tops up the gap to the danger threshold without counting them again; no total-score cap is promised.
 - **List and cloud-exception sync**: the built-in list expansion and cloud-sync fixes match the Chromium line; no new permissions, third parties, request targets, uploaded fields or local storage keys.
-- Version bumped to **v3.25.15**.
+- Version bumped to **v3.25.16**.
 
 ## 🕘 上一版（v3.24.16）：修复搜索结果页徽章重复与点击无响应；Firefox 线 ICP 备案核验改为默认开启 / Fix duplicate search-result badges and dead "Report this site" clicks; ICP filing verification now on by default on Firefox
 
@@ -133,18 +133,26 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v3.25.15
 - **Tests and docs**: new gates `test-dl-governance`, `test-oss-unlisted`, `test-temp-bucket-acceptance` and others; FireFox gates **77/77** after sync (Chromium **114/114**).
 - Version bumped to **v3.21.16**. **No new permissions, no new third parties, no new network requests, no new uploaded fields.** New local diagnostics key `storage.local.sfOssUnlistedProbe`; new setting `dlLearnHardBlock` (default `false`).
 
-## 🕘 上一版（v3.20.16）：与 Chromium 线同步（误报治理 P0–P2 与中档阈值重标定） / Synced with the Chromium line (false-positive reduction P0–P2 and medium-tier recalibration)
-
-**中文**
-
+## 🕘 上一版（v3.20.16）：与 Chromium 线同步（误报治理 P0–P2 与中档阈值重标定） / Synced with the Chromium line (false-positive reduction P0–P2 and medium-tier recalibration)
+
+
+
+**中文**
+
+
+
 - **P0 拆掉「单条推断型特征即判危」**：域名仿冒改为分层——强形态 **45 分**、弱形态 **10 分**（页面标题未声称品牌时 **5 分**），非 .cn 站点不再把缺备案的 18 分并入仿冒分；`brandedExe` 40 → **20 分**。只有硬证据（双扩展名 / 盗用备案 / Noah 套件 / 已知投递物 / 可疑载荷文件名）允许单条判危，其余推断型强特征需两条或「1 强 + 其他可疑信号」才升级。新增两条组合升级（脚本集中下载 + 占位按钮 + 反调试/官方话术；黑产指纹 + 任意下载分发入口），保住真实诱导页的拦截。
 - **P1 恢复「正常站早退 / 减法」**：`gov.cn` / `edu.cn` / `ac.cn` / `gov.hk` / `gov.tw` 整后缀不参与评分；已取得 ICP 备案佐证（权威库通过，或 .cn 页面有备案号 + 官方核验链接）且域名仿冒未命中时，跳过链接分析、低质量、代码工程化、社工话术、网盘分发等弱内容维度，但仍保留盗用备案、可疑载荷、双扩展名等硬证据；标题未声称品牌且具备老域名 / 备案 / 可信外链或 generator 时，弱维度分值减半且不参与纯弱信号升级；老域名减分门槛改为 365 天，且只被强证据作废、不再被 2 条中风险一票否决。
 - **P2 同类证据合并封顶与风险语境门控**：下载分发链（链接分析 / 跨域下载 / 直链可执行 / 网盘 / 脚本集中下载 / 品牌软件下载站）合计封顶 **40 分**；文案类弱维度（社工 / 假冒官方 / 诱饵主题 / 伪造更新 / 友链 / 品牌官方声称）须有仿冒、跨域分发、备案异常或新域名背景，且合计封顶 **20 分**；代码工程化 + 低质量合计封顶 **20 分**；脚本集中下载需跨域端点 / 仿冒 / 新域名语境，网盘分发觉需要风险语境，链接分析占比分只对跨域 / 网盘 / 可疑命名入口计分；短品牌词（≤3）只在整域名标签相等时作为弱信号，子串 / 编辑距离 / 数字形近只在注册域主干匹配。
 - **中档单档校准与整数化减半**：设置页没有灵敏度切换入口，运行时固定为 `medium`。中档阈值重标定为 **可疑 40 / 危险 80**（low/high 仅保留 API 兼容、不对外暴露），`vmDetection` 35 → **40 分**（单条即可达到可疑线，但不到危险线）；可信档案「分数减半」改为**向上取整**（如 5 → 3、15 → 8），引擎/阈值/界面均按整数分工作，不出现 0.5 分。
-- 版本号同步到 **v3.20.16**。**不新增权限、不新增第三方、不新增网络请求、不新增上送字段、不新增本地存储**；仅本机评分规则、文案说明与测试变化。
-
-**English**
-
+- 版本号同步到 **v3.20.16**。**不新增权限、不新增第三方、不新增网络请求、不新增上送字段、不新增本地存储**；仅本机评分规则、文案说明与测试变化。
+
+
+
+**English**
+
+
+
 - **P0 removes "one inferred signal = danger"**: domain impersonation is now layered — strong forms **45**, weak forms **10** (**5** when the page title does not claim the brand), and non-.cn sites no longer fold the 18-point missing-ICP score into impersonation; `brandedExe` drops 40 → **20**. Only hard evidence (double extension / stolen ICP / Noah kit / known payload delivery / suspicious payload filename) may trip danger on its own; inferred strong signals need two hits or one strong plus other suspicious signals. Two combination rules were added (central scripted download + placeholder buttons + anti-debug/official wording; grey-market fingerprint + any download distribution entry) so real lure pages are still blocked.
 - **P1 restores "early exit / subtraction for normal sites"**: `gov.cn` / `edu.cn` / `ac.cn` / `gov.hk` / `gov.tw` suffixes skip scoring entirely; a site with verified ICP filing (authoritative lookup passes, or a .cn page with a filing number and official verification link) and no impersonation skips weak content dimensions (link analysis, low quality, code engineering, social-engineering wording, netdisk distribution, etc.) while hard evidence such as stolen ICP, suspicious payloads and double extensions still counts. A page whose title claims no brand and has an old domain / filing / trusted external link or generator gets weak dimensions halved and is excluded from weak-only escalation. The old-domain discount applies beyond 365 days and is voided only by strong evidence, not by two medium signals.
 - **P2 merges same-evidence dimensions and gates by risk context**: the download distribution chain (link analysis / cross-domain download / direct executable / netdisk / central scripted download / branded software download site) is capped at **40** combined; wording-based weak dimensions (social engineering / fake official / lure theme / fake update / friendly links / brand official claim) require impersonation, cross-domain distribution, filing anomaly or a new domain and are capped at **20** combined; code engineering + low quality are capped at **20** combined; central scripted download needs a cross-domain endpoint, impersonation or a new domain, netdisk distribution needs risk context, and the link-analysis ratio score only counts cross-domain / netdisk / suspiciously named entries; short brand words (≤3) count as weak signals only when an entire domain label matches, and substring / edit-distance / digit-homoglyph matching applies only to the registrable-domain stem.
@@ -641,7 +649,7 @@ SilverFoxBlocker/
    ```bash
    python tools/build_release.py
    ```
-   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v3.25.15.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
+   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v3.25.16.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
 
    只压**运行时**文件（`manifest.json` 必须在压缩包根目录，不能再套一层文件夹）。下列目录是开发/后端产物，**不要**打进包：`tools/`（打包脚本、网页加密工具）、`Cloud/`（密文快照）、`worker/` + `wrangler.toml`（Cloudflare Worker 后端）、`.bak_*` 与 `.bak/`、`.bg_*.js`、`.workbuddy/`。
    打包后核对：根目录第一层应只有 `manifest.json`、`background.js`、`crypto-helper.js`、`sponsors.json`、`content/`、`rules/`、`ui/`、`icons/`、`fonts/`、`_locales/`、`LICENSE`、`README.md`、`PRIVACY.md`。
@@ -1028,7 +1036,7 @@ This repository is the **Firefox-only line**. It is hard-isolated from the Chrom
 
 | Item | Value |
 |---|---|
-| Current version | v3.25.15 (`manifest.json` is the source of truth) |
+| Current version | v3.25.16 (`manifest.json` is the source of truth) |
 | Platform | Mozilla Firefox 140+ / Firefox for Android 142+ |
 | Add-on ID | `silverfoxblocker@silverfoxblocker.dpdns.org` (fixed, required for signing) |
 | Permissions | 7 API permissions + host access to all sites |
