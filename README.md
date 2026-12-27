@@ -2,9 +2,9 @@
 
 **语言 / Language:** 简体中文（本页）· [English ↓](#english)
 
-Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v3.25.16**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
+Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v4.25.16**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
 
-**检测、评分、名单比对与拦截全部在本地完成**，不依赖在线服务即可工作。默认开启的 RDAP 域名年龄查询与 ICP 备案核验只发送**注册域名**（二者均可关闭，关闭后不再发出对应请求）；云端黑 / 白名单（默认每 24 小时自动同步一次，可关，也可只手动点击）、威胁情报 API、社区黑名单（默认关闭，需你主动开启）都是可选的增强项。当前版本包含 40 维加权检测引擎、六类名单（云端 / 内置 / 自定义 × 黑白）与三层“例外”放行层、下载与自动下载拦截、云端名单手动同步（Worker 侧 GitHub 优先、Gitee 回落）、可选四家威胁情报与五份社区黑名单、六款急救工具下载引导（含自制 SilverFoxCleaner）、22 篇中英双语的应急处置方案、13 件其他急救工具与 12 件其他清理工具，界面明暗四档（黑暗 / 明亮 / 跟随系统 / 反转系统），以及 GitHub / Firefox Add-ons（AMO）/ Gitee / 蓝奏云四个更新入口。
+**检测、评分、名单比对与拦截全部在本地完成**，不依赖在线服务即可工作。默认开启的 RDAP 域名年龄查询与 ICP 备案核验只发送**注册域名**（二者均可关闭，关闭后不再发出对应请求）；云端黑 / 白名单（默认每 24 小时自动同步一次，可关，也可只手动点击）、威胁情报 API、社区黑名单（默认关闭，需你主动开启）都是可选的增强项。当前版本包含 41 维加权检测引擎、六类名单（云端 / 内置 / 自定义 × 黑白）与三层“例外”放行层、下载与自动下载拦截、云端名单手动同步（Worker 侧 GitHub 优先、Gitee 回落）、可选四家威胁情报与五份社区黑名单、六款急救工具下载引导（含自制 SilverFoxCleaner）、22 篇中英双语的应急处置方案、13 件其他急救工具与 12 件其他清理工具，界面明暗四档（黑暗 / 明亮 / 跟随系统 / 反转系统），以及 GitHub / Firefox Add-ons（AMO）/ Gitee / 蓝奏云四个更新入口。
 
 **无需账号、无遥测、无广告**：不保存、不上传浏览历史（只在评分时读当前这一页的 URL 与 DOM），不注入参数，不加载任何远程代码。
 
@@ -21,7 +21,29 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v3.25.16
 
 ---
 
-## 🆕 本次更新（v3.25.16）：与 Chromium 线同步（搜索页风险折叠、上报面板中英双语与声称品牌定位） / Synced with the Chromium line (search-result risk folding, bilingual site-report panel and host-aware claimed brand)
+## 🆕 本次更新（v4.25.16）：与 Chromium 线同步（规则引擎 + 行为引擎 Phase 0/1、影子观测与本地只读诊断） / Synced with the Chromium line (rule engine + behavior engine Phase 0/1, shadow observations and local read-only diagnostics)
+
+**中文**
+
+- **同步第 41 个评分维度「行为证据」（`behaviorEvidence`，权重即上限 40，不计入组合升级）**：只读 `data.behaviorFacts`；活跃事实 B1 低手势下载（14）/ B1b 诱导点击（8）/ B2 壳页延迟注入下载入口（20）/ B3 运行时资源加载后绑定/触发下载（22），合计封顶 40 分（单独只到可疑 warn，不判危），官方 / 可信主机不判 B1b。
+- **同步被动行为采集（只读、零权限新增）**：`src/app/content/behavior-trace` 观察点击 / DOM 插入聚合（140ms）/ 资源时序 / 显隐 / 焦点 / blur / 表单提交；总事件上限 192、基线单次采样（≤120 锚点）、累计 DOM 观察耗时 >120ms 且调用 ≥20 次自动降级；不记录 query / 表单值 / 键盘 / 剪贴板 / 正文。
+- **同步影子事实（只观测、不评分）**：`BEH_DELAYED_ACTIVATION` / `BEH_CLOAK_TOGGLE` / `BEH_OFFSITE_NAV` / `BEH_REDIRECT_CHAIN`（后台按 tab 内存 5 跳 / 60s / 128 tab，连续同主机刷新时间戳；`webNavigation.onCommitted` 记链、关 tab 清链；`sf-check-chain` 回执 ≥2 跳时附带；内容侧只认以落地页结尾的 3s 尾部窗口内 ≥2 跳；不落盘、不上传）。
+- **同步本地只读诊断（默认零写入）**：`storage.local.sfBehaviorProbe` 仅在影子命中 / 采集降级 / 截断时写入（≤20 条，事实 id / 去 www 主机 / 计数 / 首末时间戳，8s 同签名节流，不含 URL / query / 标题 / 表单值）；`sfBehaviorProbeOn=true` 时每页判定额外记录性能采样（事件数 / 耗时 / observerCalls / 降级 / 截断）。
+- **同步时序修正**：重判按事实与影子 id 集合变化消耗 3 次配额、重判前同步移除旧提示条按新分数重绘；`sf-check-chain` 回执前让出 40ms 任务窗口；B7 只看尾部窗口。
+- **说明**：**不新增权限、不新增第三方、不新增请求目标、不新增上送字段、不新增联网行为**（仍 7 项 API + `<all_urls>`）；B5「DOM 注入爆发」暂不启用为活跃评分（理由与影子方案见 `DEVELOP/DEVELOP4.md` §五）。`tools/test-behavior-trace.js` 100 项；门禁 FireFox 91/91（Chromium 128/128）。
+- 版本号同步到 **v4.25.16**。
+
+**English**
+
+- **Synced the 41st scoring dimension "Behavior evidence" (`behaviorEvidence`, weight = cap 40, not in combo escalation)**: reads `data.behaviorFacts` only; active facts B1 low-gesture download (14) / B1b lure click (8) / B2 shell page delayed download injection (20) / B3 runtime resource-to-download bind/click (22), capped at 40 (warn only, never danger alone); official / trusted hosts never trigger B1b.
+- **Synced the passive behavior trace (read-only, no new permissions)**: `src/app/content/behavior-trace` observes clicks / DOM insert aggregation (140 ms) / resource timing / visibility / focus / blur / form submits; total event cap 192, single baseline sample (≤120 anchors), observer degrades when cumulative DOM work exceeds 120 ms with ≥20 calls; no query strings, form values, keystrokes, clipboard or page text.
+- **Synced shadow facts (observed only, never scored)**: `BEH_DELAYED_ACTIVATION` / `BEH_CLOAK_TOGGLE` / `BEH_OFFSITE_NAV` / `BEH_REDIRECT_CHAIN` (per-tab in-memory chain: 5 hops / 60 s / 128 tabs, same-host commits refresh the timestamp; recorded on `webNavigation.onCommitted`, cleared with the tab; `sf-check-chain` returns it when ≥2 hops; content records only the 3 s tail window ending at the landing page; never persisted or uploaded).
+- **Synced local read-only diagnostics (zero writes by default)**: `storage.local.sfBehaviorProbe` is written only on a shadow hit / collector degradation / truncation (≤20 entries: fact id, www-stripped host, counts and timestamps, 8 s same-signature throttle; no URL, query, title or form values); with `sfBehaviorProbeOn=true` each verdict also stores a performance sample (events / workMs / observerCalls / degraded / truncated).
+- **Synced timing fixes**: re-judgement consumes its 3-check budget only on facts + shadow id changes, stale warn hint removed synchronously for redraw; `sf-check-chain` yields a 40 ms task window; B7 only considers the tail window.
+- **Notes**: **no new permissions, no new third parties, no new request targets, no new uploaded fields, no new network behaviour** (still 7 APIs + `<all_urls>`); B5 "DOM injection burst" stays off as an active signal (rationale and shadow plan in `DEVELOP/DEVELOP4.md` §5). `tools/test-behavior-trace.js` 100 checks; gates FireFox 91/91 (Chromium 128/128).
+- Version bumped to **v4.25.16**.
+
+## 🕘 上一版（v3.25.16）：与 Chromium 线同步（搜索页风险折叠、上报面板中英双语与声称品牌定位） / Synced with the Chromium line (search-result risk folding, bilingual site-report panel and host-aware claimed brand)
 
 **中文**
 
@@ -306,7 +328,7 @@ v1.17.12 removed the in-extension update checker because installs on this line m
 
 | 模块 | 你能看到的功能 | 默认状态 | 是否联网 |
 |---|---|---|---|
-| **本地检测引擎** | 40 个加权检测维度（全部可独立开关、可调权重）：域名仿冒（333 条品牌关键词，走「精确匹配 / 编辑距离」与「重排 / 插字 / 分片拼接 / 数字形近」两条独立判定线）、缺/盗用/伪造 ICP 备案、域名年龄、代码工程化程度、AI 生成痕迹、链接跨域、双扩展名、密码压缩包、NOAH 投递组件、运行时取链、伪造更新、钓鱼话术，以及 2026-11-24 新增的 8 项「诱导下载 / 灰产推广」维度（占位下载按钮、脚本集中下载地址、多平台共用同一安装包、下载链接运行时改写、品牌冒充并声明官方身份、备案号格式可疑、黑产基础设施指纹、反开发者/反审查）；给出风险分与逐项理由 | 开启 | 否（纯本地） |
+| **本地检测引擎** | 41 个加权检测维度（全部可独立开关、可调权重）：域名仿冒（333 条品牌关键词，走「精确匹配 / 编辑距离」与「重排 / 插字 / 分片拼接 / 数字形近」两条独立判定线）、缺/盗用/伪造 ICP 备案、域名年龄、代码工程化程度、AI 生成痕迹、链接跨域、双扩展名、密码压缩包、NOAH 投递组件、运行时取链、伪造更新、钓鱼话术，以及 2026-11-24 新增的 8 项「诱导下载 / 灰产推广」维度（占位下载按钮、脚本集中下载地址、多平台共用同一安装包、下载链接运行时改写、品牌冒充并声明官方身份、备案号格式可疑、黑产基础设施指纹、反开发者/反审查）；给出风险分与逐项理由 | 开启 | 否（纯本地） |
 | **拦截与处置** | 按风险分分三级（安全 / 可疑 / 危险）：页面顶部横幅、警告浮层、**禁用页面全部下载与跳转链接**、系统通知；任意元素（`a`/`button`/`div`）上的下载入口拦截，含 `window.open`、`a.click`、`blob:`、`location` 跳转、`meta refresh`、`Content-Disposition: attachment` 自动下载；拦截浮层给三个出口：离开此网站 / 继续访问（仍拦截下载）/ **访问正确的页面** | 开启 | 否 |
 | **分析闸门（判定前默认拒绝）** | 页面加载完成但判定尚未出来时，本页下载与下载跳转**先被阻止**（页面顶部常驻一条提示横幅），已进入浏览器的下载先**暂停**（条目留在下载栏、显示「已暂停」，不是取消），页面上的下载入口同时置灰（降低误点冲动），顶部横幅为深红警示色；判定安全则**自动恢复同一条下载**（继续传输，不重新发请求），判定危险则取消并擦除，判定超时（11 秒未出结论）则保持暂停、由你在下载栏自行恢复或删除。**不依赖「自动拦截下载」开关**。SPA（`pushState` 换路由）也会重新起闸并重判，旧路由的迟到结论按代数丢弃 | 开启 | 否 |
 | **下载授权（每页 / 每站首次确认）** | 高危文件（exe / msi / zip / dmg / 网盘）**不再享受白名单豁免**：没有对应点击就自己开始的下载先暂停，并在右下角弹一条不阻塞页面的确认条（保持拦截 / 继续下载），「继续下载」是**恢复同一条下载**（续传，不重新发请求、文件名与 Referer 都保持原样）；本页确认一次即授权整页（刷新即失效），同站**第一次**下载可执行文件时必须再确认一次（按注册域记账、本机保存 180 天、点「保持拦截」不记账）；鉴定为「用户意图」而放行时，左下角显示一条 10 秒自动关闭的轻提示（可点「知道了」提前关），让你知道扩展看见了这次下载 | 开启 | 否 |
@@ -333,7 +355,7 @@ v1.17.12 removed the in-extension update checker because installs on this line m
 - **名单优先级（宁可杀错，不可放过）**：**任意黑名单 > 任意白名单**；同色内部按 **云端 > 扩展内置 > 自定义** 归因。即同一域名只要出现在任一黑名单里就判危并拦截，即使同时出现在白名单里也不豁免——避免远端可变的云端白名单被误加或投毒后开出一条绕过样本 IOC 的通道。该顺序在页面判定、评分引擎、下载拦截三条链路上完全一致。
 - **三层「例外」（2026-11-23）**：白名单只能「在没有任何黑名单命中时」生效，压不住误报；例外则是**能主动推翻黑名单**的放行层，判定顺序为 **云端例外 > 云端黑名单 > 扩展内置例外 > 扩展内置黑名单 > 自定义例外 > 自定义黑名单 > 三档白名单**。三层各管一件事：**云端例外**由作者随云端名单下发，用来热修「云端通配误伤知名企业官网」这类大面积误报（不必等发版）；**内置例外**写死在 `rules/iocs.js` 的 `EXCEPTION_DOMAINS`，处理内置黑名单的已知冲突；**自定义例外**在「规则与名单 → 自定义恶意域名黑名单」页里由用户自己填，用来拯救被自己写错的黑名单误伤的站点。刻意**不**让用户例外推翻云端/内置黑名单——否则钓鱼站只要诱导用户点一次「信任」就能突破整条防线。例外同样支持精确 / 后缀 / 通配 /（云端例外还支持）路径，但不允许通配顶级域：它是放行侧，一条写宽的例外等于给半个互联网开免检通道。三种途径的具体写法、操作步骤与排查方法见下文《🩹 如何添加例外》。
 - **名单粒度（域名 / 链接两级）**：云端黑、白名单都支持纯主机名（`example.com`，覆盖该域名及其全部子域）与「主机名/路径」（`wwavz.lanzout.com/b01giikddg`）两种写法，后者只对匹配的链接及其子路径生效（前缀须落在 `/` 边界，`/b01giikddg2` 不命中；只比对 pathname，忽略查询串与锚点）。路径条目在**页面判定与下载拦截**两条链路上同时生效，适合「只信任某个网盘分享链接、同站其它页面照常检测」的场景。
-- **多维加权评分**：官方域名早期退出、ICP 备案核验、域名仿冒检测（编辑距离 / 去连字符比对）、代码工程化与 AI 生成痕迹评估、诱导下载链路（占位按钮 / 脚本集中下载地址 / 多平台共用安装包 / 运行时改写）等 40 个可独立开关的检测维度。
+- **多维加权评分**：官方域名早期退出、ICP 备案核验、域名仿冒检测（编辑距离 / 去连字符比对）、代码工程化与 AI 生成痕迹评估、诱导下载链路（占位按钮 / 脚本集中下载地址 / 多平台共用安装包 / 运行时改写）等 41 个可独立开关的检测维度。
 - **域名仿冒：两条独立判定线（v1.13.6）**：判定顺序为「例外域名 / 官方域 / UGC 托管免判 → 品牌方自有域名豁免 → 权威备案跳过 → **basic**（段精确匹配、子串包含、编辑距离 typo、去连字符；最准，60 分；段精确匹配对「通用行业缩写 + 裸域」不计分，见下一条）→ **变体分支**（同一批品牌词另算字母多重集：纯重排、品牌词 + 2~3 个非构词词缀的字母、被连字符拆开的品牌词拼接后一致；45 分）→ **子串包含**（品牌词整段嵌在更长的标签里、前后只是填充片段；30 分）」。三级是**取最高并短路**的关系：basic 命中就不再跑后两级，一页只会出现一条「域名仿冒」理由，从结构上排除「两条线各加一次分」的双计。后两级一律标记为 soft，**不参与**「强特征组合升级」，所以单条近似拼写不会直接把页面判死（`webchat.com`、`deepseeker.com` 这类英文词撞车因此仍是 0 分）。两条线共用**同一道豁免闸门**（例外域名 / 官方域 / 内置白名单通配 / UGC 托管）与**同一份英文词排除表**，改一处两边同时生效；变体分支**不是独立维度**，跟随「域名仿冒」这一个开关，控制面板里没有单独入口。
 - **数字形近（v1.13.6）**：把数字当成「一个字符的多种读法」而不是固定置换 —— `1` 既可以是 `l`、也可以是 `i`，`5`→`s`、`3`→`e`、`4`→`a`、`0`→`o`、`7`→`t`、`2`→`z`、`6`/`9`→`g`、`8`→`b`。判据很紧：**与品牌词等长 + 非数字位置逐字相同 + 数字顶替 1~2 处**，命中按 typo 计 60 分。修的是 `ba1du.com` 这类漏报：旧逻辑只把 `1` 折成 `l`，得到 `baldu`，与 `baidu` 首尾都咬不住（LCP/LCS 均 2），typo 的 `max(lcp,lcs) ≥ 4` 与变体分支的 `lcp ≥ 3` 双双失效，结果为 0 分；现在 `ba1du` / `b41du` / `al1pay` / `x1aomi` / `app1e` 均判危。反向不认：`hao123` / `51job` / `12306` 这类自带数字的品牌或普通域名不受影响（品牌词自己的数字位不参与替换）。它与 typo 同属「拼写对不上」，「访问正确的页面」照旧能反查官网（`ba1du.com` 会直接给出 `baidu.com`）。
 - **本轮顺带修掉的四个既有问题（v1.13.6）**：① `normalizeHomoglyph` 会把 `deepseek10` 折成 `deepseeklo`、`deepseek2026` 折成 `deepseek2o26`，原本「品牌词 + 数字」的子串判定在剥掉数字后只剩 `lo` / `2o26` 这种**假剩余**，整条规则失效（只剩变体分支的 45 分）—— 改为**原始标签与形近折叠标签各扫一遍**（两组相同时只扫一遍，不做双倍开销），`deepseek10` 回到 60 分；② 剥首尾词缀的判断用了严格 `>`，`deepseekcn` / `deepseekapp` / `deepseekvip` 剥完与品牌词等长却被判「没有变化」而停在 45 分，改成 `>=` 后回到 60 分；③ typo 分支的两条结构护栏（`lcp ≥ 2`、`d=2` 要求两端咬合）实测把 900 个单字符变异样本漏掉 205 条（23%，含 `eepseek` / `aipay` / `penai` / `wchatpay`），**全部撤回**，改用「常用英文词排除表」治理 `discard.com` / `webchat.com` 这类真英文词误报：词表由 `tools/test-brand-variant.js` 拿 9424 个 google-10000-english 词离线扫描生成，只收**实测撞上**的词（当前 69 个），跑完 0 误报；④ 窗口拼接把 `my-deep-seek-app` 这类「品牌词 + 站点性质词」判成 45 分，改为按「品牌词之外还剩什么」分档 —— 只剩 `my` / `the` / `app` / `tool` / `open` / `fan` 这类词时降为 **30 分**（单独够不到可疑线 42），有实义词（`cnds-deep-seek-harness`）仍是 45 分。
@@ -575,7 +597,7 @@ SilverFoxBlocker/
 │   └── content.css            # 页面内注入样式（浮层、横幅、按钮）
 ├── rules/
 │   ├── iocs.js                # 特征库：官方域名表、恶意域名、可疑 TLD、话术词表、分类器
-│   ├── analyzer.js            # 评分引擎：40 个检测维度（含域名仿冒的双线判定）+ 名单清洗/通配/路径匹配 + 结论护栏
+│   ├── analyzer.js            # 评分引擎：41 个检测维度（含域名仿冒的双线判定）+ 名单清洗/通配/路径匹配 + 结论护栏
 │   └── resource-resolver.js   # 下载发现层：BFS 解析脚本/文本/跳转/iframe 中的直链
 ├── ui/
 │   ├── popup.html/.js/.css    # 工具栏弹窗：当前站点评分、近期拦截、一键上报入口
@@ -649,7 +671,7 @@ SilverFoxBlocker/
    ```bash
    python tools/build_release.py
    ```
-   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v3.25.16.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
+   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v4.25.16.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
 
    只压**运行时**文件（`manifest.json` 必须在压缩包根目录，不能再套一层文件夹）。下列目录是开发/后端产物，**不要**打进包：`tools/`（打包脚本、网页加密工具）、`Cloud/`（密文快照）、`worker/` + `wrangler.toml`（Cloudflare Worker 后端）、`.bak_*` 与 `.bak/`、`.bg_*.js`、`.workbuddy/`。
    打包后核对：根目录第一层应只有 `manifest.json`、`background.js`、`crypto-helper.js`、`sponsors.json`、`content/`、`rules/`、`ui/`、`icons/`、`fonts/`、`_locales/`、`LICENSE`、`README.md`、`PRIVACY.md`。
@@ -1036,7 +1058,7 @@ This repository is the **Firefox-only line**. It is hard-isolated from the Chrom
 
 | Item | Value |
 |---|---|
-| Current version | v3.25.16 (`manifest.json` is the source of truth) |
+| Current version | v4.25.16 (`manifest.json` is the source of truth) |
 | Platform | Mozilla Firefox 140+ / Firefox for Android 142+ |
 | Add-on ID | `silverfoxblocker@silverfoxblocker.dpdns.org` (fixed, required for signing) |
 | Permissions | 7 API permissions + host access to all sites |
