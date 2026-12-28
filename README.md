@@ -2,7 +2,7 @@
 
 **语言 / Language:** 简体中文（本页）· [English ↓](#english)
 
-Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v4.25.16**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
+Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v4.26.16**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
 
 **检测、评分、名单比对与拦截全部在本地完成**，不依赖在线服务即可工作。默认开启的 RDAP 域名年龄查询与 ICP 备案核验只发送**注册域名**（二者均可关闭，关闭后不再发出对应请求）；云端黑 / 白名单（默认每 24 小时自动同步一次，可关，也可只手动点击）、威胁情报 API、社区黑名单（默认关闭，需你主动开启）都是可选的增强项。当前版本包含 41 维加权检测引擎、六类名单（云端 / 内置 / 自定义 × 黑白）与三层“例外”放行层、下载与自动下载拦截、云端名单手动同步（Worker 侧 GitHub 优先、Gitee 回落）、可选四家威胁情报与五份社区黑名单、六款急救工具下载引导（含自制 SilverFoxCleaner）、22 篇中英双语的应急处置方案、13 件其他急救工具与 12 件其他清理工具，界面明暗四档（黑暗 / 明亮 / 跟随系统 / 反转系统），以及 GitHub / Firefox Add-ons（AMO）/ Gitee / 蓝奏云四个更新入口。
 
@@ -21,7 +21,29 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v4.25.16
 
 ---
 
-## 🆕 本次更新（v4.25.16）：与 Chromium 线同步（规则引擎 + 行为引擎 Phase 0/1、影子观测与本地只读诊断） / Synced with the Chromium line (rule engine + behavior engine Phase 0/1, shadow observations and local read-only diagnostics)
+## 🆕 本次更新（v4.26.16）：与 Chromium 线同步（免费托管页仿冒、文件名信号、下载确认条 30 秒超时、内置名单扩充） / Synced with the Chromium line (hosted-page impersonation, filename signals, 30-second confirmation timeout, expanded built-in lists)
+
+**中文**
+
+- **同步免费托管页仿冒识别**：`sites.google.com`、`forms.office.com`、`forms.cloud.microsoft`、`wj.qq.com`（整主机）与 `docs.google.com` `/forms/d/ /document/d/ /spreadsheets/d/ /presentation/d/`、`docs.qq.com` `/form/ /doc/ /sheet/ /slide/ /mind/`（仅用户内容路径）不再随父域「整站官方早退」，这些主机本身仍不判仿冒；标题含官方身份措辞却指向本地官网表中的其他品牌时，在域名仿冒维度计 20 分弱事实（`SPOOF_HOSTED_CLAIM_01`，`soft=true`）；官方宿主判定同步改为「官方域且非托管页」。
+- **同步下载文件名信号**：文件名含 Unicode 双向控制字符（`U+200E/200F`、`U+202A–202E`、`U+2066–2069`，原始名与 URL 解码后各查一次）→ 按高危暂停确认（`reason='bidi-name'`，已确认 / 已授权站点也再问一次，确认条附中英专门提示）；诱饵文件名（30 个主题词）仅本地影子观测，不改变判决。
+- **同步确认条 30 秒超时与状态措辞**：30 秒未选择自动关闭并提示「30 秒内未选择，已取消本次下载；需要时请重新点击下载。」；确认条自身插入引发的重扫不再误关；暂停结果三态提示（`complete` / `interrupted` / `unpaused`），复用 `sf-dl-taken-over` 可选 `stage`，不新增消息类型；修复 `promo-btn` 被广告容器正则误判（`zonealarm.com` 吸顶下载按钮误标「疑似虚假下载」）。
+- **同步检测面增补（并入既有 41 维）**：JSON-LD 交叉核对、公网 IPv4 下载链接 +6、外站安装包滥用 +8（可信下载平台豁免）、综合软件目录反误报闸门、`spst2.com` 弱指纹 soft 12、品牌推广词缀补词、`BEH_STRUCT_RISK` 影子（只观测不计分）。
+- **同步内置名单**：内置黑名单 7,148 → 11,610 条、内置白名单 2,140 → 2,432 条、ICP 豁免 249 → 248；冲突复核（`clashofficial.com` / `peazip.com` / `vlc.de` / `douyinclaw.z31.web.core.windows.net` 判黑并移出白名单，`deepseek.ai` 移出内置白名单，`processon.com` 移出内置黑名单并交云端灰名单）。
+- **说明**：**不新增权限（仍 7 项 API + `<all_urls>`）、不新增第三方、不新增请求目标、不新增上送字段、不新增本地存储键、不新增联网行为**。新增测试 `tools/test-hosted-user-content.js` 26 项、`tools/test-optional-signals.js` 52 项、`tools/test-external-list-merge.js` 84 项；门禁 FireFox 94/94（Chromium 131/131）。
+- 版本号同步到 **v4.26.16**。
+
+**English**
+
+- **Synced hosted-page impersonation**: `sites.google.com`, `forms.office.com`, `forms.cloud.microsoft`, `wj.qq.com` (whole host) and the user-content paths of `docs.google.com` (`/forms/d/ /document/d/ /spreadsheets/d/ /presentation/d/`) and `docs.qq.com` (`/form/ /doc/ /sheet/ /slide/ /mind/`) lose the parent-domain official early exit while the hosts themselves are still not spoof verdicts; a title claiming an official identity for another brand in the local official-site table scores a 20-point soft fact in domain impersonation (`SPOOF_HOSTED_CLAIM_01`, `soft=true`); official-host checks now use "official domain and not a hosted page".
+- **Synced download filename signals**: Unicode bidirectional control characters in a filename (`U+200E/200F`, `U+202A–202E`, `U+2066–2069`; raw and URL-decoded) make the download high-risk and pause it for confirmation (`reason='bidi-name'`, asked again even on a confirmed / authorized site, with a dedicated bilingual bar note); lure filenames (30 theme words) are shadow-observed only and never change a verdict.
+- **Synced 30-second confirmation timeout and state wording**: an unanswered bar closes after 30 s and says the download was cancelled; the bar is no longer closed by the rescan caused by its own insertion; three pause states (`complete` / `interrupted` / `unpaused`) reuse the optional `stage` of `sf-dl-taken-over` with no new message type; fixed `promo-btn` being read as an ad container (the `zonealarm.com` sticky-banner download button).
+- **Synced detection additions (existing 41 dimensions)**: JSON-LD cross-checks, public-IPv4 download links +6, external-package abuse +8 (trusted download hosts exempt), a software-catalogue guard, `spst2.com` weak fingerprint soft 12, extra brand qualifier words and the `BEH_STRUCT_RISK` shadow observation.
+- **Synced built-in lists**: blocklist 7,148 → 11,610, allowlist 2,140 → 2,432, ICP exemptions 249 → 248; conflict review (`clashofficial.com` / `peazip.com` / `vlc.de` / `douyinclaw.z31.web.core.windows.net` blocked and removed from the allowlist, `deepseek.ai` removed from the built-in allowlist, `processon.com` removed from the built-in blocklist and moved to the cloud graylist).
+- **Notes**: **no new permissions (still 7 APIs + `<all_urls>`), no new third parties, no new request targets, no new uploaded fields, no new local storage keys and no new network behaviour**. New tests: `tools/test-hosted-user-content.js` 26, `tools/test-optional-signals.js` 52, `tools/test-external-list-merge.js` 84; gates FireFox 94/94 (Chromium 131/131).
+- Version bumped to **v4.26.16**.
+
+## 🕘 上一版（v4.25.16）：与 Chromium 线同步（规则引擎 + 行为引擎 Phase 0/1、影子观测与本地只读诊断） / Synced with the Chromium line (rule engine + behavior engine Phase 0/1, shadow observations and local read-only diagnostics)
 
 **中文**
 
@@ -671,7 +693,7 @@ SilverFoxBlocker/
    ```bash
    python tools/build_release.py
    ```
-   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v4.25.16.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
+   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v4.26.16.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
 
    只压**运行时**文件（`manifest.json` 必须在压缩包根目录，不能再套一层文件夹）。下列目录是开发/后端产物，**不要**打进包：`tools/`（打包脚本、网页加密工具）、`Cloud/`（密文快照）、`worker/` + `wrangler.toml`（Cloudflare Worker 后端）、`.bak_*` 与 `.bak/`、`.bg_*.js`、`.workbuddy/`。
    打包后核对：根目录第一层应只有 `manifest.json`、`background.js`、`crypto-helper.js`、`sponsors.json`、`content/`、`rules/`、`ui/`、`icons/`、`fonts/`、`_locales/`、`LICENSE`、`README.md`、`PRIVACY.md`。
@@ -1058,11 +1080,11 @@ This repository is the **Firefox-only line**. It is hard-isolated from the Chrom
 
 | Item | Value |
 |---|---|
-| Current version | v4.25.16 (`manifest.json` is the source of truth) |
+| Current version | v4.26.16 (`manifest.json` is the source of truth) |
 | Platform | Mozilla Firefox 140+ / Firefox for Android 142+ |
 | Add-on ID | `silverfoxblocker@silverfoxblocker.dpdns.org` (fixed, required for signing) |
 | Permissions | 7 API permissions + host access to all sites |
-| Detection | 40 weighted signals, six lists (cloud / built-in / custom × allow / block), three exception layers |
+| Detection | 41 weighted signals, six lists (cloud / built-in / custom × allow / block), three exception layers |
 | Accounts | none — there is nothing to sign in to |
 | Telemetry / analytics / ads | none |
 | Remote code | none; `script-src 'self'` is enforced by the CSP |

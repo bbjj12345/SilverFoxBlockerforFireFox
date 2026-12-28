@@ -21,55 +21,55 @@
 | 552 | `_bumpBlockStatOnce()` | `_dlActions.bumpBlockStatOnce()` | 必须包装（TDZ） |
 | 568 | `blockAutoDownload(item, tabId, reason)` | `_dlActions.blockAutoDownload(item, tabId, reason)` | 必须包装（TDZ） |
 | 577 | `confirmHighRiskDownload(item, tabId, reason, siteKey)` | `_dlActions.confirmHighRiskDownload(item, tabId, reason, siteKey)` | 必须包装（TDZ） |
-| 695 | `_notifyAuthAllow(item, tabId, reason)` | `_dlActions.notifyAuthAllow(item, tabId, reason)` | 必须包装（TDZ） |
-| 986 | `foxApiLookup(host)` | `FOX_API.lookup(host)` | 可别名 |
-| 1094 | `maybeUpdatePartnerOfficial(force)` | `partnerOfficialTick(force)` | 可别名 |
-| 1146 | `loadOpenPhishDomains()` | `INTEL.get('openphish').load()` | 可别名 |
-| 1147 | `loadPhishDestroyDomains()` | `INTEL.get('phishdestroy').load()` | 可别名 |
-| 1148 | `loadHaGeZiFilter(force)` | `INTEL.get('hagezi').load(force)` | 可别名 |
-| 1150 | `maybeUpdateOpenPhish(force)` | `INTEL.get('openphish').update(force)` | 可别名 |
-| 1151 | `maybeUpdatePhishDestroy(force)` | `INTEL.get('phishdestroy').update(force)` | 可别名 |
-| 1152 | `maybeUpdateHaGeZi(force)` | `INTEL.get('hagezi').update(force)` | 可别名 |
-| 1154 | `openPhishHit(host)` | `INTEL.get('openphish').hit(host)` | 可别名 |
-| 1155 | `phishDestroyHit(host)` | `INTEL.get('phishdestroy').hit(host)` | 可别名 |
-| 1156 | `haGeZiHit(host)` | `INTEL.get('hagezi').hit(host)` | 可别名 |
-| 1244 | `loadState()` | `_tabState.load()` | 必须包装（TDZ） |
-| 1245 | `saveState(state)` | `_tabState.save(state)` | 必须包装（TDZ） |
-| 1248 | `refreshReleasedCache()` | `_tabState.refresh()` | 必须包装（TDZ） |
-| 1282 | `getSettings()` | `_settings.get()` | 必须包装（TDZ） |
-| 1305 | `parseHost(url)` | `BG.NET_PURE.hostOf(url)` | 可别名 |
-| 1328 | `_regDomain(host)` | `BG.NET_PURE.registrableDomain(host)` | 可别名 |
-| 1452 | `_riskyFileExt(name)` | `/\.(exe|msi|zip|rar|7z|dmg|pkg|apk|scr|bat|cmd|ps1|vbs|iso|img)$/i.test(String(name || '').trim())` | 可别名 |
-| 1518 | `isMaliciousDanger(danger)` | `danger === 'content' || danger === 'url' || danger === 'host'` | 可别名 |
-| 1544 | `isTainted(state, tabId)` | `BG.TABSTATE_PURE.isTainted(state, tabId)` | 可别名 |
-| 1641 | `queryDomainAge(domain)` | `_age.queryDetailed(domain)` | 必须包装（TDZ） |
-| 1664 | `_dlRegDomain(h)` | `BG.NET_PURE.registrableDomain(h)` | 可别名 |
-| 1666 | `_isSharedStorageHost(host)` | `_dlBlPure.isSharedStorageHost(host)` | 可别名 |
-| 1667 | `_dlKeyFor(host)` | `_dlBlPure.keyFor(host, _dlRegDomain)` | 可别名 |
-| 1756 | `_dlBlLoad()` | `DL_BL.store.load()` | 可别名 |
-| 1758 | `_dlBlPrune()` | `DL_BL.store.prune()` | 可别名 |
-| 1759 | `_dlLearnLog(kind, url, host, note)` | `DL_BL.learnLog(kind, url, host, note)` | 可别名 |
-| 1778 | `_dlLearn(url, meta)` | `DL_BL.learn(url, meta)` | 可别名 |
-| 1779 | `dlBlacklistAdd(host, meta)` | `DL_BL.add(host, meta)` | 可别名 |
-| 1781 | `dlBlacklistHas(host)` | `DL_BL.store.has(host, _dlKeyFor, _dlRegDomain); } */` | 可别名 |
-| 1793 | `dlBlacklistDomains()` | `DL_BL.store.domains()` | 可别名 |
-| 1794 | `learnPayloadHosts(msg)` | `DL_BL.learnPayloadHosts(msg)` | 可别名 |
-| 1801 | `_dlRedirectLearnCandidate(d)` | `_dlBlPure.redirectLearnCandidate(d, _dlRegDomain)` | 可别名 |
-| 1886 | `queryIcp(domain)` | `_icp.query(domain)` | 必须包装（TDZ） |
-| 2101 | `updateStats(data, hostnameFromMsg, sender)` | `_stats.record(data, hostnameFromMsg, sender)` | 必须包装（TDZ） |
-| 2110 | `_analyzingTabBySource(item)` | `_gate.analyzingTabBySource(item)` | 必须包装（TDZ） |
-| 2111 | `holdDownload(tabId, item)` | `_gate.hold(tabId, item)` | 必须包装（TDZ） |
-| 2112 | `flushHeld(tabId)` | `_gate.flush(tabId)` | 必须包装（TDZ） |
-| 2113 | `dropHeld(tabId, reason)` | `_gate.drop(tabId, reason)` | 必须包装（TDZ） |
-| 2114 | `keepHeldPaused(tabId)` | `_gate.keepPaused(tabId)` | 必须包装（TDZ） |
-| 2115 | `resolveAnalysis(tabId, level)` | `_gate.resolve(tabId, level)` | 必须包装（TDZ） |
-| 2116 | `armAnalysis(tabId)` | `_gate.arm(tabId)` | 必须包装（TDZ） |
-| 2325 | `cancelDownload(id, host, tabIds, url, filename, extBlock)` | `_dlActions.cancelDownload(id, host, tabIds, url, filename, extBlock)` | 必须包装（TDZ） |
-| 2407 | `sfUpdateBadgeApply(latest, local)` | `AUTO_BADGE.apply(latest, local)` | 可别名 |
-| 2408 | `sfUpdateBadgeRestore()` | `AUTO_BADGE.restore()` | 可别名 |
-| 2422 | `sfUpdateNotify(latest, local)` | `AUTO_NOTIFY.fire(latest, local)` | 可别名 |
-| 2423 | `sfUpdateNotifyOpen(nid)` | `AUTO_NOTIFY.open(nid)` | 可别名 |
-| 2520 | `sfAutoMarkRun(key)` | `AUTO_FLAGS.markRun(key)` | 可别名 |
+| 704 | `_notifyAuthAllow(item, tabId, reason)` | `_dlActions.notifyAuthAllow(item, tabId, reason)` | 必须包装（TDZ） |
+| 995 | `foxApiLookup(host)` | `FOX_API.lookup(host)` | 可别名 |
+| 1103 | `maybeUpdatePartnerOfficial(force)` | `partnerOfficialTick(force)` | 可别名 |
+| 1155 | `loadOpenPhishDomains()` | `INTEL.get('openphish').load()` | 可别名 |
+| 1156 | `loadPhishDestroyDomains()` | `INTEL.get('phishdestroy').load()` | 可别名 |
+| 1157 | `loadHaGeZiFilter(force)` | `INTEL.get('hagezi').load(force)` | 可别名 |
+| 1159 | `maybeUpdateOpenPhish(force)` | `INTEL.get('openphish').update(force)` | 可别名 |
+| 1160 | `maybeUpdatePhishDestroy(force)` | `INTEL.get('phishdestroy').update(force)` | 可别名 |
+| 1161 | `maybeUpdateHaGeZi(force)` | `INTEL.get('hagezi').update(force)` | 可别名 |
+| 1163 | `openPhishHit(host)` | `INTEL.get('openphish').hit(host)` | 可别名 |
+| 1164 | `phishDestroyHit(host)` | `INTEL.get('phishdestroy').hit(host)` | 可别名 |
+| 1165 | `haGeZiHit(host)` | `INTEL.get('hagezi').hit(host)` | 可别名 |
+| 1253 | `loadState()` | `_tabState.load()` | 必须包装（TDZ） |
+| 1254 | `saveState(state)` | `_tabState.save(state)` | 必须包装（TDZ） |
+| 1257 | `refreshReleasedCache()` | `_tabState.refresh()` | 必须包装（TDZ） |
+| 1291 | `getSettings()` | `_settings.get()` | 必须包装（TDZ） |
+| 1314 | `parseHost(url)` | `BG.NET_PURE.hostOf(url)` | 可别名 |
+| 1337 | `_regDomain(host)` | `BG.NET_PURE.registrableDomain(host)` | 可别名 |
+| 1461 | `_riskyFileExt(name)` | `/\.(exe|msi|zip|rar|7z|dmg|pkg|apk|scr|bat|cmd|ps1|vbs|iso|img)$/i.test(String(name || '').trim())` | 可别名 |
+| 1527 | `isMaliciousDanger(danger)` | `danger === 'content' || danger === 'url' || danger === 'host'` | 可别名 |
+| 1553 | `isTainted(state, tabId)` | `BG.TABSTATE_PURE.isTainted(state, tabId)` | 可别名 |
+| 1650 | `queryDomainAge(domain)` | `_age.queryDetailed(domain)` | 必须包装（TDZ） |
+| 1673 | `_dlRegDomain(h)` | `BG.NET_PURE.registrableDomain(h)` | 可别名 |
+| 1675 | `_isSharedStorageHost(host)` | `_dlBlPure.isSharedStorageHost(host)` | 可别名 |
+| 1676 | `_dlKeyFor(host)` | `_dlBlPure.keyFor(host, _dlRegDomain)` | 可别名 |
+| 1765 | `_dlBlLoad()` | `DL_BL.store.load()` | 可别名 |
+| 1767 | `_dlBlPrune()` | `DL_BL.store.prune()` | 可别名 |
+| 1768 | `_dlLearnLog(kind, url, host, note)` | `DL_BL.learnLog(kind, url, host, note)` | 可别名 |
+| 1787 | `_dlLearn(url, meta)` | `DL_BL.learn(url, meta)` | 可别名 |
+| 1788 | `dlBlacklistAdd(host, meta)` | `DL_BL.add(host, meta)` | 可别名 |
+| 1790 | `dlBlacklistHas(host)` | `DL_BL.store.has(host, _dlKeyFor, _dlRegDomain); } */` | 可别名 |
+| 1802 | `dlBlacklistDomains()` | `DL_BL.store.domains()` | 可别名 |
+| 1803 | `learnPayloadHosts(msg)` | `DL_BL.learnPayloadHosts(msg)` | 可别名 |
+| 1810 | `_dlRedirectLearnCandidate(d)` | `_dlBlPure.redirectLearnCandidate(d, _dlRegDomain)` | 可别名 |
+| 1895 | `queryIcp(domain)` | `_icp.query(domain)` | 必须包装（TDZ） |
+| 2110 | `updateStats(data, hostnameFromMsg, sender)` | `_stats.record(data, hostnameFromMsg, sender)` | 必须包装（TDZ） |
+| 2119 | `_analyzingTabBySource(item)` | `_gate.analyzingTabBySource(item)` | 必须包装（TDZ） |
+| 2120 | `holdDownload(tabId, item)` | `_gate.hold(tabId, item)` | 必须包装（TDZ） |
+| 2121 | `flushHeld(tabId)` | `_gate.flush(tabId)` | 必须包装（TDZ） |
+| 2122 | `dropHeld(tabId, reason)` | `_gate.drop(tabId, reason)` | 必须包装（TDZ） |
+| 2123 | `keepHeldPaused(tabId)` | `_gate.keepPaused(tabId)` | 必须包装（TDZ） |
+| 2124 | `resolveAnalysis(tabId, level)` | `_gate.resolve(tabId, level)` | 必须包装（TDZ） |
+| 2125 | `armAnalysis(tabId)` | `_gate.arm(tabId)` | 必须包装（TDZ） |
+| 2334 | `cancelDownload(id, host, tabIds, url, filename, extBlock)` | `_dlActions.cancelDownload(id, host, tabIds, url, filename, extBlock)` | 必须包装（TDZ） |
+| 2416 | `sfUpdateBadgeApply(latest, local)` | `AUTO_BADGE.apply(latest, local)` | 可别名 |
+| 2417 | `sfUpdateBadgeRestore()` | `AUTO_BADGE.restore()` | 可别名 |
+| 2431 | `sfUpdateNotify(latest, local)` | `AUTO_NOTIFY.fire(latest, local)` | 可别名 |
+| 2432 | `sfUpdateNotifyOpen(nid)` | `AUTO_NOTIFY.open(nid)` | 可别名 |
+| 2529 | `sfAutoMarkRun(key)` | `AUTO_FLAGS.markRun(key)` | 可别名 |
 
 ## 判据
 
