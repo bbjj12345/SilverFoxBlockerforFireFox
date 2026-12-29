@@ -2,7 +2,7 @@
 
 **语言 / Language:** 简体中文（本页）· [English ↓](#english)
 
-Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v4.26.16**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
+Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v4.28.16**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
 
 **检测、评分、名单比对与拦截全部在本地完成**，不依赖在线服务即可工作。默认开启的 RDAP 域名年龄查询与 ICP 备案核验只发送**注册域名**（二者均可关闭，关闭后不再发出对应请求）；云端黑 / 白名单（默认每 24 小时自动同步一次，可关，也可只手动点击）、威胁情报 API、社区黑名单（默认关闭，需你主动开启）都是可选的增强项。当前版本包含 41 维加权检测引擎、六类名单（云端 / 内置 / 自定义 × 黑白）与三层“例外”放行层、下载与自动下载拦截、云端名单手动同步（Worker 侧 GitHub 优先、Gitee 回落）、可选四家威胁情报与五份社区黑名单、六款急救工具下载引导（含自制 SilverFoxCleaner）、22 篇中英双语的应急处置方案、13 件其他急救工具与 12 件其他清理工具，界面明暗四档（黑暗 / 明亮 / 跟随系统 / 反转系统），以及 GitHub / Firefox Add-ons（AMO）/ Gitee / 蓝奏云四个更新入口。
 
@@ -21,7 +21,57 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v4.26.16
 
 ---
 
-## 🆕 本次更新（v4.26.16）：与 Chromium 线同步（免费托管页仿冒、文件名信号、下载确认条 30 秒超时、内置名单扩充） / Synced with the Chromium line (hosted-page impersonation, filename signals, 30-second confirmation timeout, expanded built-in lists)
+## 🆕 本次更新（v4.28.16）：可选自动上报（本地明细 + 每日脱敏批次）与修复 / Optional automatic reporting (local records + daily sanitized batches) and fixes
+
+**中文**
+
+- **可选自动上报（默认关闭，手动开启后才工作）**：「检测拦截」页底部新增「自动上报可疑站点（脱敏指纹）」开关（`storage.sync.autoReport.enabled`，默认 `false`）；「规则与名单」页新增「自动上报（本地记录）」卡片（状态行、待发主机列表、计数、「立即上报一次」「清空本地记录」）。开启后，候选页（带 `templateReport`）判定完成时把本地明细（主机、落地路径（不含查询串）、品牌 / 厂商标识、下载目标主机与 `sf-auto-1` 载荷）合并进 `storage.local.sfAutoReportStore`（按 `host + digest` 聚合，≤300 主机 × 每主机 ≤5 指纹，明细 14 天过期、发送收据 7 天，仅本机）。每天最多发送一个批次（24 小时 + 0~3 小时随机抖动；积压 ≥80 条且距上次 ≥1 小时可提前；失败按 1h → 6h → 24h 退避、最多 3 次），也可在卡片上手动立即上报。点击后按钮文字变为「正在上报…」并立即显示进度行；成功 / 失败 / 跳过都会写常驻结果行并弹 8 秒 toast（常驻行只在刷新设置页后消失）。
+- **三态字段裁剪 `sf-rp-1` / `sf-auto-1`**：批次 `sf-auto-batch-1`（每次 ≤30 条 / ≤256 KB）只按白名单输出 1/2 态字段。**0 态字段永不离机**：`host`、`landing`、`brands`、`vendors`、`structuredData.publishers`、`fingerprint.generator`；1 态原样：判定 / 分数 / 理由码、结构指纹与模板哈希、CMS / 框架 / 品牌槽位布尔、token 集合、文件名模式（仅 ext / 长度桶 / 随机段）、入口与行为计数等；2 态（入口主机、下载目标主机、脚本 / 接口 / 跳转 / CDN / 资源域列表）改为逐项 64-bit 不可逆哈希列表（每组 ≤24 项）。未登记字段默认按 0 态处理。
+- **Worker `POST /auto-report`（同域新路径）**：复用反馈 Worker 的 HMAC 密钥 `SECRET_DATA`（签名串含路径 `/auto-report`），不发送 `X-API-Key`、不走 Turnstile；出现 0 态键名即整批 `400 FORBIDDEN_FIELD`（仅按完整路径放行 1 态计数 `fingerprint.counts.brands`）；通过后原样写入 Cloudflare KV（`AUTO_REPORT_KV` 优先，回退 `RATE_LIMIT_KV` / `HEALTH` / `LIST_CACHE`）保留 90 天，按 IP 每日最多 10 批（24 小时计数），**不发邮件、不调用 Brevo、不写数据库**。
+- **修复：开关保存后刷新复位、两站无自动上报记录**：设置页 `ui/options.js` 与内容脚本 `src/content/main.js` 的本地 `DEFAULTS` 同时是 `storage.sync.get(DEFAULTS)` 的键白名单，两处都漏了 `autoReport` —— 补上 `autoReport: { enabled: false }` 并重建 `content/content.js`。
+- **修复：立即上报 `FORBIDDEN_FIELD`**：Worker 按键名递归拦截 0 态字段时误伤 1 态计数 `fingerprint.counts.brands`；改为带路径判断，仅豁免这一处数字计数，其他位置嵌套 `brands` 等仍拒收。
+- **修复：`ejinshan.net` 卡在「分析中」且刷新无效**：`analyzeAndAct` 中的模板样本工厂 `_makeTemplateReport` 误声明在下方 `else` 块内，块外 danger 兜底分支调用时抛 `ReferenceError`（被 `run()` 顶层 `catch` 吞掉）；已把 `_bp` 与工厂提升到 `analyzeAndAct` 顶层作用域。
+- **修复：bear20 页面两个下载按钮未区分**：无 `href` 的 JS 伪链接若满足「CTA 文案 + 已知下载器 / 安全套件厂商词 + 通过 / 管家语境」判为 `fake`（证据码 `wrapper_cta_js`）→「疑似虚假下载」；同页存在此类坏 CTA 时把无落点的清洁文案按钮（普通下载 / 本地下载等）提升为 `direct`（证据码 `clean_pair_direct`）→「直链下载」。
+- **说明**：**不新增权限（仍 7 项 API + `<all_urls>`）、不新增第三方、不新增请求目标主机（`/auto-report` 是既有 Worker 的同域新路径）；新增 2 个本地存储键（`storage.local.sfAutoReportStore`、`storage.sync.autoReport.enabled`）、1 个每日闹钟 `sfAutoReportDaily` 与 4 个消息类型（`sf-auto-record/stats/run/clear`）；自动上报默认关闭，不开启时不记录也不发请求**。`v4.27.16` 说明中的 `sf-fp-4`（含 `sf-fp-3` 的 hash 段归一与模板特征）与分级手动上报首次随本版包实际发布。新增测试 `tools/test-auto-report.js` 51 项、`tools/test-auto-report-ui.js` 20 项、`tools/test-report-policy.js` 27 项、`tools/test-entry-audit.js` 74 项、`tools/test-fingerprint.js` 65 项；门禁 Chromium 137/137、FireFox 100/100。
+- 版本号同步到 **v4.28.16**。
+
+**English**
+
+- **Optional automatic reporting (off by default; works only after you turn it on)**: the bottom of "Detection and blocking" gains the "Auto-report suspicious sites (sanitized fingerprint)" switch (`storage.sync.autoReport.enabled`, default `false`), and "Rules and lists" gains an "Auto-report (local records)" card (status line, pending-host list, count, "Report now", "Clear local records"). When enabled, a candidate page (one with a `templateReport`) records local details on verdict — host, landing path (no query string), brand / vendor ids, download target hosts and the `sf-auto-1` payload — into `storage.local.sfAutoReportStore` (aggregated by `host + digest`, ≤300 hosts × ≤5 fingerprints per host; records expire after 14 days, send receipts after 7; local only). At most one batch is sent per day (24 h + 0–3 h jitter; early flush when ≥80 items are pending and ≥1 h has passed since the last send; failures back off 1 h → 6 h → 24 h, at most 3 attempts); "Report now" sends one immediately. During a send the button reads "Reporting…" with a progress line, and success / failure / skip all write a persistent result line plus an 8-second toast (the persistent line stays until the options page is reloaded).
+- **Three-state field policy `sf-rp-1` / `sf-auto-1`**: each batch `sf-auto-batch-1` (≤30 items / ≤256 KB) is built from a whitelist of state-1 / state-2 fields only. **State-0 fields never leave the device**: `host`, `landing`, `brands`, `vendors`, `structuredData.publishers`, `fingerprint.generator`; state 1 is sent as-is (verdict / score / reason codes, fingerprint and template hashes, CMS / framework / brand-slot booleans, token sets, filename pattern (ext / length bucket / random segment only), entry and behaviour counts, etc.); state 2 (entry hosts, download target hosts, script / API / redirect / CDN / resource-host lists) is replaced by per-item 64-bit one-way hash lists (≤24 per group). Unregistered fields default to state 0.
+- **Worker `POST /auto-report` (new path on the same host)**: reuses the feedback HMAC secret `SECRET_DATA` (the signed string includes `/auto-report`), no `X-API-Key`, no Turnstile; any state-0 key name rejects the whole batch with `400 FORBIDDEN_FIELD` (only the state-1 count `fingerprint.counts.brands` is exempted by full path); accepted batches are stored as-is in Cloudflare KV (`AUTO_REPORT_KV` first, falling back to `RATE_LIMIT_KV` / `HEALTH` / `LIST_CACHE`) for 90 days, ≤10 batches per IP per day (24 h counter); **no e-mail, no Brevo call, no database**.
+- **Fix: switch reset after reload / no records on either site**: the local `DEFAULTS` tables in `ui/options.js` and `src/content/main.js` double as the key whitelist for `storage.sync.get(DEFAULTS)` and both lacked `autoReport`; `autoReport: { enabled: false }` was added to both and `content/content.js` rebuilt.
+- **Fix: "Report now" returned `FORBIDDEN_FIELD`**: the Worker's recursive key-name guard mistook the state-1 count `fingerprint.counts.brands` for the state-0 field; it now checks full paths and exempts only that count.
+- **Fix: `ejinshan.net` stuck on "Analyzing" with reload ineffective**: the template-report factory `_makeTemplateReport` inside `analyzeAndAct` was declared inside a later `else` block and threw `ReferenceError` from the danger fallback outside it (swallowed by the top-level `catch` in `run()`); `_bp` and the factory were hoisted to the top of `analyzeAndAct`.
+- **Fix: bear20 download buttons not distinguished**: a no-`href` JS pseudo-link with CTA wording + a known downloader / security-suite vendor term + a "via / manager" context is classified `fake` (evidence `wrapper_cta_js`) → "Suspected fake download"; when such a bad CTA exists on the page, a no-target clean-label button (normal / local download) is promoted to `direct` (evidence `clean_pair_direct`) → "Direct download".
+- **Notes**: **no new permissions (still 7 APIs + `<all_urls>`), no new third parties, no new request-target hosts (`/auto-report` is a new path on the existing Worker host); two local storage keys are added (`storage.local.sfAutoReportStore`, `storage.sync.autoReport.enabled`), plus one daily alarm `sfAutoReportDaily` and four message types (`sf-auto-record/stats/run/clear`); automatic reporting is off by default and neither records nor sends anything until you enable it**. The `sf-fp-4` fingerprint (including `sf-fp-3` hash-segment normalisation and template features) and tiered manual reports documented under v4.27.16 actually ship in this package. New tests: `tools/test-auto-report.js` 51 checks, `tools/test-auto-report-ui.js` 20, `tools/test-report-policy.js` 27, `tools/test-entry-audit.js` 74, `tools/test-fingerprint.js` 65; gates Chromium 137/137, FireFox 100/100.
+- Version bumped to **v4.28.16**.
+
+## 🕘 上一版（v4.27.16）：与 Chromium 线同步（确定性指纹与分级手动上报、云端灰名单提示与顺序、计分/置灰修复） / Synced with the Chromium line (structural fingerprints and tiered manual reports, cloud gray-list notice and ordering, scoring and dimming fixes)
+
+**中文**
+
+- **同步结构指纹 `sf-fp-4` 与手动上报增强**：指纹新增 `dom` / `classes` / `generator` / `template`（CMS/framework 布尔、generator 哈希、品牌槽位布尔） / `tokens`（脚本/接口/下载入口 token 集合） / `filenamePattern`（仅 ext/长度桶/随机段） / `net` / `entry` 并并入 `digest`；采集层新增 `domStats` / `perf` 计数（跳过 script/style/svg 与扩展 UI，不发请求）；只对候选页计算，不计分、不改等级、不落盘、不自动发送。手动上报新增下载入口目标主机名（仅主机名）、入口证据码与文案类别计数、规则事实码、JSON-LD 摘要、行为计数摘要与结构指纹摘要；修复 softonic 等下载门户把跳转按钮误标「直链下载」（`isDownloadActionUrl` 规则）。
+- **同步手动上报分级（仍为预览 → 确认 → 发送）**：`danger` → 「上报疑似误报」（含无品牌 / 名单硬拦 / 连坐路径）；`safe` 仅「品牌声称 + 下载入口」弱信号候选页 → 「上报疑似漏报」（附 `weakSignals: brand_claim, download_entry`）；`warn` → 「上报此站点」。预览新增类型标题与「上报类型」行，成功提示按类型区分；不修改分数 / 等级。
+- **同步云端灰名单提示与顺序**：设置页状态行、后台广播与「建议重判」横幅纳入灰名单条数与版本，统一按 **黑名单 → 灰名单 → 白名单** 展示；手动同步同时拉取 `/list?type=gray` 并写入 `sfCloudGray`。
+- **同步反馈正文上限 2000 → 3000 字**（关于页 / 弹窗 / 搜索结果徽章；**Worker 需重新部署**）。
+- **同步计分修复**：解除合作者官网名单 +45 的总分 100 封顶（逐条相加 == 总分，如 85 + 45 = 130）。
+- **同步置灰残留修复**：分析期间临时置灰被页面 `clone()` 继承后不再永久残留（91danji「高速下载」副本等）：账本外 `data-sf-dimmed` 节点先清复制样式与标记并按当前状态重新评估，结束兜底清扫。
+- **说明**：**不新增权限（仍 7 项 API + `<all_urls>`）、不新增第三方、不新增请求目标、不新增本地存储键、不新增自动上报 / 自动联网行为**；手动上报新增结构指纹摘要、上报类型与弱信号文字行。新增测试 `tools/test-report-types.js` 18 项、`tools/test-dim-clone.js` 8 项；门禁 FireFox 97/97（Chromium 134/134）。
+- 版本号同步到 **v4.27.16**。
+
+**English**
+
+- **Synced structural fingerprint `sf-fp-4` and richer manual reports**: fingerprint adds `dom` / `classes` / `generator` / `template` (CMS/framework booleans, generator hash, brand-slot booleans) / `tokens` (script/API/entry token sets) / `filenamePattern` (ext / length bucket / random-segment only) / `net` / `entry` folded into `digest`; the collector adds `domStats` / `perf` counters (script/style/svg and extension UI skipped, no requests); computed only on candidate pages, never scored, stored or sent automatically. Manual reports add download-entry target hostnames (hosts only), entry evidence-code and label-category counts, rule fact codes, a JSON-LD summary, a behaviour counter summary and the structural fingerprint summary; fixed download portals such as softonic marking redirect buttons as direct downloads (`isDownloadActionUrl`).
+- **Synced tiered manual reports (still preview → confirm → send)**: `danger` → "Report suspected false positive" (including pages without a brand, blocklist hits and inheritance hits); `safe` weak-signal candidates (brand claim + download entry) only → "Report suspected missed detection" (with `weakSignals: brand_claim, download_entry`); `warn` → "Report this site". The preview adds a type title and a "Report type" line, success wording matches the type; scores/levels untouched.
+- **Synced cloud gray-list notice and ordering**: options status line, background broadcast and the re-check banner include the gray-list count and version, ordered **blocklist → gray list → allowlist**; manual sync also fetches `/list?type=gray` and stores `sfCloudGray`.
+- **Synced feedback body cap 2000 → 3000 characters** (About page / popup / search-result badge; **redeploy the Worker**).
+- **Synced scoring fix**: removed the 100-point total cap when the partner official list adds +45 (reason weights always add up to the score, e.g. 85 + 45 = 130).
+- **Synced dimming residual fix**: temporary dimming during analysis is no longer left behind when a page `clone()`s those nodes (e.g. 91danji's "high-speed download" copy): nodes with `data-sf-dimmed` outside the ledger are cleared of the copied style/marker and re-evaluated, with a final sweep when analysis ends.
+- **Notes**: **no new permissions (still 7 APIs + `<all_urls>`), no new third parties, no new request targets, no new local storage keys and no new automatic reporting/network behaviour**; manual reports add the structural fingerprint summary and the report-type / weak-signal text lines. New tests: `tools/test-report-types.js` 18, `tools/test-dim-clone.js` 8; gates FireFox 97/97 (Chromium 134/134).
+- Version bumped to **v4.27.16**.
+
+## 🕘 上一版（v4.26.16）：与 Chromium 线同步（免费托管页仿冒、文件名信号、下载确认条 30 秒超时、内置名单扩充） / Synced with the Chromium line (hosted-page impersonation, filename signals, 30-second confirmation timeout, expanded built-in lists)
 
 **中文**
 
@@ -456,7 +506,7 @@ v1.17.12 removed the in-extension update checker because installs on this line m
 
 ### 三、名单上报（把你的自定义名单发给作者）
 
-在「规则与名单 → 自定义信任域名白名单 / 自定义恶意域名黑名单」里，各有一个「发送白/黑名单到作者邮箱」按钮。**只有点击时才发送**，内容仅限该文本框里的域名（去重、去协议、小写，加一行类型标记），不含浏览记录、页面 URL、其它设置或联系方式；正文上限 2000 字符，超出会提示分批。经与「反馈与建议」相同的 Worker 以邮件送达作者，作者人工复核后择优并入云端名单。如果不想分享自己维护的域名，不点即可。
+在「规则与名单 → 自定义信任域名白名单 / 自定义恶意域名黑名单」里，各有一个「发送白/黑名单到作者邮箱」按钮。**只有点击时才发送**，内容仅限该文本框里的域名（去重、去协议、小写，加一行类型标记），不含浏览记录、页面 URL、其它设置或联系方式；正文上限 3000 字符，超出会提示分批。经与「反馈与建议」相同的 Worker 以邮件送达作者，作者人工复核后择优并入云端名单。如果不想分享自己维护的域名，不点即可。
 
 ### 四、威胁情报 API（可选，默认关闭）
 
@@ -514,7 +564,7 @@ v1.17.12 removed the in-extension update checker because installs on this line m
 ### 七、其他
 
 - **防护统计**：拦截次数、告警次数、近期记录，仅存本地。
-- **反馈与建议**：三种通道——「发送反馈到 GitHub Issue」打开预填的 Issues 新建页（内容会出现在地址栏并在 GitHub 公开）；「发送反馈到 Gitee Issue」同理，只是换成 Gitee 上的同名仓库（Gitee 新建页需登录，未登录会先跳登录页）。两个 Issue 通道点击时都会把标题与正文复制到本机剪贴板：新建页填好了就直接提交，若标题/正文为空（预填参数被拦、或平台要求重新登录）粘贴即可；「发送反馈到作者邮箱」把正文与选填联系方式 POST 到自建 Worker 转发邮件。三者共用同一个「问题类型 + 正文字数上限 2000」表单，弹窗里的「一键上报网站」只是快捷打开「关于」页。
+- **反馈与建议**：三种通道——「发送反馈到 GitHub Issue」打开预填的 Issues 新建页（内容会出现在地址栏并在 GitHub 公开）；「发送反馈到 Gitee Issue」同理，只是换成 Gitee 上的同名仓库（Gitee 新建页需登录，未登录会先跳登录页）。两个 Issue 通道点击时都会把标题与正文复制到本机剪贴板：新建页填好了就直接提交，若标题/正文为空（预填参数被拦、或平台要求重新登录）粘贴即可；「发送反馈到作者邮箱」把正文与选填联系方式 POST 到自建 Worker 转发邮件。三者共用同一个「问题类型 + 正文字数上限 3000」表单，弹窗里的「一键上报网站」只是快捷打开「关于」页。
 - **界面**：多套配色、字号缩放、自定义背景、配置导入导出。
 - **明暗模式（2026-11-23）**：设置页侧边栏底部（「防护中」上方）与工具栏弹窗底部各有四个文字按钮——**黑暗**（默认，沿用既有深色）、**明亮**（把底色与文字反色，取与深色最接近的浅色配色）、**跟随系统**、**反转系统**（系统深色→浅色、系统浅色→深色）。选择存在 `storage.sync` 的 `colorMode`，两处界面共用，系统主题变化时实时跟随。反转**只作用于设置页与工具栏弹窗自身**：绿色的「防护中」、红色的「高危」、黄色的「可疑」，以及威胁情报横幅、页面内 toast 等语义色一律不参与反转，避免风险等级被反色误读（页面内的横幅 / 浮层由内容脚本独立渲染，本来就不受这两处界面的主题影响）。
 - **说明页「返回上一页」回到原标签页（2026-11-28）**：说明页由后台 `chrome.tabs.create` 打开、总是排在最右侧，旧实现只做 `window.close()`，Chrome 关掉它以后会把焦点交给**左邻**（也就是打开前的最后一个标签页），于是「返回上一页」实际只是「关掉说明页」。现在后台在开页时记下「新标签页 id → 来源标签页 id」（`storage.session` 的 `sfReturnTabs`，最多 20 条、点一次消费一条），点返回时由后台**先激活来源标签页、再关掉说明页**，焦点就落回触发拦截的那个页面（跨窗口时连来源窗口一起提到前台）；给新标签页补的 `openerTabId` 让手动 Ctrl+W 关闭时也优先回到来源页。来源页已被关掉、或本页是手动粘贴地址打开时，自动退回旧的本地关闭路径，不会出现「点了没反应」的死按钮。来源 tabId 由 `sender.tab.id` 取得，**没有为这件事新增任何权限**。回归用例见 `tools/test-return-tab.js`。
@@ -693,7 +743,7 @@ SilverFoxBlocker/
    ```bash
    python tools/build_release.py
    ```
-   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v4.26.16.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
+   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v4.28.16.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
 
    只压**运行时**文件（`manifest.json` 必须在压缩包根目录，不能再套一层文件夹）。下列目录是开发/后端产物，**不要**打进包：`tools/`（打包脚本、网页加密工具）、`Cloud/`（密文快照）、`worker/` + `wrangler.toml`（Cloudflare Worker 后端）、`.bak_*` 与 `.bak/`、`.bg_*.js`、`.workbuddy/`。
    打包后核对：根目录第一层应只有 `manifest.json`、`background.js`、`crypto-helper.js`、`sponsors.json`、`content/`、`rules/`、`ui/`、`icons/`、`fonts/`、`_locales/`、`LICENSE`、`README.md`、`PRIVACY.md`。
@@ -754,7 +804,7 @@ SilverFoxBlocker/
 | 9 | `api.silverfoxblocker.dpdns.org/list` | 点「从云端更新名单」，或「自动更新」开关每日自动同步一次（默认开启，可关） | GET，仅 `type=white\|black\|gray`、`nocache=1`、时间戳与只读 `X-API-Key`（灰名单超时回退公开加密镜像 `Cloud/graylist.json.enc`）；**不上传本地数据**（服务端对该接口有 5 分钟缓存，手动请求带 `nocache=1` 并要求最多旧 60 秒） |
 | 9b | `raw.githubusercontent.com`（**唯一的备用通道**；公共反代 `gh-proxy.com` / `ghfast.top` / `ghproxy.net` / `ghproxy.cc` / `geekertao` 系已于 2026-11-29 全部停用） | **仅当第 9 项直连失败（超时 / DNS 不通）时**自动重试，成功一次即停 | 只 GET 公开仓库 `Cloud/whitelist.json.enc` / `blacklist.json.enc`（**密文**）；这些是第三方代理，因此**不带 `X-API-Key`、不带任何本地数据**。反代只能转发、无法解密 |
 | 9c | `gitee.com`（`…/raw/main/Cloud/*.json.enc`） | **仅当第 9 项与第 9b 项全部失败时**的最后一次重试（GitHub 域名与 raw 直链都不通） | 只 GET Gitee 公开仓库里同一份**加密快照**（密文）；**不带 `X-API-Key`、不带任何本地数据**，也不解密服务端任何东西——解密只在本机完成。Gitee 侧可能记录请求 IP |
-| 10 | `api.silverfoxblocker.dpdns.org` | 点「发送反馈到作者邮箱」「发送白/黑名单到作者邮箱」，或弹窗 / 搜索结果徽章「上报此站点」→ 预览 → 「确认上报」（徽章需在面板内二次点击） | POST：反馈正文（≤2000 字）+ 选填联系方式、仅域名清单，或站点上报——弹窗为模板站上报（主机 / 路径（不含查询串）/ 品牌与厂商标识 / 入口审计计数），徽章为站点上报（注册域 / 落地页路径（不含查询串）/ 信号类别 / 品牌标识 / 域名年龄与备案查询结果）；见 [PRIVACY.md](./PRIVACY.md) |
+| 10 | `api.silverfoxblocker.dpdns.org` | 点「发送反馈到作者邮箱」「发送白/黑名单到作者邮箱」，或弹窗 / 搜索结果徽章「上报此站点」→ 预览 → 「确认上报」（徽章需在面板内二次点击；弹窗按页面判定显示「上报疑似误报 / 上报疑似漏报 / 上报此站点」） | POST：反馈正文（≤3000 字）+ 选填联系方式、仅域名清单，或站点上报——弹窗为分级站点上报（上报类型 + 主机 / 路径（不含查询串）/ 品牌与厂商标识 / 入口审计计数、下载入口目标主机名与证据码 / 文案类别计数 / 规则事实码 / JSON-LD 摘要 / 行为计数 / 结构指纹摘要 sf-fp-4；疑似漏报附弱信号码），徽章为站点上报（注册域 / 落地页路径（不含查询串）/ 信号类别 / 品牌标识 / 域名年龄与备案查询结果）；见 [PRIVACY.md](./PRIVACY.md) |
 | 10b | `api.silverfoxblocker.dpdns.org/challenge`（**同域，不是新目标**） | 仅当第 10 项被服务端回 `403 TURNSTILE_REQUIRED`（即作者开了人机验证）时，才在反馈卡片里嵌这张验证页 | GET，无请求体、不带任何本地数据；页面只吐出「site key + 一段加载 Cloudflare 组件的 HTML」 |
 | 10c | `challenges.cloudflare.com`（Turnstile） | 第 10b 项的验证页加载时，以及 Worker 侧调 `siteverify` 核对凭据时（**服务端发起，扩展不直连**） | 扩展侧只是让 iframe 加载其官方组件；Cloudflare 会看到你的 IP 与常规请求头，**看不到反馈正文**。凭据单次有效、5 分钟过期 |
 | 11 | `weishi.360.cn` / `baoku.360.cn` / `dl.360safe.com` / `*.huorong.cn` | 点击下载 360 急救箱 / 火绒专杀（先探测版本再下载） | 无 |
@@ -765,6 +815,7 @@ SilverFoxBlocker/
 | 13d | ~~`github.com/…/releases/latest`~~（**v2.17.12 起本线已下线**：不再有 GitHub 版本查询） | —（不再发生） | 无 |
 | 13e | ~~`gitee.com`（OpenAPI `/api/v5/repos/…/releases/latest`）~~（**v2.17.12 起本线已下线**；`gitee.com` 仍用于仓库 / 隐私政策镜像与云端名单兜底） | —（版本查询不再发生） | 无 |
 | 13f | `addons.mozilla.org/api/v5/addons/addon/silverfoxblocker/`（AMO 公开 API） | 你点「从 Firefox Add-ons 检查更新」；或该通道的「自动检查更新」开着（每 6 小时一次） | 无。GET 公开 JSON 里的 `current_version.version`，10s 超时、无鉴权、无 Cookie、无请求体；不下载安装包、不上传任何本地数据。Mozilla 侧能看到请求 IP 与时间 |
+| 14 | `api.silverfoxblocker.dpdns.org/auto-report`（同域，不是新目标） | 在「检测拦截」页底部开启「自动上报可疑站点（脱敏指纹）」后（**默认关闭**）：每天最多一次自动批次（24 小时 + 0~3 小时抖动；积压 ≥80 条且距上次 ≥1 小时可提前；失败退避 1h / 6h / 24h，最多 3 次），或在「规则与名单 → 自动上报（本地记录）」点「立即上报一次」 | POST `sf-auto-batch-1`（≤30 条 / ≤256 KB）：仅含三态策略 `sf-rp-1` 的 1/2 态字段（判定 / 分数 / 理由码、结构指纹哈希、模板与 CMS / 框架 / 品牌槽位布尔、token 集合、文件名模式、入口与行为计数；主机 / 路径列表改传逐项 64-bit 哈希，≤24 项 / 组）；**`host` / `landing` / `brands` / `vendors` / `publishers` / `generator` 等 0 态字段永不离机**；`X-SF-Ts` + `X-SF-Sig` HMAC-SHA256 签名（复用 `SECRET_DATA`，签名含 `/auto-report`），无 `X-API-Key`；Worker 原样存 Cloudflare KV 90 天（`auto_batch_*`，IP 每日 ≤10 批 `auto_rate_*` 24h），不发邮件、不调用 Brevo；Cloudflare 日志记录来源 IP |
 
 ### 部署反馈 Worker（v1.14.9 起必须配 `SECRET_DATA`，并建议同时开 Turnstile）
 
@@ -959,6 +1010,7 @@ curl -s -H "X-API-Key: $LIST_API_KEY" https://api.silverfoxblocker.dpdns.org/hea
 ## 🔒 隐私
 
 - 检测、评分、名单比对与拦截全部在本地完成；不建立账号、不接入统计或崩溃上报，**不保存、不上传任何浏览历史**（评分时只读当前这一页的 URL 与 DOM，读完即弃）。唯一的「自动跟随」是对**已判危**页面的同源跳转端点做一次后台重访（见《网络请求清单》第 3b 项）：不新增第三方、不附带任何本地数据，可在「拦截行为 → 运行时取链探测」关闭。
+- **可选自动上报（默认关闭）**：在「检测拦截」页底部开启后，才会把候选页的本地明细记在本机（`sfAutoReportStore`：主机、落地路径（不含查询串）、品牌 / 厂商标识、目标主机与 `sf-auto-1` 载荷；≤300 主机 × 5 指纹、14 天过期），并每日最多发一个批次到既有 Worker 的 `/auto-report`；批次只含 1/2 态字段（0 态域名 / 路径 / 品牌 / 厂商 / 发布者 / generator 原文永不离机；主机 / 路径列表改传逐项哈希），Worker 原样存 KV 90 天、不发邮件。可在卡片上随时清空本地记录或关掉开关。
 - **会联网，但只发域名 / URL 或取公开名单**：默认开启的 RDAP / ICP 只发送**注册域名**；合作者官网名单（本地官网快照）默认每 15 天从 `site-directory-cache.pages.dev` 拉取一次公开 JSON（只发普通 GET，不带任何本地数据，可在设置页关闭）；威胁情报源（VirusTotal / GSB / URLhaus / NetAPI / FoxAPI）**默认关闭**，开启后发送当前页面的域名或 URL，绝不发送页面正文、Cookie、表单内容或任何标识符。完整清单见《网络请求清单》。
 - 设置与统计只写本机 `storage` / IndexedDB；`storage.sync` 的跨设备同步由浏览器账号决定，**不经过作者服务器**。
 - **两个例外需要你主动点击**：反馈邮件与名单上报会把你填写的内容发给作者，Worker 还会在邮件中附上来源 IP 用于限流与溯源；不想分享就不要点。搜索结果徽章只在结果页本地读取链接与标题判级（不打开结果页、不落盘、不上传）；点徽章上的「上报此站点」只对该结果主机查一次域名年龄与备案，且在面板内二次点击后才会发送站点上报。
@@ -1006,7 +1058,7 @@ curl -s -H "X-API-Key: $LIST_API_KEY" https://api.silverfoxblocker.dpdns.org/hea
 |---|---|---|---|
 | 后台模型 | `background.service_worker` | MV3 是 **event page**，只认 `background.scripts`，且**没有 `importScripts`** | manifest 两个键同时写；`background.js` 用 `typeof importScripts === 'function'` 判环境，Firefox 下依赖由 manifest 按 `iocs → analyzer → liststore → crypto-helper → background` 顺序加载 |
 | 扩展 ID | 不需要 | MV3 签名必须固定 ID | `browser_specific_settings.gecko.id = silverfoxblocker@silverfoxblocker.dpdns.org` |
-| 数据声明 | 无此字段 | 2025-11-03 起新扩展必须声明，缺失或不准确直接拦提交 | `data_collection_permissions.required = ["browsingActivity"]`，不写 `optional`。原因：**默认开启的 RDAP 域名年龄查询会把当前页的注册域名发给 `rdap.org`**，Mozilla 对 `browsingActivity` 的定义明确包含「網域 / URL」，所以它属于「安装即发生」的外发；原先报 `["none"]` 是低报。ICP 备案核验自 v3.24.16 起也默认开启（同样只发域名、仅按判定需要触发），与 RDAP 一并由这一项覆盖；其余外发项（五个情报源、社区 / 云端名单）全部默认关闭或需点击 |
+| 数据声明 | 无此字段 | 2025-11-03 起新扩展必须声明，缺失或不准确直接拦提交 | `data_collection_permissions.required = ["browsingActivity"]`，不写 `optional`。原因：**默认开启的 RDAP 域名年龄查询会把当前页的注册域名发给 `rdap.org`**，Mozilla 对 `browsingActivity` 的定义明确包含「網域 / URL」，所以它属于「安装即发生」的外发；原先报 `["none"]` 是低报。ICP 备案核验自 v3.24.16 起也默认开启（同样只发域名、仅按判定需要触发），与 RDAP 一并由这一项覆盖；其余外发项（五个情报源、社区 / 云端名单、可选自动上报）全部默认关闭或需点击；自动上报开启后仅发送 1/2 态脱敏字段（不含域名 / 路径 / 品牌 / 厂商 / 发布者原文，主机 / 路径列表为逐项哈希） |
 | 主机权限 | 安装即授予 | 安装时也会授予（Firefox 127+），但**用户可随时撤销** | 设置页与弹窗各有一条 `.perm-gate` 提示条：`permissions.contains({origins:['<all_urls>']})` 为假时出现，点按钮才 `permissions.request`（必须在点击手势里） |
 | ICP 备案核验 | 默认**开** | 默认**开**（v3.24.16 起与 Chromium 一致；仅按判定需要发送域名，可关） | 该项会把当前页 / 结果主机域名发给 `uapis.cn`，属 browsingActivity（已由 `required` 声明）；两处默认值必须同步（`background.js` 的 `DEFAULTS` 与 `ui/options.js` 的 `DEFAULTS`） |
 | 系统通知 | 支持 `buttons` + `onButtonClicked` | **只支持** `type / title / message / iconUrl`，`buttons` 被静默忽略 | 通知参数按环境展开：Firefox 不传 `buttons`，文案改成「点这条通知打开……」 |
@@ -1080,7 +1132,7 @@ This repository is the **Firefox-only line**. It is hard-isolated from the Chrom
 
 | Item | Value |
 |---|---|
-| Current version | v4.26.16 (`manifest.json` is the source of truth) |
+| Current version | v4.28.16 (`manifest.json` is the source of truth) |
 | Platform | Mozilla Firefox 140+ / Firefox for Android 142+ |
 | Add-on ID | `silverfoxblocker@silverfoxblocker.dpdns.org` (fixed, required for signing) |
 | Permissions | 7 API permissions + host access to all sites |
@@ -1174,6 +1226,7 @@ In short:
 - Threat-intelligence sources and community blocklists are **off by default** and need your own API key or an explicit opt-in.
 - E-mail feedback and list reports go out **only when you press the button**; the mail carries your IP, because any mail server records the sending host unless a relay strips it. Don't press the button if that matters to you. Search-result badges only read result links and titles locally on the search page (the result page is never opened, nothing stored or uploaded); clicking "Report this site" on a badge runs one domain-age and one ICP lookup for that result host, and a site report is sent only after a second click inside the panel.
 - The extension's own Worker is used for the public list and for relaying those two user-initiated messages. It is not a telemetry endpoint.
+- **Optional automatic reporting is off by default.** Only after you enable it on the Detection and blocking page does the extension keep local candidate records (`sfAutoReportStore`: up to 300 hosts × 5 fingerprints, 14-day expiry) and send at most one daily batch to the Worker path `/auto-report`. Batches carry state-1/2 fields only — host, landing path, brand / vendor names, JSON-LD publishers and generator text never leave the device; host/path lists become per-item 64-bit hashes — and the Worker stores them in KV for 90 days without sending e-mail. You can clear local records or switch it off at any time.
 
 ## Network requests
 
@@ -1192,6 +1245,7 @@ Every destination the extension can reach is listed here — nothing outside thi
 | `challenges.cloudflare.com` (inside the Worker-served challenge page) | you press send and the server has the human check enabled | your IP and ordinary request headers; never the text you typed |
 | `weishi.360.cn` / `baoku.360.cn` / `dl.360safe.com` / `*.huorong.cn` / `devbuilds.s.kaspersky-labs.com` / `adwcleaner.malwarebytes.com` | you click a rescue-tool download | nothing; the file itself, which the extension never executes or reads |
 | `gitee.com`, Lanzou, 123pan, Afdian | you click a link in the About page | nothing; a normal tab open, with no injected parameters |
+| `api.silverfoxblocker.dpdns.org/auto-report` (same host, new path; **off by default**) | only after you enable "Auto-report suspicious sites (sanitized fingerprint)" (daily batch, at most once per 24 h + 0–3 h jitter, early flush when ≥80 items are pending and ≥1 h since the last send, or "Report now" in Settings) | POST `sf-auto-batch-1` (≤30 items / ≤256 KB), HMAC-SHA256 signed (`X-SF-Ts` / `X-SF-Sig`, same `SECRET_DATA`, path in signature), no `X-API-Key`: state-1/2 fields only (verdict, score, reason codes, fingerprint/template hashes, CMS/framework/brand-slot booleans, token sets, filename pattern, entry/behaviour counts; host/path lists as per-item 64-bit hashes, ≤24 per group); **state-0 fields `host`, `landing`, `brands`, `vendors`, `publishers`, `generator` never included**; stored as-is in Cloudflare KV for 90 days, ≤10 batches/day/IP, no e-mail |
 
 **Update checks are opt-in and only ask AMO.** Since v2.17.12 the version row has a single button — `Check on Firefox Add-ons`, which reads `current_version.version` from AMO's public API. Only a public version number is read; nothing is uploaded and no installer is downloaded. The background repeats that lookup every 6 hours while its auto-check switch is on (**ON by default**, one click to turn off), and the notification switch stays OFF until you enable it — so a fresh install makes two periodic requests: the 24-hour cloud-list sync and the 6-hour AMO version check, both reading public data only. The GitHub check, the "check environment" button and the "local build" row were removed on this line: Firefox has no developer mode, so a package downloaded from GitHub cannot be installed anyway.
 
