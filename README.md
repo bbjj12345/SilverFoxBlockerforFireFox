@@ -2,7 +2,7 @@
 
 **语言 / Language:** 简体中文（本页）· [English ↓](#english)
 
-Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v4.28.16**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
+Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v4.29.16**，以 `manifest.json` 的 `version` 为准；**本仓库是 Firefox 专用线，与 Chromium 线 `../SilverFoxBlocker` 硬隔离** —— `background` 只写 `scripts`、不写 `service_worker`，只保留 `browser_specific_settings.gecko`，见「🦊 Firefox（AMO）适配」），用于检测并拦截「银狐木马（Silver Fox / 游蛇）」相关的钓鱼站、仿冒官网和恶意下载入口。
 
 **检测、评分、名单比对与拦截全部在本地完成**，不依赖在线服务即可工作。默认开启的 RDAP 域名年龄查询与 ICP 备案核验只发送**注册域名**（二者均可关闭，关闭后不再发出对应请求）；云端黑 / 白名单（默认每 24 小时自动同步一次，可关，也可只手动点击）、威胁情报 API、社区黑名单（默认关闭，需你主动开启）都是可选的增强项。当前版本包含 41 维加权检测引擎、六类名单（云端 / 内置 / 自定义 × 黑白）与三层“例外”放行层、下载与自动下载拦截、云端名单手动同步（Worker 侧 GitHub 优先、Gitee 回落）、可选四家威胁情报与五份社区黑名单、六款急救工具下载引导（含自制 SilverFoxCleaner）、22 篇中英双语的应急处置方案、13 件其他急救工具与 12 件其他清理工具，界面明暗四档（黑暗 / 明亮 / 跟随系统 / 反转系统），以及 GitHub / Firefox Add-ons（AMO）/ Gitee / 蓝奏云四个更新入口。
 
@@ -21,7 +21,29 @@ Mozilla Firefox（140+）浏览器扩展（Manifest V3，当前版本 **v4.28.16
 
 ---
 
-## 🆕 本次更新（v4.28.16）：可选自动上报（本地明细 + 每日脱敏批次）与修复 / Optional automatic reporting (local records + daily sanitized batches) and fixes
+## 🆕 本次更新（v4.29.16）：危险页网络级硬拦截（可选开关）、下载拦截诚实化与自动上报调度修复 / Optional network-level hard blocking, honest download blocking and auto-report scheduling fix
+
+**中文**
+
+- **新增可选「危险页网络级硬拦截」（默认关闭）**：申请 `declarativeNetRequest` 权限（共 8 项 API + `<all_urls>`），在「检测拦截」页「分析期间」卡片顶部默认关闭项分组新增开关（`storage.sync.netBlockDownloads`，默认 `false`）。开启后，对已被判定危险（danger）的主机下发本地 24 小时动态 block 规则（按 `initiatorDomains`），阻断该页发起的框架 / XHR / fetch / object / ping / media / websocket / other 等子资源下载型请求，使请求在发出前即被浏览器拦下（IDM 等外部下载器拿不到 URL）；不读取请求或响应内容、不改写 URL、不注入请求头，规则只在本机。顶层 `main_frame` 导航一律放行（普通页面导航交给 AdGuard / uBlock 等拦截扩展，避免把其「继续访问」顶成错误页）；仅匹配下载文件后缀 / download 路径的窄 `main_frame` 规则已写好但注释预留（先观察效果）；按标签页限定 + 会话规则（session + `tabIds` + 短 TTL）的方案也以注释留档（会漏新开标签 / 其它已开标签 / 跳转落地窗口，暂不启用，先观察 24h 主机级规则效果）。关闭开关或「完全放行」立即清空规则。
+- **下载拦截诚实化**：`src/app/download/block.js` 先核验 `downloads.cancel` 回调结果（`runtime.lastError` / `item.state`）再决定是否提示「已拦截」并计次；条目已被接管（gone / complete / 取消失败）时改提示「可能已被其他下载器接管」且不计次；新增 `eraseOnly`（只排擦除、不重复 cancel）。
+- **修复自动上报每日批次不触发**：每日周期闹钟按「创建时刻」每 24h 响一次，而 `nextRunAt` 带 0~3h 抖动 / 失败退避；闹钟响在 `nextRunAt` 之前会被判 `not-due` 跳过，下一次再等 24h。`not-due` / `empty` 结果补带 `nextRunAt`，新增一次性到期闹钟 `sfAutoReportDue` 按 `nextRunAt` 精确对表（每日闹钟保留兜底，启动 / worker 唤醒 / 开关变化均对表）。
+- **修复搜索页最后一个折叠结果展开后仍不显示**：页面重渲染把结果容器换成仍带折叠态的副本时，`ensureFoldFor()` 以存活占位条的状态回写容器，重扫后保持用户已选的「展开」。
+- **设置页调整**：「分析期间……」卡片（拦截行为区）整体移到检测维度上方并首屏同时展开；卡片顶部先列三个默认关闭开关（嗅探硬拦截 / 自动上报 / 网络级硬拦截）；网络级硬拦截说明改为按 24h 主机级规则 + 与 AdGuard / uBlock 共存口径；网络级硬拦截说明删除「需要新增『拦截任意页面内容』权限」改为「是否开启本项、或是否放行危险页面请自行判断」；搜索折叠说明去掉「（L1）」。
+- **文档与商店文案**：README / PRIVACY 权限表（8 项 API 权限，新增 `declarativeNetRequest` 理由与「未申请的敏感权限」调整）、`docs/privacy/index.html` 与 4 份商店上架文案同步更新。
+- 版本号同步到 **v4.29.16**。
+
+**English**
+
+- **New optional "Network-level hard block on dangerous pages" (OFF by default)**: adds the `declarativeNetRequest` permission (8 API permissions + `<all_urls>`) and a switch at the top of the "While analyzing…" card in Detection and blocking (`storage.sync.netBlockDownloads`, default `false`). When enabled, local 24-hour dynamic block rules (`initiatorDomains`) are installed for hosts judged dangerous, blocking download-triggering subresource requests (sub_frame / object / xmlhttprequest / ping / media / websocket / other) initiated by that page so the request never leaves the browser (IDM and other external downloaders cannot get the URL); no request or response content is read, no URL is rewritten and no header is injected; rules stay local. Top-level `main_frame` navigation is always allowed (ordinary navigation stays with AdGuard / uBlock Origin so their "Continue" flow is not turned into an error page); a narrow `main_frame` rule (download extensions / download paths) is written but kept commented out to observe the effect first; the tab-scoped session + `tabIds` + short-TTL variant is also kept commented out (it misses new tabs, other open tabs and landing windows). Turning the switch off or choosing "Allow site completely" clears the rules immediately.
+- **Honest download blocking**: `src/app/download/block.js` now verifies the `downloads.cancel` result (`runtime.lastError` / `item.state`) before showing "blocked" and counting it; if the item was already taken over (gone / complete / cancel failed) it reports takeover without counting; adds `eraseOnly`.
+- **Fix: daily auto-report batch not firing**: the periodic alarm fires every 24 h from its creation time while `nextRunAt` carries 0–3 h jitter / retry backoff, so an early tick was skipped as `not-due` and the next chance was a day later. Skipped results now include `nextRunAt` and a one-shot due alarm `sfAutoReportDue` is scheduled exactly at `nextRunAt` (the daily alarm stays as fallback; startup / worker wake / settings changes reschedule).
+- **Fix: last folded search result stayed hidden after expanding**: when a re-render replaces the result container with a folded copy, `ensureFoldFor()` now writes the surviving bar state back to the container.
+- **Options layout**: the "While analyzing…" card (behavior section) moved above the detection dimensions and is expanded together on first paint; the three off-by-default switches are listed first; the download-block switch text now defers to the user's own judgement; the SERP fold note drops "(L1)".
+- **Docs & store listings**: README / PRIVACY permission tables (8 API permissions, `declarativeNetRequest` justification), `docs/privacy/index.html` and the four store listings are updated.
+- Version bumped to **v4.29.16**.
+
+## 🕘 上一版（v4.28.16）：可选自动上报（本地明细 + 每日脱敏批次）与修复 / Optional automatic reporting (local records + daily sanitized batches) and fixes
 
 **中文**
 
@@ -716,7 +738,7 @@ SilverFoxBlocker/
 
 ## 🔑 权限说明
 
-`manifest.json` 只申请 **7 项 API 权限 + 1 项主机权限**，每一条都对应一个你能直接看到的动作，没有「先申请着、以后可能用」的权限。
+`manifest.json` 只申请 **8 项 API 权限 + 1 项主机权限**，每一条都对应一个你能直接看到的动作，没有「先申请着、以后可能用」的权限。
 
 | 权限 | 具体用在哪 | 申请理由 | 不授予的后果 | 外发数据 |
 |---|---|---|---|---|
@@ -727,11 +749,12 @@ SilverFoxBlocker/
 | `notifications` | 高风险站点 / 下载被拦时发系统原生通知 | 页面被立刻关掉、或命中发生在后台标签页时，页面内横幅你看不到 | 只在页面里提示 | 否（内容本机生成） |
 | `alarms` | ① 四组每日更新任务（OpenPhish / PhishDestroy / HaGeZi / 两份 AdBlock 格式名单共用一组），覆盖 **5 份**社区名单；② 「自动更新」云端名单的 24 小时同步；③ 「立即更新」一次性任务。**版本号查询的 6 小时闹钟随「自动检查更新」注册（默认开，关掉即不再排任务）** | MV3 不允许常驻定时器，`setInterval` 在 SW 回收后失效 | 社区名单与云端名单都只能手动刷新 | 否 |
 | `webRequest` | **只读、非阻塞**监听真实导航的 302 跳转（`onBeforeRedirect`）做被动提前学习；**不阻断、不改写、不注入请求头**，因此不需要 `webRequestBlocking`；不再打开探测标签页 | `webNavigation` 只给顶层导航，看不到解析器跳转后的真实目标；同源端点后面的载荷域只能靠请求本身看见 | 「运行时取链」维度失效 | 否（不发往任何第三方） |
+| `declarativeNetRequest` | 默认关闭的「危险页网络级硬拦截」（开关在「检测拦截」页底部）：开启后仅对已判危（danger）主机按 `initiatorDomains` 对该页发起的框架 / XHR / fetch / other 等子资源下载型请求下发本地 block 规则（顶层 `main_frame` 导航一律放行，避免把 AdGuard / uBlock 等拦截扩展的「继续访问」顶成错误页；带 `regexFilter` 的 main_frame 规则已注释预留，先观察放行效果）；不读取请求或响应内容、不改写 URL 或请求头；主机表 `sfNetBlockHosts` 存 `storage.session`（关浏览器即清、单条 24h 过期），关闭开关或「完全放行」后立即清空规则 | 外部下载器（IDM 等）能绕过浏览器下载栈；只有网络层能在请求发出前阻断 | 关闭时维持原有页面层 / 下载栈拦截；开启后危险页的下载请求发不出去 | 否（规则仅在本机） |
 | `host_permissions: <all_urls>` | ① 内容脚本在 `document_start` 注入所有 http(s) 页面做实时检测与下载拦截；② 后台请求 RDAP / ICP / 情报源 / 名单 CDN / 工具官网；③ 扩展页面直接读名单镜像（Gitee raw 不带 CORS 头也能读） | 投放站每天换域名，无法预先枚举主机；要把「任意站点」都纳入检测，只能申请全站主机权限 | 只能对固定站点生效，等于没有防护 | 请求目标由代码里的固定清单决定（见下一节），该权限本身不产生任何请求 |
 | `web_accessible_resources` | 页面内浮层加载打包字体 `fonts/SmileySans-Oblique.woff2`、搜索结果页折叠条加载打包图标 `icons/icon48.png`；「关于」页读 `sponsors.json` | 浮层渲染在第三方页面里，字体文件必须允许该页面请求 | 浮层回退系统字体，功能不受影响 | 否（只是把打包内静态文件暴露给页面，不含用户数据） |
 | `content_security_policy` | `script-src 'self'`、`object-src 'self'`；`connect-src 'self' https:` | 前者保证「不执行远程代码」由浏览器强制；后者是连接 HTTPS 接口所必需，**没有做域名白名单**，实际目标仍由代码固定清单决定 | —— | 否 |
 
-**未申请的敏感权限**：`tabs`（`tabs.create` / `tabs.sendMessage` 不需要它，读标签 URL 由主机权限覆盖）、`cookies`、`history`、`bookmarks`、`declarativeNetRequest` / `webRequestBlocking`（不做全量网络拦截、不阻断也不改写任何请求；`webRequest` 只作非阻塞观察）、`scripting`（内容脚本走 manifest 静态声明）、`nativeMessaging`、`identity`、`management`、`clipboardRead` / `clipboardWrite`（复制提取码用 `navigator.clipboard.writeText`，扩展页面本身就有该能力）、`geolocation`。
+**未申请的敏感权限**：`tabs`（`tabs.create` / `tabs.sendMessage` 不需要它，读标签 URL 由主机权限覆盖）、`cookies`、`history`、`bookmarks`、`webRequestBlocking`（不做全量网络拦截、不阻断也不改写请求；`webRequest` 只作非阻塞观察；`declarativeNetRequest` 已申请，但仅在默认关闭的开关开启后对已判危主机下发本地 block 规则）、`scripting`（内容脚本走 manifest 静态声明）、`nativeMessaging`、`identity`、`management`、`clipboardRead` / `clipboardWrite`（复制提取码用 `navigator.clipboard.writeText`，扩展页面本身就有该能力）、`geolocation`。
 
 > 审核备注：全部权限均可用「关于」页与工具栏弹窗里的功能逐条复现；把任一权限移除，上表「不授予的后果」一栏描述的功能就会消失。完整的逐项理由（含可直接粘贴到商店表单的版本）见 [PRIVACY.md § 八](./PRIVACY.md)。
 
@@ -743,7 +766,7 @@ SilverFoxBlocker/
    ```bash
    python tools/build_release.py
    ```
-   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v4.28.16.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
+   产出 `Release/SilverFoxBlocker_for_FireFox/SilverFoxBlocker_v4.29.16.zip`：`background` 只有 `scripts`、保留 `browser_specific_settings.gecko`（固定 ID / 140.0 / 数据声明）与 `gecko_android.strict_min_version 142.0`。脚本会自检这几项，不合格直接报错、不产出「看起来成功」的包。
 
    只压**运行时**文件（`manifest.json` 必须在压缩包根目录，不能再套一层文件夹）。下列目录是开发/后端产物，**不要**打进包：`tools/`（打包脚本、网页加密工具）、`Cloud/`（密文快照）、`worker/` + `wrangler.toml`（Cloudflare Worker 后端）、`.bak_*` 与 `.bak/`、`.bg_*.js`、`.workbuddy/`。
    打包后核对：根目录第一层应只有 `manifest.json`、`background.js`、`crypto-helper.js`、`sponsors.json`、`content/`、`rules/`、`ui/`、`icons/`、`fonts/`、`_locales/`、`LICENSE`、`README.md`、`PRIVACY.md`。
@@ -1092,7 +1115,7 @@ node tools/test-firefox-boot.js      # 按 background.scripts 顺序、在没有
 
 6) **第三方数据源**（全部**运行时拉取、不打包**，默认关闭）：HaGeZi TIF / uBlock Origin Badware / Dandelion Sprout Anti-Malware / OpenPhish / PhishDestroy，分发经 `cdn.jsdelivr.net` 与 `raw.githubusercontent.com`。
 
-> 为什么「云端更新名单」不算远程代码：AMO 政策的分界线是「**数据**还是**可执行代码**」。云端返回的是 JSON 数组（域名 / 品牌词→官网映射 / 例外），落 `chrome.storage.local` 后**只做字符串比对**；全仓库没有 `eval` / `new Function` / 动态 `<script src>` / 远程 HTML-CSS 注入，CSP 仍是 `script-src 'self'`，也没有 `declarativeNetRequest` 动态规则下载。审核若追问加密载荷（`Cloud/*.json.enc`），答复口径：AES-GCM 只包裹同一份域名清单，键随包分发、仅用于防篡改与缓存版本校验，解密后仍是纯数据。
+> 为什么「云端更新名单」不算远程代码：AMO 政策的分界线是「**数据**还是**可执行代码**」。云端返回的是 JSON 数组（域名 / 品牌词→官网映射 / 例外），落 `chrome.storage.local` 后**只做字符串比对**；全仓库没有 `eval` / `new Function` / 动态 `<script src>` / 远程 HTML-CSS 注入，CSP 仍是 `script-src 'self'`，也没有通过 `declarativeNetRequest` 下发或下载任何远程规则（本地动态 block 规则只在用户开启默认关闭的「危险页网络级硬拦截」后、对已判危主机在本机生成，不含远程规则或脚本）。审核若追问加密载荷（`Cloud/*.json.enc`），答复口径：AES-GCM 只包裹同一份域名清单，键随包分发、仅用于防篡改与缓存版本校验，解密后仍是纯数据。
 
 ---
 
@@ -1132,7 +1155,7 @@ This repository is the **Firefox-only line**. It is hard-isolated from the Chrom
 
 | Item | Value |
 |---|---|
-| Current version | v4.28.16 (`manifest.json` is the source of truth) |
+| Current version | v4.29.16 (`manifest.json` is the source of truth) |
 | Platform | Mozilla Firefox 140+ / Firefox for Android 142+ |
 | Add-on ID | `silverfoxblocker@silverfoxblocker.dpdns.org` (fixed, required for signing) |
 | Permissions | 7 API permissions + host access to all sites |
@@ -1210,7 +1233,7 @@ Every permission maps to a feature you can see.
 
 **Firefox lets you revoke "access your data for all websites" at any time.** If you do, the content script stops being injected and the extension appears to do nothing. Both the settings page and the popup then show a *permission not granted* bar with a re-authorise button; the request is only made inside that click. Nothing is requested and no page is read until you press it.
 
-**Deliberately not requested:** `tabs`, `cookies`, `history`, `bookmarks`, `scripting`, `declarativeNetRequest`, `webRequestBlocking`, `nativeMessaging`, `identity`, `management`, `clipboardRead`, `clipboardWrite`, `geolocation`. In particular there is **no blocking web request** anywhere in this extension: it never blocks, rewrites or injects headers, and it never reads response bodies.
+**Deliberately not requested:** `tabs`, `cookies`, `history`, `bookmarks`, `scripting`, `webRequestBlocking`, `nativeMessaging`, `identity`, `management`, `clipboardRead`, `clipboardWrite`, `geolocation`. In particular there is no blocking `webRequest` (`webRequestBlocking`); the optional, off-by-default `declarativeNetRequest` switch only generates local dynamic block rules for requests initiated by hosts already judged dangerous, and it never reads response bodies, rewrites URLs or injects headers.
 
 ## Privacy
 
