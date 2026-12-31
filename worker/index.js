@@ -674,7 +674,12 @@ function newestCloudVersion(a, b) {
 function parseList(text) {
   let j;
   try { j = JSON.parse(text); } catch (e) { return { ok: false, why: "不是合法 JSON（可能拿到登录页/错误页）" }; }
-  if (!j || !Array.isArray(j.domains)) return { ok: false, why: "JSON 里没有 domains 数组" };
+  // 2026-12-31：聚类快照（sf-cluster-1）没有 domains 数组，改用 clusters 数组校验；
+  //   否则 /list?type=cluster 会被当成「不是名单」报 502。
+  if (j && !Array.isArray(j.domains) && Array.isArray(j.clusters)) {
+    return { ok: true, json: j, count: j.clusters.length, version: cloudVersionOf(j) };
+  }
+  if (!j || !Array.isArray(j.domains)) return { ok: false, why: "JSON 里没有 domains 数组（也不是带 clusters 数组的聚类快照）" };
   // 旧：return { ok: true, json: j, count: j.domains.length };
   return { ok: true, json: j, count: j.domains.length, version: cloudVersionOf(j) };
 }
@@ -1674,8 +1679,12 @@ async function sendHealthMail(env, summary) {
 //   签名串同样包含路径，因此 /auto-report 的签名不能搬到 /send 上复用。
 //   请求体只允许 sf-rp-1 三态策略的 1/2 态字段：出现 0 态键（host/landing/brands/
 //   vendors/publishers/downloadHosts/generator/hosts/items/targetHosts）即整批拒绝，
-//   防止客户端回归时把隐私字段带上行。批次原样存 KV（AUTO_REPORT_KV 优先，其次
-//   RATE_LIMIT_KV / HEALTH / LIST_CACHE），默认保留 90 天，供离线聚类取用。
+//   防止客户端回归时把隐私字段带上行；2026-12-31 起允许受控站点字段：
+//   siteDomain（注册域，用于人工复核聚类）、reviewUrl（仅用户另开「附带完整页面地址」
+//   开关时出现的完整 URL，含查询串）、siteHost（仅用户另开「附带完整主机名」开关时
+//   出现的完整主机名）与 siteHostHash（每批轮换盐的 16 位十六进制主机哈希，同批可比较、
+//   跨批不可关联，用于数簇内主机数 / 去重）。批次原样追加存 KV（AUTO_REPORT_KV 优先，其次
+//   RATE_LIMIT_KV / HEALTH / LIST_CACHE），默认保留 90 天，供离线聚类与人工复核取用。
 // ============================================================================
 var AUTO_REPORT_MAX_BYTES = 300 * 1024;
 var AUTO_REPORT_MAX_ITEMS = 50;
@@ -1745,6 +1754,30 @@ async function handleAutoReport(request, env, cors) {
     var bad = autoReportForbiddenKey(it, 0, "");
     if (bad) {
       return autoReportJson({ ok: false, error: "FORBIDDEN_FIELD", field: bad, index: i }, 400, cors);
+    }
+    // 2026-12-31：允许的明文站点字段只有两个 —— 注册域 siteDomain（必填语义在客户端保证，这里可选校验）
+    //   与完整页面地址 reviewUrl（仅用户开启附带完整 URL 开关时出现）；格式不合法整批拒绝。
+    if (it.siteDomain !== undefined) {
+      if (typeof it.siteDomain !== "string" || it.siteDomain.length > 120 ||
+          !/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(it.siteDomain) || it.siteDomain.indexOf("..") !== -1) {
+        return autoReportJson({ ok: false, error: "INVALID_SITE_DOMAIN", index: i }, 400, cors);
+      }
+    }
+    if (it.reviewUrl !== undefined) {
+      if (typeof it.reviewUrl !== "string" || it.reviewUrl.length > 1024 || !/^https?:\/\//i.test(it.reviewUrl)) {
+        return autoReportJson({ ok: false, error: "INVALID_REVIEW_URL", index: i }, 400, cors);
+      }
+    }
+    if (it.siteHost !== undefined) {
+      if (typeof it.siteHost !== "string" || it.siteHost.length > 120 ||
+          !/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(it.siteHost) || it.siteHost.indexOf("..") !== -1) {
+        return autoReportJson({ ok: false, error: "INVALID_SITE_HOST", index: i }, 400, cors);
+      }
+    }
+    if (it.siteHostHash !== undefined) {
+      if (typeof it.siteHostHash !== "string" || !/^[0-9a-f]{16}$/.test(it.siteHostHash)) {
+        return autoReportJson({ ok: false, error: "INVALID_SITE_HOST_HASH", index: i }, 400, cors);
+      }
     }
   }
   var kv = env.AUTO_REPORT_KV || env.RATE_LIMIT_KV || env.HEALTH || env.LIST_CACHE || null;
@@ -1856,7 +1889,8 @@ var index_default = {
 
       const type = url.searchParams.get("type") || "black";
       // 2026-12-25：type=gray → graylist.json（模板站 / 流量池灰名单，仅 warn）
-      const fileName = type === "white" ? "whitelist.json" : (type === "gray" ? "graylist.json" : "blacklist.json");
+      // 2026-12-31：type=cluster → cluster-snapshot.json（自动上报聚类快照，仅 warn）
+      const fileName = type === "white" ? "whitelist.json" : (type === "gray" ? "graylist.json" : (type === "cluster" ? "cluster-snapshot.json" : "blacklist.json"));
       const diag = url.searchParams.get("diag");
       // ?force=gitee / ?force=github：只走指定的那一个源，用来「强行验证备源」。
       // 正常同步（扩展）永远不带这个参数，所以线上行为仍然是 GitHub 优先、Gitee 兜底。

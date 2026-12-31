@@ -2,7 +2,7 @@
  * ⚠️ 本文件是构建产物，请勿直接编辑。
  *    源码：src/entries/background.js（+ src/domain/download/**、src/app/background/**）
  *    构建：node build/build.mjs
- *    版本：4.29.16
+ *    版本：4.30.16
  * 拆分前的单文件原件保留在 .bak/ 快照与 git 历史里。
  */
 var SFBundleBackground = (() => {
@@ -1223,15 +1223,21 @@ var SFBundleBackground = (() => {
     CLOUD_ALARM: () => CLOUD_ALARM,
     CLOUD_API: () => CLOUD_API,
     CLOUD_API_KEY: () => CLOUD_API_KEY,
+    CLOUD_CLUSTER_API_TIMEOUT: () => CLOUD_CLUSTER_API_TIMEOUT,
+    CLOUD_CLUSTER_KEY: () => CLOUD_CLUSTER_KEY,
+    CLOUD_CLUSTER_MIRROR: () => CLOUD_CLUSTER_MIRROR,
+    CLOUD_CLUSTER_MIRROR_TIMEOUT: () => CLOUD_CLUSTER_MIRROR_TIMEOUT,
     CLOUD_GRAY_API_TIMEOUT: () => CLOUD_GRAY_API_TIMEOUT,
     CLOUD_GRAY_KEY: () => CLOUD_GRAY_KEY,
     CLOUD_GRAY_MIRROR_TIMEOUT: () => CLOUD_GRAY_MIRROR_TIMEOUT,
     CLOUD_KEYS: () => CLOUD_KEYS,
     CLOUD_MIRROR: () => CLOUD_MIRROR,
     CLOUD_PERIOD: () => CLOUD_PERIOD,
+    CLUSTER_PERIOD: () => CLUSTER_PERIOD,
     DUE_RATIO: () => DUE_RATIO,
     GRAY_PERIOD: () => GRAY_PERIOD,
     LAST_CLOUD_KEY: () => LAST_CLOUD_KEY,
+    LAST_CLUSTER_KEY: () => LAST_CLUSTER_KEY,
     LAST_GRAY_KEY: () => LAST_GRAY_KEY,
     LAST_VER_KEY: () => LAST_VER_KEY,
     NOTIFIED_VER_KEY: () => NOTIFIED_VER_KEY,
@@ -1245,6 +1251,7 @@ var SFBundleBackground = (() => {
     createBadge: () => createBadge,
     createCheck: () => createCheck,
     createCloudSync: () => createCloudSync,
+    createClusterSync: () => createClusterSync,
     createFetchJson: () => createFetchJson,
     createFlags: () => createFlags,
     createGraySync: () => createGraySync,
@@ -1277,6 +1284,28 @@ var SFBundleBackground = (() => {
   var GRAY_PERIOD = 1440;
   var CLOUD_GRAY_API_TIMEOUT = 8e3;
   var CLOUD_GRAY_MIRROR_TIMEOUT = 6e3;
+  var CLOUD_CLUSTER_KEY = "sfCloudCluster";
+  var LAST_CLUSTER_KEY = "sfAutoLastRunCluster";
+  var CLUSTER_PERIOD = 1440;
+  var CLOUD_CLUSTER_API_TIMEOUT = 8e3;
+  var CLOUD_CLUSTER_MIRROR_TIMEOUT = 6e3;
+  var CLOUD_CLUSTER_MIRROR = {
+    repo: "bbjj12345/SilverFoxBlocker",
+    branch: "main",
+    dir: "Cloud",
+    file: "cluster-snapshot.json.enc",
+    giteeBase: "https://gitee.com/bbjj12345/SilverFoxBlocker/raw/main/Cloud/",
+    proxies: [
+      { name: "gh-proxy.com", prefix: "https://gh-proxy.com/" },
+      { name: "ghfast.top", prefix: "https://ghfast.top/" },
+      { name: "ghproxy.net", prefix: "https://ghproxy.net/" },
+      { name: "ghfile.geekertao.top", prefix: "https://ghfile.geekertao.top/" },
+      { name: "gh.geekertao.top", prefix: "https://gh.geekertao.top/" },
+      { name: "ghproxy.cc", prefix: "https://ghproxy.cc/" }
+    ],
+    encryptPass: "aYGJ_rskoMvjXBjKCqQDqTjKMjMRNyH-",
+    encryptTag: "sfenc1"
+  };
   var CLOUD_MIRROR = {
     repo: "bbjj12345/SilverFoxBlocker",
     branch: "main",
@@ -2179,6 +2208,340 @@ var SFBundleBackground = (() => {
         return { ok: true, gray: cand.domains.length, version: payload.version, source: payload.source };
       } catch (e) {
         warn("[SilverFoxBlocker][灰名单] 写入失败：", e && e.message ? e.message : e);
+        return { ok: false, error: String(e && e.message ? e.message : e) };
+      }
+    }
+    function readFlag() {
+      return new Promise(function(r) {
+        try {
+          flags.read(function(f) {
+            r(!!(f && f.autoCloud));
+          });
+        } catch (e) {
+          r(true);
+        }
+      });
+    }
+    async function run(force) {
+      if (inFlight) return { skipped: "busy" };
+      if (!force && !await flags.due(LAST_KEY, period)) return { skipped: "not-due" };
+      inFlight = syncInner(force);
+      try {
+        return await inFlight;
+      } finally {
+        inFlight = null;
+      }
+    }
+    return { pull, run, isBusy: function() {
+      return !!inFlight;
+    } };
+  }
+
+  // src/domain/cluster-snapshot/index.js
+  var CLUSTER_SCHEMA = "sf-cluster-2";
+  var MAX_CLUSTERS = 200;
+  var MAX_TOKENS = 96;
+  var MAX_HASH_LIST = 16;
+  var MAX_BOILERPLATE = 64;
+  var MAX_REVOKED = 200;
+  var MIN_OVERLAP = 2;
+  var HEX_RE = /^[0-9a-f]{8,32}$/;
+  var ISO_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
+  function hexList(v, max) {
+    const out = [];
+    const seen = /* @__PURE__ */ Object.create(null);
+    const list = Array.isArray(v) ? v : [];
+    for (let i = 0; i < list.length && out.length < max; i++) {
+      const h = String(list[i] == null ? "" : list[i]).trim().toLowerCase();
+      if (!HEX_RE.test(h) || seen[h]) continue;
+      seen[h] = 1;
+      out.push(h);
+    }
+    return out;
+  }
+  function strList(v, max) {
+    const list = Array.isArray(v) ? v : [];
+    const out = [];
+    for (let i = 0; i < list.length && out.length < max; i++) {
+      const s = String(list[i] == null ? "" : list[i]).trim();
+      if (!s) continue;
+      const x = s.slice(0, 80);
+      if (out.indexOf(x) === -1) out.push(x);
+    }
+    return out;
+  }
+  function parseIsoMs(v) {
+    if (typeof v !== "string") return 0;
+    const s = v.trim();
+    if (!ISO_RE.test(s)) return 0;
+    const ms = Date.parse(s);
+    return isFinite(ms) ? ms : 0;
+  }
+  function parseSnapshot(raw, now) {
+    let j = raw;
+    if (typeof j === "string") {
+      try {
+        j = JSON.parse(j);
+      } catch (e) {
+        return null;
+      }
+    }
+    if (!j || typeof j !== "object" || Array.isArray(j) || !Array.isArray(j.clusters)) return null;
+    if (String(j.schema || "").trim() !== CLUSTER_SCHEMA) return null;
+    const reviewedAt = String(j.reviewedAt == null ? "" : j.reviewedAt).trim().slice(0, 40);
+    const expiresAt = String(j.expiresAt == null ? "" : j.expiresAt).trim().slice(0, 40);
+    const revMs = parseIsoMs(reviewedAt);
+    const expMs = parseIsoMs(expiresAt);
+    if (!revMs || !expMs || expMs <= revMs) return null;
+    const t = typeof now === "number" && isFinite(now) ? now : Date.now();
+    if (expMs <= t) return null;
+    const revoked = strList(j.revoked, MAX_REVOKED);
+    const revokedSet = /* @__PURE__ */ Object.create(null);
+    for (let i = 0; i < revoked.length; i++) revokedSet[revoked[i].toLowerCase()] = 1;
+    const boilerplate = hexList(j.boilerplate, MAX_BOILERPLATE);
+    const clusters = [];
+    for (let i = 0; i < j.clusters.length && clusters.length < MAX_CLUSTERS; i++) {
+      const c = j.clusters[i];
+      if (!c || typeof c !== "object") continue;
+      const skeletons = hexList(c.skeletons || (c.skeleton ? [c.skeleton] : []), MAX_HASH_LIST);
+      const doms = hexList(c.doms || (c.dom ? [c.dom] : []), MAX_HASH_LIST);
+      const classes = hexList(c.classes || (c.cls ? [c.cls] : []), MAX_HASH_LIST);
+      const tokens = hexList(c.tokens || c.tokenHashes, MAX_TOKENS);
+      if (!skeletons.length) continue;
+      if (!doms.length && !classes.length && tokens.length < MIN_OVERLAP) continue;
+      const id = String(c.id || "c" + (clusters.length + 1)).slice(0, 32);
+      if (revokedSet[id.toLowerCase()]) continue;
+      let isRevoked = false;
+      for (let k = 0; k < skeletons.length; k++) {
+        if (revokedSet[skeletons[k].toLowerCase()]) {
+          isRevoked = true;
+          break;
+        }
+      }
+      if (isRevoked) continue;
+      const cRev = c.reviewedAt !== void 0 ? parseIsoMs(c.reviewedAt) : revMs;
+      const cExp = c.expiresAt !== void 0 ? parseIsoMs(c.expiresAt) : expMs;
+      if (!cRev || !cExp || cExp <= cRev) continue;
+      if (cExp <= t) continue;
+      clusters.push({
+        id,
+        size: Math.max(1, Math.min(9999, Math.floor(Number(c.size) || 1))),
+        confidence: String(c.confidence || "").slice(0, 16),
+        mode: String(c.mode || "") === "shadow" ? "shadow" : "warn",
+        skeletons,
+        doms,
+        classes,
+        tokens,
+        reviewedAt: c.reviewedAt !== void 0 ? String(c.reviewedAt).trim().slice(0, 40) : reviewedAt,
+        expiresAt: c.expiresAt !== void 0 ? String(c.expiresAt).trim().slice(0, 40) : expiresAt
+      });
+    }
+    if (!clusters.length) return null;
+    return {
+      schema: CLUSTER_SCHEMA,
+      version: String(j.version || j.updated || "").slice(0, 64),
+      reviewedAt,
+      expiresAt,
+      revoked,
+      boilerplate,
+      clusters
+    };
+  }
+
+  // src/app/autoupdate/cluster.js
+  function snapshotSig(snap) {
+    const s = snap || {};
+    const clusters = (Array.isArray(s.clusters) ? s.clusters : []).map(function(c) {
+      const o = c && typeof c === "object" ? c : {};
+      function arr(v) {
+        return Array.isArray(v) ? v : [];
+      }
+      return {
+        id: String(o.id || ""),
+        size: Number(o.size) || 0,
+        confidence: String(o.confidence || ""),
+        mode: String(o.mode || "warn"),
+        skeletons: arr(o.skeletons),
+        doms: arr(o.doms),
+        classes: arr(o.classes),
+        tokens: arr(o.tokens),
+        reviewedAt: String(o.reviewedAt || ""),
+        expiresAt: String(o.expiresAt || "")
+      };
+    });
+    return JSON.stringify({
+      schema: String(s.schema || ""),
+      version: String(s.version || ""),
+      reviewedAt: String(s.reviewedAt || ""),
+      expiresAt: String(s.expiresAt || ""),
+      revoked: Array.isArray(s.revoked) ? s.revoked : [],
+      boilerplate: Array.isArray(s.boilerplate) ? s.boilerplate : [],
+      clusters
+    });
+  }
+  function createClusterSync(port) {
+    const p = port || {};
+    const flags = p.flags;
+    const fetchJson = p.fetchJson;
+    const storage = p.storage;
+    const runtime = p.runtime;
+    const decryptSnapshot = p.decryptSnapshot;
+    const CLOUD_API2 = p.CLOUD_API;
+    const CLOUD_API_KEY2 = p.CLOUD_API_KEY;
+    const CLOUD_KEY = p.CLOUD_KEY;
+    const LAST_KEY = p.LAST_KEY;
+    const period = p.clusterPeriod;
+    const mirror = p.mirror || {};
+    const apiTimeout = p.apiTimeout || 8e3;
+    const mirrorTimeout = p.mirrorTimeout || 6e3;
+    const cloudVersionOfFn = p.cloudVersionOf || cloudVersionOf;
+    const cloudStoredVersionFn = p.cloudStoredVersion || cloudStoredVersion;
+    const cloudVersionOlderFn = p.cloudVersionOlder || cloudVersionOlder;
+    const log = p.log || function() {
+    };
+    const warn = p.warn || function() {
+    };
+    const now = p.now || function() {
+      return Date.now();
+    };
+    let inFlight = null;
+    function respHeader(json, name) {
+      try {
+        const meta = json && json.__sfMeta;
+        const h = meta && meta.headers;
+        return h && typeof h.get === "function" ? h.get(name) : null;
+      } catch (e) {
+        return null;
+      }
+    }
+    function newer(a, b) {
+      if (!a) return b || "";
+      if (!b) return a;
+      return cloudVersionOlderFn(a, b) ? b : a;
+    }
+    function mirrorCandidates() {
+      const repo = mirror.repo || "";
+      const branch = mirror.branch || "main";
+      const dir = mirror.dir || "Cloud";
+      const file = mirror.file || "cluster-snapshot.json.enc";
+      const raw = "https://raw.githubusercontent.com/" + repo + "/" + branch + "/" + dir + "/" + file;
+      const out = [{ name: "GitHub 镜像", url: raw + "?_=" + now() }];
+      const proxies = Array.isArray(mirror.proxies) ? mirror.proxies : [];
+      for (let i = 0; i < proxies.length; i++) {
+        out.push({ name: proxies[i].name + " 代理", url: proxies[i].prefix + raw });
+      }
+      if (mirror.giteeBase) {
+        out.push({ name: "Gitee 镜像", url: mirror.giteeBase + file + "?_=" + now() });
+      }
+      return out;
+    }
+    async function pullApi() {
+      const url = CLOUD_API2 + "?type=cluster&_=" + now();
+      const json = await fetchJson(url, { headers: { "X-API-Key": CLOUD_API_KEY2 } }, apiTimeout);
+      if (String(respHeader(json, "X-Data-Stale") || "") === "1") {
+        throw new Error("服务端返回旧缓存副本（X-Data-Stale），已拒绝写入");
+      }
+      const snap = parseSnapshot(json, now());
+      if (!snap) throw new Error("聚类快照无效（需 sf-cluster-2、带 reviewedAt/expiresAt 且未过期）");
+      const ver = newer(
+        newer(cloudVersionOfFn(json), cloudVersionOfFn(respHeader(json, "X-List-Version"))),
+        cloudVersionOfFn(respHeader(json, "Last-Modified"))
+      );
+      return { snap, version: ver || snap.version || "", source: "云端接口" };
+    }
+    async function pullMirror(apiErr) {
+      const cands = mirrorCandidates();
+      const errs = [];
+      for (let i = 0; i < cands.length; i++) {
+        const c = cands[i];
+        try {
+          const body = await fetchJson(c.url, {}, mirrorTimeout);
+          const envVersion = body && typeof body === "object" ? cloudVersionOfFn(body.version) : "";
+          const envAt = body && typeof body === "object" ? cloudVersionOfFn(body.at) : "";
+          let json = body;
+          if (json && typeof json === "object" && json._enc) {
+            if (typeof decryptSnapshot !== "function") throw new Error("缺少解密端口");
+            json = await decryptSnapshot(json);
+          }
+          const snap = parseSnapshot(json, now());
+          if (!snap) throw new Error("聚类快照无效（需 sf-cluster-2、带 reviewedAt/expiresAt 且未过期）");
+          const ver = newer(newer(cloudVersionOfFn(json), envVersion), envAt) || snap.version || "";
+          return { snap, version: ver, source: c.name };
+        } catch (e) {
+          const msg = e && e.message ? e.message : "网络错误";
+          errs.push(c.name + "：" + (/abort/i.test(msg) ? "超时" : msg));
+        }
+      }
+      const head = errs.slice(0, 3).join("；");
+      throw new Error("云端接口失败（" + (apiErr && apiErr.message ? apiErr.message : apiErr) + "），加密镜像亦不可用（" + head + (errs.length > 3 ? " 等" : "") + "）");
+    }
+    async function pull() {
+      try {
+        return await pullApi();
+      } catch (e) {
+        warn("[SilverFoxBlocker][聚类快照] 云端接口失败，回退加密镜像：", e && e.message ? e.message : e);
+        return await pullMirror(e);
+      }
+    }
+    async function syncInner(force) {
+      const enabled = await readFlag();
+      if (!enabled && !force) return { skipped: "off" };
+      let cand;
+      try {
+        cand = await pull();
+      } catch (e) {
+        warn("[SilverFoxBlocker][聚类快照] 本轮跳过：", e && e.message ? e.message : e);
+        return { ok: false, error: String(e && e.message ? e.message : e) };
+      }
+      try {
+        const cur = await new Promise(function(resolve) {
+          storage.local.get({ [CLOUD_KEY]: null }, resolve);
+        });
+        const prev = cur && cur[CLOUD_KEY] && typeof cur[CLOUD_KEY] === "object" ? cur[CLOUD_KEY] : null;
+        const prevVer = prev ? cloudStoredVersionFn(prev) || cloudVersionOfFn(prev.version) : "";
+        if (prevVer) {
+          if (!cand.version) {
+            const msg = "聚类快照缺少分发日期，无法确认不早于上次更新的 " + prevVer + "，已拒绝写入";
+            warn("[SilverFoxBlocker][聚类快照] " + msg);
+            return { ok: false, error: msg, rejected: "older" };
+          }
+          if (cloudVersionOlderFn(cand.version, prevVer)) {
+            const msg = "聚类快照分发日期 " + cand.version + " 早于上次更新的 " + prevVer + "，已拒绝写入";
+            warn("[SilverFoxBlocker][聚类快照] " + msg);
+            return { ok: false, error: msg, rejected: "older" };
+          }
+          const eq = !cloudVersionOlderFn(cand.version, prevVer) && !cloudVersionOlderFn(prevVer, cand.version);
+          if (eq && snapshotSig(prev) !== snapshotSig(cand.snap)) {
+            const msg = "聚类快照同一时间戳 " + cand.version + " 但内容与上次同步不同，疑似旧快照或冲突，已拒绝写入";
+            warn("[SilverFoxBlocker][聚类快照] " + msg);
+            return { ok: false, error: msg, rejected: "conflict" };
+          }
+        }
+        if (prev && snapshotSig(prev) === snapshotSig(cand.snap) && (!cand.version || cand.version === prevVer)) {
+          flags.markRun(LAST_KEY);
+          log("[SilverFoxBlocker][聚类快照] 无变化（" + cand.snap.clusters.length + " 簇）");
+          return { ok: true, clusters: cand.snap.clusters.length, version: cand.version || "", unchanged: true, source: cand.source };
+        }
+        const payload = {
+          version: cand.version || cand.snap.version || "",
+          schema: cand.snap.schema || "",
+          reviewedAt: cand.snap.reviewedAt || "",
+          expiresAt: cand.snap.expiresAt || "",
+          revoked: cand.snap.revoked || [],
+          boilerplate: cand.snap.boilerplate || [],
+          clusters: cand.snap.clusters || [],
+          source: cand.source || "云端接口",
+          updated: now()
+        };
+        await new Promise(function(resolve) {
+          storage.local.set({ [CLOUD_KEY]: payload }, resolve);
+        });
+        if (runtime && runtime.lastError) throw new Error(runtime.lastError.message || "写入失败");
+        flags.markRun(LAST_KEY);
+        log("[SilverFoxBlocker][聚类快照] 已同步 " + payload.clusters.length + " 簇（来源：" + payload.source + (payload.version ? "，版本 " + payload.version : "") + "）");
+        return { ok: true, clusters: payload.clusters.length, version: payload.version, source: payload.source };
+      } catch (e) {
+        warn("[SilverFoxBlocker][聚类快照] 写入失败：", e && e.message ? e.message : e);
         return { ok: false, error: String(e && e.message ? e.message : e) };
       }
     }
@@ -6210,7 +6573,7 @@ var SFBundleBackground = (() => {
       });
       return loading;
     }
-    function parseSnapshot(text) {
+    function parseSnapshot2(text) {
       let j = null;
       try {
         j = typeof text === "string" ? JSON.parse(text) : text;
@@ -6241,7 +6604,7 @@ var SFBundleBackground = (() => {
       snapshotLoading = Promise.resolve().then(function() {
         return p.loadSnapshotText(url);
       }).then(function(text) {
-        return parseSnapshot(text);
+        return parseSnapshot2(text);
       }, function() {
         return null;
       }).then(function(snap) {
@@ -6256,7 +6619,7 @@ var SFBundleBackground = (() => {
         try {
           storage.local.get({ [CLOUD_GRAY_KEY2]: null }, function(r) {
             const raw = r && r[CLOUD_GRAY_KEY2];
-            resolve(raw ? parseSnapshot(raw) : null);
+            resolve(raw ? parseSnapshot2(raw) : null);
           });
         } catch (e) {
           resolve(null);
@@ -7483,7 +7846,13 @@ var SFBundleBackground = (() => {
     serpFoldRisky: true,
     // ★ 2026-12-29：自动上报（候选页本地聚合 + 每天最多一次批量发送）。默认关闭（opt-in）：
     //   没有 UI 开关之前不会启用；开启后也只发 sf-rp-1 的 1/2 态字段（0 态隐私字段永不上传）。
+    // ★ 2026-12-31：自动上报时是否附带完整页面地址（含查询串）与完整主机名。
+    //   v4.30.16 起默认开启（父开关 autoReport.enabled 仍默认关闭；父开关打开后子开关默认勾选）：
+    //   开启时批次附带 reviewUrl（完整 URL + 查询串）与 siteHost（完整主机名）；
+    //   关闭后只带明文注册域 siteDomain 与每批轮换盐的主机哈希 siteHostHash。
     autoReport: { enabled: false },
+    autoReportFullUrl: true,
+    autoReportHost: true,
     // ★ 2026-12-30：危险页「网络级硬拦截」（declarativeNetRequest 动态规则）开关。默认关闭（opt-in）；
     //   开启后只对已判危（danger）主机阻断其发起的下载型请求（导航/框架/XHR/other 等），请求不发出。
     netBlockDownloads: false,
@@ -8545,6 +8914,8 @@ var SFBundleBackground = (() => {
     MAX_VENDORS: 8,
     MAX_TARGET_HOSTS: 8,
     MAX_BATCH_ITEMS: 30,
+    MAX_ITEMS_PER_DOMAIN: 8,
+    // 2026-12-31：单注册域每批最多 8 条（去重限频，防单域刷高置信度）
     MAX_BATCH_BYTES: 256 * 1024,
     FLUSH_ITEMS: 80,
     FLUSH_MIN_GAP_MS: 3600 * 1e3,
@@ -8600,6 +8971,32 @@ var SFBundleBackground = (() => {
     }
     return h;
   }
+  function _cleanDomain(raw) {
+    let h = String(raw == null ? "" : raw).trim().toLowerCase().replace(/\.+$/, "");
+    if (h.indexOf("://") !== -1) {
+      try {
+        h = new URL(h).hostname.toLowerCase();
+      } catch (e) {
+        return "";
+      }
+    }
+    h = h.split("/")[0].split("?")[0].split("#")[0].split(":")[0].replace(/^www\./, "");
+    if (!h || h.length > 120) return "";
+    if (h.split(".").length < 2 || !/^[a-z0-9.-]+$/.test(h) || h.indexOf("..") !== -1) return "";
+    return h;
+  }
+  function _cleanReviewUrl(raw) {
+    const s = String(raw == null ? "" : raw).trim();
+    if (!s || s.length > 1024) return "";
+    if (!/^https?:\/\//i.test(s)) return "";
+    try {
+      const u = new URL(s);
+      if (u.protocol !== "http:" && u.protocol !== "https:") return "";
+    } catch (e) {
+      return "";
+    }
+    return s;
+  }
   function _cleanLanding(raw) {
     let s = String(raw == null ? "" : raw).trim();
     if (!s) return "/";
@@ -8616,6 +9013,29 @@ var SFBundleBackground = (() => {
       s = s.replace(/[^A-Za-z0-9._~\-/]/g, "-");
     }
     return s.slice(0, 120) || "/";
+  }
+  function _saltedHostHash(salt, host) {
+    const s = String(salt == null ? "" : salt) + "|" + String(host == null ? "" : host);
+    let a = 2166136261 >>> 0;
+    let b = 2654435769 >>> 0;
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      a ^= c;
+      a = Math.imul(a, 16777619) >>> 0;
+      b ^= c + i * 31 & 65535;
+      b = Math.imul(b, 2246822507) >>> 0;
+    }
+    function hex8(n) {
+      let x = (n >>> 0).toString(16);
+      while (x.length < 8) x = "0" + x;
+      return x;
+    }
+    return hex8(a) + hex8(b);
+  }
+  function _cleanHostPlain(raw) {
+    const s = String(raw == null ? "" : raw).trim().toLowerCase().replace(/\.+$/, "");
+    if (!s || s.length > 120 || !/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/.test(s) || s.indexOf("..") !== -1) return "";
+    return s;
   }
   function _clone(v) {
     if (Array.isArray(v)) {
@@ -8666,6 +9086,8 @@ var SFBundleBackground = (() => {
     }
     return {
       host,
+      domain: _cleanDomain(raw.domain),
+      reviewUrl: _cleanReviewUrl(raw.reviewUrl),
       landing: _cleanLanding(raw.landing),
       brands: _uniqStrings(raw.brands, LIMITS.MAX_BRANDS, 64),
       vendors: _uniqStrings(raw.vendors, LIMITS.MAX_VENDORS, 64),
@@ -8738,6 +9160,7 @@ var SFBundleBackground = (() => {
     if (!hrec || typeof hrec !== "object") {
       hrec = {
         host: obs.host,
+        domain: obs.domain || "",
         firstSeen: now,
         lastSeen: now,
         hits: 0,
@@ -8751,6 +9174,7 @@ var SFBundleBackground = (() => {
       };
       s.hosts[obs.host] = hrec;
     }
+    if (obs.domain) hrec.domain = obs.domain;
     hrec.firstSeen = _isFiniteNum(hrec.firstSeen) ? Math.min(hrec.firstSeen, now) : now;
     hrec.lastSeen = now;
     hrec.hits = (_isFiniteNum(hrec.hits) ? hrec.hits : 0) + 1;
@@ -8770,10 +9194,12 @@ var SFBundleBackground = (() => {
       if (obs.score > (prev.score || 0)) prev.score = obs.score;
       prev.report = _clone(obs.report);
       prev.reportType = obs.reportType;
+      if (obs.reviewUrl) prev.reviewUrl = obs.reviewUrl;
     } else {
       hrec.digests[obs.digest] = {
         digest: obs.digest,
         report: _clone(obs.report),
+        reviewUrl: obs.reviewUrl || "",
         firstSeen: now,
         lastSeen: now,
         hits: 1,
@@ -8829,6 +9255,8 @@ var SFBundleBackground = (() => {
       groups[e.digest].push(e);
     }
     const items = [];
+    const perDomain = /* @__PURE__ */ Object.create(null);
+    const maxPerDomain = Math.max(1, Math.floor(Number(o.maxPerDomain) || LIMITS.MAX_ITEMS_PER_DOMAIN));
     let bytes = 0;
     let skipped = 0;
     for (let i = 0; i < order.length; i++) {
@@ -8840,6 +9268,22 @@ var SFBundleBackground = (() => {
       const top = g[0];
       const item = _clone(top.rec.report);
       item.dupCount = g.length;
+      const hrec = store && store.hosts && store.hosts[top.host] || {};
+      const siteDomain = hrec.domain || top.host;
+      if (siteDomain) {
+        const _dn = String(siteDomain).slice(0, 120);
+        if ((perDomain[_dn] || 0) >= maxPerDomain) {
+          skipped++;
+          continue;
+        }
+        item.siteDomain = _dn;
+      }
+      item.siteHostHash = _saltedHostHash(o.hostSalt || "", top.host);
+      if (o.includeHost === true) {
+        const sh = _cleanHostPlain(top.host);
+        if (sh) item.siteHost = sh;
+      }
+      if (o.includeUrl === true && top.rec.reviewUrl) item.reviewUrl = String(top.rec.reviewUrl).slice(0, 1024);
       let sz = 0;
       try {
         sz = JSON.stringify(item).length;
@@ -8855,6 +9299,7 @@ var SFBundleBackground = (() => {
         continue;
       }
       items.push(item);
+      if (item.siteDomain) perDomain[item.siteDomain] = (perDomain[item.siteDomain] || 0) + 1;
       bytes += sz;
     }
     return { items, grouped: order.length, skipped };
@@ -9067,20 +9512,30 @@ var SFBundleBackground = (() => {
       });
       return run2;
     }
-    async function enabledNow() {
+    async function settingsNow() {
       try {
         const s = await p.getSettings();
-        return !!(s && s.autoReport && s.autoReport.enabled === true);
+        return s && typeof s === "object" ? s : {};
       } catch (e) {
-        return false;
+        return {};
       }
+    }
+    async function enabledNow() {
+      const s = await settingsNow();
+      return !!(s.autoReport && s.autoReport.enabled === true);
     }
     function record(rawRecord) {
       return enqueue(async function() {
-        if (!await enabledNow()) return { ok: false, disabled: true };
+        const st = await settingsNow();
+        if (!(st.autoReport && st.autoReport.enabled === true)) return { ok: false, disabled: true };
+        let rec = rawRecord;
+        if (rec && typeof rec === "object" && rec.reviewUrl && st.autoReportFullUrl !== true) {
+          rec = Object.assign({}, rec);
+          delete rec.reviewUrl;
+        }
         const store = await loadStore();
         const t = nowMs();
-        const r = mergeObservation(store, rawRecord, t);
+        const r = mergeObservation(store, rec, t);
         if (!r.ok) return { ok: false, error: r.error || "merge-failed" };
         await saveStore(store);
         return { ok: true, added: !!r.added };
@@ -9098,7 +9553,8 @@ var SFBundleBackground = (() => {
       return _hex(mac);
     }
     async function runLocked(trigger, force) {
-      if (!await enabledNow()) return { ok: false, skipped: "disabled", nextRunAt: 0 };
+      const st = await settingsNow();
+      if (!(st.autoReport && st.autoReport.enabled === true)) return { ok: false, skipped: "disabled", nextRunAt: 0 };
       const t = nowMs();
       const store = await loadStore();
       pruneStore(store, t);
@@ -9107,7 +9563,11 @@ var SFBundleBackground = (() => {
         await saveStore(store);
         return { ok: false, skipped: "not-due", nextRunAt: dueAt };
       }
-      const batch = selectBatch(store, t);
+      const batch = selectBatch(store, t, {
+        includeUrl: st.autoReportFullUrl === true,
+        includeHost: st.autoReportHost === true,
+        hostSalt: _nonce(p.random)
+      });
       if (!batch.items.length) {
         await saveStore(store);
         return { ok: false, skipped: "empty", nextRunAt: dueAt };
